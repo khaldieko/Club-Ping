@@ -1,0 +1,21 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(flutter analyze:*)",
+      "Bash(python3:*)",
+      "Bash(flutter pub:*)",
+      "Bash(cat:*)",
+      "Bash(flutter devices:*)",
+      "Bash(flutter run:*)",
+      "Bash(sleep:*)",
+      "Bash(flutter clean:*)",
+      "Bash(flutter build:*)",
+      "Bash(xcrun simctl:*)",
+      "Bash(while ps:*)",
+      "Bash(until:*)",
+      "Bash(open:*)",
+      "mcp__ide__getDiagnostics",
+      "Bash(cd:*)"
+    ]
+  }
+}

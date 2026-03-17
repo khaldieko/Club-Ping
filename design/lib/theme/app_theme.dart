@@ -1,0 +1,132 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:google_fonts/google_fonts.dart';
+
+// ─────────────────────────────────────────────────────────
+//  CLUBPING v3 — PREMIUM DARK NEON THEME
+// ─────────────────────────────────────────────────────────
+
+class AppColors {
+  static const Color bg        = Color(0xFF0B0015);
+  static const Color bg2       = Color(0xFF110020);
+  static const Color bg3       = Color(0xFF18002E);
+  static const Color card      = Color(0xFF1B0B2E);
+  static const Color cardHigh  = Color(0xFF240D3C);
+  static const Color primary   = Color(0xFF7B61FF);
+  static const Color secondary = Color(0xFFFF3D81);
+  static const Color accent    = Color(0xFF00E5FF);
+  static const Color t1        = Color(0xFFF2EAFF);
+  static const Color t2        = Color(0xFFBDA8D8);
+  static const Color t3        = Color(0xFF7A5F9A);
+  static const Color border    = Color(0x20C0A0FF);
+  static const Color border2   = Color(0x40C0A0FF);
+  static const Color glass     = Color(0x14FFFFFF);
+  static const Color like      = Color(0xFF00E676);
+  static const Color nope      = Color(0xFFFF3D57);
+}
+
+const LinearGradient brandGradient = LinearGradient(
+  colors: [Color(0xFF7B61FF), Color(0xFFBB44AA), Color(0xFFFF3D81)],
+  begin: Alignment.centerLeft, end: Alignment.centerRight,
+);
+
+const LinearGradient brandGradientVert = LinearGradient(
+  colors: [Color(0xFF7B61FF), Color(0xFFFF3D81)],
+  begin: Alignment.topCenter, end: Alignment.bottomCenter,
+);
+
+List<BoxShadow> neonGlow(Color color, {double intensity = 1.0}) => [
+  BoxShadow(color: color.withOpacity(0.50 * intensity), blurRadius: 20, spreadRadius: 2),
+  BoxShadow(color: color.withOpacity(0.25 * intensity), blurRadius: 40, spreadRadius: 6),
+  BoxShadow(color: color.withOpacity(0.10 * intensity), blurRadius: 80, spreadRadius: 12),
+];
+
+List<BoxShadow> cardShadow = [
+  BoxShadow(color: AppColors.primary.withOpacity(0.08), blurRadius: 20, offset: const Offset(0, 4)),
+  BoxShadow(color: Colors.black.withOpacity(0.5), blurRadius: 32, offset: const Offset(0, 8)),
+];
+
+class AppTheme {
+  static ThemeData get dark {
+    final base = ThemeData.dark();
+    return base.copyWith(
+      useMaterial3: true,
+      brightness: Brightness.dark,
+      scaffoldBackgroundColor: AppColors.bg,
+      colorScheme: const ColorScheme.dark(
+        background: AppColors.bg,
+        surface: AppColors.card,
+        primary: AppColors.primary,
+        secondary: AppColors.secondary,
+        tertiary: AppColors.accent,
+        onBackground: AppColors.t1,
+        onSurface: AppColors.t1,
+        onPrimary: Colors.white,
+        onSecondary: Colors.white,
+      ),
+      textTheme: GoogleFonts.outfitTextTheme(base.textTheme).copyWith(
+        displayLarge: GoogleFonts.outfit(fontSize: 36, fontWeight: FontWeight.w800, color: AppColors.t1),
+        displayMedium: GoogleFonts.outfit(fontSize: 28, fontWeight: FontWeight.w700, color: AppColors.t1),
+        headlineLarge: GoogleFonts.outfit(fontSize: 24, fontWeight: FontWeight.w700, color: AppColors.t1),
+        headlineMedium: GoogleFonts.outfit(fontSize: 20, fontWeight: FontWeight.w600, color: AppColors.t1),
+        headlineSmall: GoogleFonts.outfit(fontSize: 17, fontWeight: FontWeight.w600, color: AppColors.t1),
+        bodyLarge: GoogleFonts.dmSans(fontSize: 16, color: AppColors.t1, height: 1.5),
+        bodyMedium: GoogleFonts.dmSans(fontSize: 14, color: AppColors.t2, height: 1.5),
+        bodySmall: GoogleFonts.dmSans(fontSize: 12, color: AppColors.t3),
+        labelLarge: GoogleFonts.outfit(fontSize: 15, fontWeight: FontWeight.w600, color: AppColors.t1),
+        labelMedium: GoogleFonts.dmSans(fontSize: 13, fontWeight: FontWeight.w500, color: AppColors.t2),
+        labelSmall: GoogleFonts.dmSans(fontSize: 11, fontWeight: FontWeight.w500, color: AppColors.t3),
+      ),
+      appBarTheme: AppBarTheme(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        centerTitle: false,
+        titleTextStyle: GoogleFonts.outfit(fontSize: 20, fontWeight: FontWeight.w700, color: AppColors.t1),
+        iconTheme: const IconThemeData(color: AppColors.t2),
+        systemOverlayStyle: const SystemUiOverlayStyle(
+          statusBarColor: Colors.transparent,
+          statusBarIconBrightness: Brightness.light,
+          statusBarBrightness: Brightness.dark,
+        ),
+      ),
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: AppColors.card,
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: AppColors.border2)),
+        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: AppColors.border)),
+        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: AppColors.primary, width: 2)),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+        hintStyle: GoogleFonts.dmSans(color: AppColors.t3, fontSize: 15),
+      ),
+      cardTheme: CardThemeData(
+        color: AppColors.card, elevation: 0,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: const BorderSide(color: AppColors.border)),
+      ),
+      elevatedButtonTheme: ElevatedButtonThemeData(style: ElevatedButton.styleFrom(
+        backgroundColor: AppColors.primary, foregroundColor: Colors.white, elevation: 0,
+        padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 18),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+        textStyle: GoogleFonts.outfit(fontSize: 16, fontWeight: FontWeight.w700),
+      )),
+      navigationBarTheme: NavigationBarThemeData(
+        backgroundColor: Colors.transparent, elevation: 0,
+        indicatorColor: AppColors.primary.withOpacity(0.18),
+        labelTextStyle: WidgetStateProperty.resolveWith((s) {
+          final on = s.contains(WidgetState.selected);
+          return GoogleFonts.outfit(fontSize: 11, fontWeight: on ? FontWeight.w600 : FontWeight.w400, color: on ? AppColors.primary : AppColors.t3);
+        }),
+        iconTheme: WidgetStateProperty.resolveWith((s) {
+          final on = s.contains(WidgetState.selected);
+          return IconThemeData(color: on ? AppColors.primary : AppColors.t3, size: 24);
+        }),
+      ),
+      dividerTheme: const DividerThemeData(color: AppColors.border, thickness: 1, space: 1),
+      chipTheme: ChipThemeData(
+        backgroundColor: AppColors.card,
+        labelStyle: GoogleFonts.dmSans(fontSize: 12, color: AppColors.t2),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: const BorderSide(color: AppColors.border)),
+      ),
+    );
+  }
+}

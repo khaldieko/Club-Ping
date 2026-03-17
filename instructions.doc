@@ -1,0 +1,279 @@
+```dart
+// Add this to your pubspec.yaml under dependencies:
+flutter_animate: ^4.5.0
+```
+
+```dart
+// lib/theme/app_theme.dart (enhanced version)
+import 'package:flutter/material.dart';
+
+class AppTheme {
+  static const Color primaryNeon = Color(0xFF8A2BE2);  // Electric purple
+  static const Color accentGlow = Color(0xFF00FFFF);   // Cyan glow
+  static const Color backgroundDark = Color(0xFF121212);
+
+  static LinearGradient brandGradient({double opacity = 1.0}) {
+    return LinearGradient(
+      colors: [
+        primaryNeon.withOpacity(opacity),
+        accentGlow.withOpacity(opacity * 0.7),
+        backgroundDark,
+      ],
+      begin: Alignment.topLeft,
+      end: Alignment.bottomRight,
+    );
+  }
+
+  static BoxShadow glowShadow(Color color) {
+    return BoxShadow(
+      color: color.withOpacity(0.5),
+      blurRadius: 20.0,
+      spreadRadius: 2.0,
+    );
+  }
+
+  static ThemeData darkTheme() {
+    return ThemeData.dark().copyWith(
+      primaryColor: primaryNeon,
+      scaffoldBackgroundColor: backgroundDark,
+      cardTheme: CardTheme(
+        color: Colors.white.withOpacity(0.1),  // Semi-transparent for glassmorphism
+        elevation: 0,  // Use custom shadows instead
+      ),
+      // Add more theme overrides as needed for your app
+    );
+  }
+}
+```
+
+```dart
+// lib/painters/club_painters.dart (add this FloatingParticlesPainter)
+import 'dart:math';
+import 'dart:ui';
+import 'package:flutter/material.dart';
+import '../theme/app_theme.dart';  // Import your theme
+
+class FloatingParticlesPainter extends CustomPainter {
+  final Animation<double> animation;
+  final int particleCount;
+  final Random random = Random();
+
+  FloatingParticlesPainter(this.animation, {this.particleCount = 50}) : super(repaint: animation);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    for (int i = 0; i < particleCount; i++) {
+      double x = random.nextDouble() * size.width;
+      double y = (random.nextDouble() * size.height) + (animation.value * 20) % size.height;  // Float and wrap
+      double radius = 2 + random.nextDouble() * 3;
+      var paint = Paint()
+        ..color = AppTheme.accentGlow.withOpacity(0.3 + animation.value * 0.2)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5.0);  // Glow
+      canvas.drawCircle(Offset(x, y), radius, paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => true;
+}
+
+// Example usage in a screen:
+// late AnimationController _particleController = AnimationController(vsync: this, duration: Duration(seconds: 5))..repeat();
+// CustomPaint(foregroundPainter: FloatingParticlesPainter(_particleController), child: YourContent())
+```
+
+```dart
+// lib/widgets/widgets.dart (add these new widgets)
+
+// GradientButton with micro-interaction
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_animate/flutter_animate.dart';
+import '../theme/app_theme.dart';
+
+class GradientButton extends StatelessWidget {
+  final String text;
+  final VoidCallback onPressed;
+  final double? width;
+  final double? height;
+
+  const GradientButton({
+    super.key,
+    required this.text,
+    required this.onPressed,
+    this.width,
+    this.height,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: () {
+        HapticFeedback.lightImpact();
+        onPressed();
+      },
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 300),
+        width: width,
+        height: height,
+        decoration: BoxDecoration(
+          gradient: AppTheme.brandGradient(),
+          borderRadius: BorderRadius.circular(30),
+          boxShadow: [AppTheme.glowShadow(AppTheme.primaryNeon)],
+        ),
+        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+        child: Center(
+          child: Text(
+            text,
+            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+          ),
+        ),
+      ).animate().scale(duration: 200.ms, curve: Curves.easeInOut),
+    );
+  }
+}
+
+// GlassmorphismCard
+class GlassmorphismCard extends StatelessWidget {
+  final Widget child;
+  final double borderRadius;
+  final EdgeInsets padding;
+
+  const GlassmorphismCard({
+    super.key,
+    required this.child,
+    this.borderRadius = 20.0,
+    this.padding = const EdgeInsets.all(16.0),
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(borderRadius),
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+        child: Container(
+          padding: padding,
+          decoration: BoxDecoration(
+            color: Colors.white.withOpacity(0.1),
+            border: Border.all(color: Colors.white.withOpacity(0.2), width: 1.5),
+            borderRadius: BorderRadius.circular(borderRadius),
+            boxShadow: [AppTheme.glowShadow(AppTheme.accentGlow)],
+          ),
+          child: child,
+        ),
+      ),
+    );
+  }
+}
+
+// ParticleOverlay widget for easy reuse
+class ParticleOverlay extends StatefulWidget {
+  final Widget child;
+  final int particleCount;
+
+  const ParticleOverlay({
+    super.key,
+    required this.child,
+    this.particleCount = 50,
+  });
+
+  @override
+  State<ParticleOverlay> createState() => _ParticleOverlayState();
+}
+
+class _ParticleOverlayState extends State<ParticleOverlay> with SingleTickerProviderStateMixin {
+  late AnimationController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(vsync: this, duration: const Duration(seconds: 5))..repeat();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      children: [
+        widget.child,
+        IgnorePointer(
+          child: CustomPaint(
+            painter: FloatingParticlesPainter(_controller, particleCount: widget.particleCount),
+            size: Size.infinite,
+          ),
+        ),
+      ],
+    );
+  }
+}
+```
+
+```dart
+// Example integration into lib/screens/splash_screen.dart
+// Assuming your existing SplashScreen is a StatefulWidget
+
+// Add to _SplashScreenState:
+late AnimationController _gradientController = AnimationController(vsync: this, duration: Duration(seconds: 3))..repeat(reverse: true);
+late AnimationController _particleController = AnimationController(vsync: this, duration: Duration(seconds: 5))..repeat();
+
+// In build:
+return Scaffold(
+  body: AnimatedBuilder(
+    animation: _gradientController,
+    builder: (context, child) {
+      return Container(
+        decoration: BoxDecoration(
+          gradient: AppTheme.brandGradient(opacity: 0.5 + _gradientController.value * 0.5),
+        ),
+        child: Stack(
+          children: [
+            CustomPaint(
+              painter: FloatingParticlesPainter(_particleController),
+              size: Size.infinite,
+            ),
+            Center(
+              child: YourNeonLogoWidget().animate().fadeIn(duration: 1000.ms).scale(begin: 0.8, end: 1.0),
+            ),
+          ],
+        ),
+      );
+    },
+  ),
+);
+
+// Don't forget to dispose controllers in dispose()
+```
+
+```dart
+// Example integration into lib/screens/discover_screen.dart
+// Assuming you have a swipe card setup, wrap your card in GlassmorphismCard
+
+GlassmorphismCard(
+  child: Column(
+    children: [
+      Hero(
+        tag: profile.id,
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(20),
+          child: Image.network(profile.image, fit: BoxFit.cover),
+        ),
+      ),
+      Text(
+        profile.name,
+        style: TextStyle(
+          shadows: [AppTheme.glowShadow(AppTheme.accentGlow)],
+        ),
+      ),
+      // Add PING/SKIP overlays with animations
+    ],
+  ),
+).animate().shimmer(duration: 2000.ms);  // Subtle shimmer for lively feel
+```
+
+These snippets can be directly imported or copied into your existing files. Start by updating `app_theme.dart` and adding the new widgets to `widgets.dart`. Then, integrate the painters and overlays into your screens as shown in the examples. If you provide a specific file's current code, I can give a more precise merge. For performance, wrap animated parts in `RepaintBoundary` if needed. Let me know if you need adjustments!

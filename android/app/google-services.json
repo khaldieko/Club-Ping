@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "828940892957",
+    "project_id": "clubping-19b4e",
+    "storage_bucket": "clubping-19b4e.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:828940892957:android:6d9ed761e40e4cadc37ff4",
+        "android_client_info": {
+          "package_name": "com.example.club_ping"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAVqNEDql0hzgh9J-wn6LmsDK6rBuOQOi4"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

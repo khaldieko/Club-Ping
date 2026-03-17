@@ -1,0 +1,34 @@
+name: club_ping
+description: "Club Ping — Tinder for the club, only works inside"
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.3.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  firebase_core: ^3.6.0
+  firebase_auth: ^5.3.0
+  cloud_firestore: ^5.4.0
+  firebase_storage: ^12.3.0
+  geolocator: ^13.0.0
+  provider: ^6.1.2
+  google_fonts: ^6.2.1
+  uuid: ^4.5.0
+  intl: ^0.19.0
+  image_picker: ^1.1.2
+  path_provider: ^2.1.4
+  flutter_card_swiper: ^7.0.0     # swipe cards UI
+  sign_in_with_apple: ^6.1.0      # Apple Sign In
+  crypto: ^3.0.3                  # SHA-256 nonce for Apple Sign In
+  flutter_animate: ^4.5.0         # Micro-animations & shimmer
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^4.0.0
+
+flutter:
+  uses-material-design: true
