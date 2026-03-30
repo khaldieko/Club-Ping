@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -7,6 +8,8 @@ import 'package:flutter_card_swiper/flutter_card_swiper.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_storage/firebase_storage.dart';
+import 'package:image_picker/image_picker.dart';
 import '../theme/app_theme.dart';
 import '../widgets/widgets.dart';
 import '../models/models.dart';
@@ -61,7 +64,7 @@ class _ModeSelectionView extends StatelessWidget {
             children: [
               const SizedBox(height: 48),
               // Logo
-              const NeonLogo(fontSize: 42, dark: false),
+              const NeonLogo(fontSize: 42),
               const SizedBox(height: 8),
               Text(
                 'CHOOSE YOUR VIBE TONIGHT',
@@ -78,7 +81,12 @@ class _ModeSelectionView extends StatelessWidget {
                 title: 'Vibes',
                 subtitle: 'Meet people · Chat · Chill dance',
                 icon: Icons.explore_rounded,
-                gradient: brandGradient,
+                gradient: const LinearGradient(
+                  colors: [Color(0xFF5B2FFF), Color(0xFF9933DD)],
+                  begin: Alignment.centerLeft,
+                  end: Alignment.centerRight,
+                ),
+                glowColor: const Color(0xFF7B61FF),
                 onTap: () => onSelect('vibes'),
               ),
               const SizedBox(height: 16),
@@ -88,10 +96,11 @@ class _ModeSelectionView extends StatelessWidget {
                 subtitle: 'Dance · Link up · Get the night started',
                 icon: Icons.local_fire_department_rounded,
                 gradient: const LinearGradient(
-                  colors: [Color(0xFFE040CC), Color(0xFFFF6B6B)],
+                  colors: [Color(0xFFBB0A00), Color(0xFFFF3A1A)],
                   begin: Alignment.centerLeft,
                   end: Alignment.centerRight,
                 ),
+                glowColor: const Color(0xFFFF2200),
                 onTap: () => onSelect('heat'),
               ),
               const Spacer(),
@@ -108,6 +117,7 @@ class _ModeCard extends StatelessWidget {
   final String subtitle;
   final IconData icon;
   final LinearGradient gradient;
+  final Color glowColor;
   final VoidCallback onTap;
 
   const _ModeCard({
@@ -115,6 +125,7 @@ class _ModeCard extends StatelessWidget {
     required this.subtitle,
     required this.icon,
     required this.gradient,
+    required this.glowColor,
     required this.onTap,
   });
 
@@ -128,7 +139,7 @@ class _ModeCard extends StatelessWidget {
         decoration: BoxDecoration(
           gradient: gradient,
           borderRadius: BorderRadius.circular(24),
-          boxShadow: glowShadow(AppColors.primary, intensity: 0.5),
+          boxShadow: glowShadow(glowColor, intensity: 0.6),
         ),
         child: Row(
           children: [
@@ -187,6 +198,7 @@ class _MainShell extends StatefulWidget {
 
 class _MainShellState extends State<_MainShell> {
   int _tab = 0;
+  final _pingTabKey = GlobalKey<_PingTabState>();
 
   // Ping system
   int _pingsRemaining = 3;
@@ -236,43 +248,73 @@ class _MainShellState extends State<_MainShell> {
   Widget build(BuildContext context) {
     SystemChrome.setSystemUIOverlayStyle(SystemUiOverlayStyle.dark);
 
+    final isHeat = widget.mode == 'heat';
+
     return Scaffold(
-      backgroundColor: AppColors.background,
-      body: IndexedStack(
-        index: _tab,
+      backgroundColor: isHeat ? const Color(0xFF120002) : AppColors.background,
+      body: Stack(
         children: [
-          _DiscoverTab(
-            mode: widget.mode,
-            onChangeMode: widget.onChangeMode,
-            pingsRemaining: _pingsRemaining,
-            pingsSent: _pingsSent,
-            onPingUsed: () => setState(() {
-              if (_pingsRemaining > 0) {
-                _pingsRemaining--;
-                _pingsSent++;
-              }
-            }),
-            onNoPings: _showNoPingsSheet,
-            onMatchAdded: _onMatchAdded,
-            onOpenStore: () => Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (_) =>
-                    PingStoreScreen(currentPings: _pingsRemaining),
+          // Mode-specific background atmosphere
+          if (isHeat)
+            Positioned.fill(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: RadialGradient(
+                    center: const Alignment(0, -0.4),
+                    radius: 1.1,
+                    colors: [
+                      const Color(0xFF3A0008).withValues(alpha: 0.7),
+                      const Color(0xFF120002),
+                    ],
+                  ),
+                ),
               ),
             ),
-          ),
-          _PingTab(matches: _matches),
-          _ProfileTab(
-            pingsSent: _pingsSent,
-            matchCount: _matches.length,
+          IndexedStack(
+            index: _tab,
+            children: [
+              _DiscoverTab(
+                mode: widget.mode,
+                onChangeMode: widget.onChangeMode,
+                pingsRemaining: _pingsRemaining,
+                pingsSent: _pingsSent,
+                onPingUsed: () => setState(() {
+                  if (_pingsRemaining > 0) {
+                    _pingsRemaining--;
+                    _pingsSent++;
+                  }
+                }),
+                onNoPings: _showNoPingsSheet,
+                onMatchAdded: _onMatchAdded,
+                onOpenStore: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) =>
+                        PingStoreScreen(currentPings: _pingsRemaining),
+                  ),
+                ),
+              ),
+              _PingTab(key: _pingTabKey, matches: _matches, mode: widget.mode),
+              _ProfileTab(
+                pingsSent: _pingsSent,
+                matchCount: _matches.length,
+                mode: widget.mode,
+              ),
+            ],
           ),
         ],
       ),
       bottomNavigationBar: _ClubPingNavBar(
         currentIndex: _tab,
-        unreadPings: _matches.fold(0, (sum, m) => sum + m.unreadCount),
-        onTap: (i) => setState(() => _tab = i),
+        unreadPings: _matches.fold(0, (s, m) => s + m.unreadCount),
+        mode: widget.mode,
+        onTap: (i) {
+          if (i == 1) {
+            // Always reset ping tab to match list
+            _pingTabKey.currentState?.reset();
+          }
+          setState(() => _tab = i);
+        },
       ),
     );
   }
@@ -360,24 +402,41 @@ class _MainShellState extends State<_MainShell> {
 class _ClubPingNavBar extends StatelessWidget {
   final int currentIndex;
   final int unreadPings;
+  final String mode;
   final ValueChanged<int> onTap;
 
   const _ClubPingNavBar({
     required this.currentIndex,
     required this.unreadPings,
+    required this.mode,
     required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
+    final isHeat = mode == 'heat';
+    final activeColor = isHeat ? const Color(0xFFFF3A1A) : AppColors.primary;
+    final navBg = isHeat ? const Color(0xFF1C0004) : AppColors.surface;
+    final topGlow = isHeat
+        ? const Color(0xFFBB0A00)
+        : AppColors.primary;
+
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: navBg,
+        border: Border(
+          top: BorderSide(color: activeColor.withValues(alpha: 0.18), width: 1),
+        ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.3),
-            blurRadius: 20,
+            color: topGlow.withValues(alpha: 0.25),
+            blurRadius: 16,
             offset: const Offset(0, -4),
+          ),
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.4),
+            blurRadius: 24,
+            offset: const Offset(0, -2),
           ),
         ],
       ),
@@ -392,6 +451,7 @@ class _ClubPingNavBar extends StatelessWidget {
                 iconActive: Icons.explore_rounded,
                 label: 'Discover',
                 active: currentIndex == 0,
+                activeColor: activeColor,
                 onTap: () => onTap(0),
               ),
               _NavItem(
@@ -399,14 +459,17 @@ class _ClubPingNavBar extends StatelessWidget {
                 iconActive: Icons.bolt_rounded,
                 label: 'Pings',
                 active: currentIndex == 1,
+                activeColor: activeColor,
                 onTap: () => onTap(1),
                 badge: unreadPings,
+                isHeat: isHeat,
               ),
               _NavItem(
                 icon: Icons.person_outline_rounded,
                 iconActive: Icons.person_rounded,
                 label: 'Profile',
                 active: currentIndex == 2,
+                activeColor: activeColor,
                 onTap: () => onTap(2),
               ),
             ],
@@ -422,16 +485,20 @@ class _NavItem extends StatelessWidget {
   final IconData iconActive;
   final String label;
   final bool active;
+  final Color activeColor;
   final VoidCallback onTap;
   final int? badge;
+  final bool isHeat;
 
   const _NavItem({
     required this.icon,
     required this.iconActive,
     required this.label,
     required this.active,
+    required this.activeColor,
     required this.onTap,
     this.badge,
+    this.isHeat = false,
   });
 
   @override
@@ -455,16 +522,14 @@ class _NavItem extends StatelessWidget {
                     padding: const EdgeInsets.all(8),
                     decoration: BoxDecoration(
                       color: active
-                          ? AppColors.primary.withValues(alpha: 0.3)
+                          ? activeColor.withValues(alpha: 0.18)
                           : Colors.transparent,
                       borderRadius: BorderRadius.circular(14),
                     ),
                     child: Icon(
                       active ? iconActive : icon,
                       size: 24,
-                      color: active
-                          ? AppColors.primary
-                          : AppColors.navUnselected,
+                      color: active ? activeColor : AppColors.navUnselected,
                     ),
                   ),
                   if (badge != null && badge! > 0)
@@ -475,7 +540,10 @@ class _NavItem extends StatelessWidget {
                         width: 16,
                         height: 16,
                         decoration: BoxDecoration(
-                          gradient: brandGradient,
+                          gradient: isHeat
+                              ? const LinearGradient(
+                                  colors: [Color(0xFFBB0A00), Color(0xFFFF3A1A)])
+                              : brandGradient,
                           shape: BoxShape.circle,
                         ),
                         alignment: Alignment.center,
@@ -496,11 +564,8 @@ class _NavItem extends StatelessWidget {
                 duration: const Duration(milliseconds: 250),
                 style: GoogleFonts.dmSans(
                   fontSize: 11,
-                  fontWeight:
-                      active ? FontWeight.w700 : FontWeight.w400,
-                  color: active
-                      ? AppColors.primary
-                      : AppColors.navUnselected,
+                  fontWeight: active ? FontWeight.w700 : FontWeight.w400,
+                  color: active ? activeColor : AppColors.navUnselected,
                 ),
                 child: Text(label),
               ),
@@ -543,10 +608,52 @@ class _DiscoverTab extends StatefulWidget {
 
 class _DiscoverTabState extends State<_DiscoverTab> {
   final _controller = CardSwiperController();
-  final List<Profile> _profiles = List.from(kMockProfiles);
+  List<Profile> _profiles = List.from(kMockProfiles);
   int _currentIndex = 0;
   bool _deckEmpty = false;
   final _rng = Random();
+
+  String _myGender      = '';
+  String _myInterestedIn = '';
+
+  @override
+  void initState() {
+    super.initState();
+    _loadPrefsAndFilter();
+  }
+
+  Future<void> _loadPrefsAndFilter() async {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user != null) {
+      final doc = await FirebaseFirestore.instance
+          .collection('users').doc(user.uid).get();
+      if (mounted && doc.exists) {
+        final data = doc.data()!;
+        _myGender       = (data['gender']       as String?) ?? '';
+        _myInterestedIn = (data['interestedIn']  as String?) ?? '';
+      }
+    }
+    if (mounted) {
+      setState(() {
+        _profiles = kMockProfiles.where((p) =>
+            _compatible(p)).toList();
+        if (_profiles.isEmpty) _profiles = List.from(kMockProfiles);
+      });
+    }
+  }
+
+  bool _compatible(Profile p) {
+    return true;
+  }
+
+  bool _interestedInIncludes(String pref, String gender) {
+    if (pref == 'Everyone') return true;
+    if (pref == 'Both') return gender == 'Woman' || gender == 'Man';
+    if (pref == 'Women') return gender == 'Woman' || gender == 'Trans woman';
+    if (pref == 'Men')   return gender == 'Man'   || gender == 'Trans man';
+    if (pref == 'Non-binary') return gender == 'Non-binary';
+    return pref == gender;
+  }
 
   @override
   void dispose() {
@@ -557,14 +664,24 @@ class _DiscoverTabState extends State<_DiscoverTab> {
   bool _onSwipe(int prev, int? next, CardSwiperDirection dir) {
     if (dir == CardSwiperDirection.right ||
         dir == CardSwiperDirection.top) {
+      // Block swipe if no pings left
+      if (widget.pingsRemaining <= 0) {
+        WidgetsBinding.instance.addPostFrameCallback(
+            (_) => widget.onNoPings());
+        return false; // Cancel — card snaps back
+      }
       if (prev < _profiles.length) {
-        widget.onPingUsed();
         final p = _profiles[prev];
-        if (_rng.nextDouble() > 0.4) {
-          WidgetsBinding.instance.addPostFrameCallback(
-              (_) => _showMatchSnack(p));
-          widget.onMatchAdded(p);
-        }
+        final isMatch = _rng.nextDouble() > 0.4;
+        // Defer parent setState calls until after the swipe animation completes
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted) return;
+          widget.onPingUsed();
+          if (isMatch) {
+            widget.onMatchAdded(p);
+            _showMatchSnack(p);
+          }
+        });
       }
     }
     if (next == null) {
@@ -606,13 +723,13 @@ class _DiscoverTabState extends State<_DiscoverTab> {
 
   @override
   Widget build(BuildContext context) {
-    final modeColor = widget.mode == 'heat'
-        ? AppColors.secondary
-        : AppColors.primary;
+    final isHeat    = widget.mode == 'heat';
+    final modeColor = isHeat ? const Color(0xFFFF3A1A) : AppColors.primary;
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: Colors.transparent,
       body: SafeArea(
+        bottom: false,
         child: Column(
           children: [
             // ── Top bar
@@ -620,7 +737,7 @@ class _DiscoverTabState extends State<_DiscoverTab> {
               padding: const EdgeInsets.fromLTRB(24, 16, 24, 0),
               child: Row(
                 children: [
-                  const NeonLogo(fontSize: 26, dark: false),
+                  const NeonLogo(fontSize: 26),
                   const Spacer(),
                   // Mode badge — tap to change mode
                   GestureDetector(
@@ -745,7 +862,7 @@ class _DiscoverTabState extends State<_DiscoverTab> {
                         scale: 0.92,
                         padding: EdgeInsets.zero,
                         allowedSwipeDirection:
-                            AllowedSwipeDirection.only(
+                            const AllowedSwipeDirection.only(
                                 left: true, right: true),
                         onSwipe: _onSwipe,
                         cardBuilder: (ctx, idx, pctX, pctY) =>
@@ -760,33 +877,23 @@ class _DiscoverTabState extends State<_DiscoverTab> {
             // ── Action buttons
             if (!_deckEmpty)
               Padding(
-                padding: const EdgeInsets.fromLTRB(32, 4, 32, 16),
+                padding: EdgeInsets.fromLTRB(
+                    40, 8, 40, MediaQuery.of(context).padding.bottom > 0 ? 8 : 12),
                 child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
+                    // Nope
                     _ActionButton(
-                      onTap: () => _manualSwipe(
-                          CardSwiperDirection.left),
+                      onTap: () => _manualSwipe(CardSwiperDirection.left),
                       icon: Icons.close_rounded,
                       color: AppColors.nope,
-                      size: 56,
+                      size: 68,
                     ).animate().fadeIn(duration: 400.ms, delay: 100.ms)
                         .scale(begin: const Offset(0.7, 0.7), curve: Curves.easeOutBack),
-                    _ActionButton(
-                      onTap: () => _manualSwipe(
-                          CardSwiperDirection.top),
-                      icon: Icons.star_rounded,
-                      color: AppColors.accent,
-                      size: 46,
+                    // Ping!
+                    _PingActionButton(
+                      onTap: () => _manualSwipe(CardSwiperDirection.right),
                     ).animate().fadeIn(duration: 400.ms, delay: 200.ms)
-                        .scale(begin: const Offset(0.7, 0.7), curve: Curves.easeOutBack),
-                    _ActionButton(
-                      onTap: () => _manualSwipe(
-                          CardSwiperDirection.right),
-                      icon: Icons.favorite_rounded,
-                      color: AppColors.like,
-                      size: 56,
-                    ).animate().fadeIn(duration: 400.ms, delay: 300.ms)
                         .scale(begin: const Offset(0.7, 0.7), curve: Curves.easeOutBack),
                   ],
                 ),
@@ -933,15 +1040,19 @@ class _ProfileCard extends StatelessWidget {
                 ),
               ),
 
-            // Bottom info — glassmorphism frosted panel
+            // Bottom info panel — no BackdropFilter to keep swipe smooth
             Positioned(
               bottom: 16,
               left: 16,
               right: 16,
-              child: GlassmorphismCard(
-                borderRadius: 20,
-                blurSigma: 14,
+              child: Container(
                 padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+                decoration: BoxDecoration(
+                  color: Colors.black.withValues(alpha: 0.60),
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(
+                      color: Colors.white.withValues(alpha: 0.12)),
+                ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -1136,6 +1247,53 @@ class _ActionButton extends StatelessWidget {
   }
 }
 
+class _PingActionButton extends StatelessWidget {
+  final VoidCallback onTap;
+  const _PingActionButton({required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        height: 68,
+        padding: const EdgeInsets.symmetric(horizontal: 32),
+        decoration: BoxDecoration(
+          gradient: brandGradient,
+          borderRadius: BorderRadius.circular(34),
+          boxShadow: [
+            BoxShadow(
+              color: AppColors.like.withValues(alpha: 0.45),
+              blurRadius: 22,
+              offset: const Offset(0, 6),
+            ),
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.25),
+              blurRadius: 8,
+              offset: const Offset(0, 2),
+            ),
+          ],
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.bolt_rounded, color: Colors.white, size: 26),
+            const SizedBox(width: 6),
+            Text(
+              'Ping!',
+              style: GoogleFonts.outfit(
+                color: Colors.white,
+                fontSize: 20,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _EmptyDeck extends StatelessWidget {
   final VoidCallback onReset;
   const _EmptyDeck({required this.onReset});
@@ -1261,7 +1419,8 @@ class _MatchToast extends StatelessWidget {
 
 class _PingTab extends StatefulWidget {
   final List<Match> matches;
-  const _PingTab({required this.matches});
+  final String mode;
+  const _PingTab({super.key, required this.matches, required this.mode});
 
   @override
   State<_PingTab> createState() => _PingTabState();
@@ -1270,10 +1429,12 @@ class _PingTab extends StatefulWidget {
 class _PingTabState extends State<_PingTab> {
   Match? _openMatch;
 
+  void reset() => setState(() => _openMatch = null);
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: Colors.transparent,
       body: SafeArea(
         child: AnimatedSwitcher(
           duration: const Duration(milliseconds: 280),
@@ -1289,11 +1450,13 @@ class _PingTabState extends State<_PingTab> {
               ? _MatchList(
                   key: const ValueKey('list'),
                   matches: widget.matches,
+                  mode: widget.mode,
                   onOpen: (m) => setState(() => _openMatch = m),
                 )
               : _ChatView(
                   key: ValueKey(_openMatch!.id),
                   match: _openMatch!,
+                  mode: widget.mode,
                   onBack: () => setState(() => _openMatch = null),
                   onMessageSent: (text) {
                     setState(() {
@@ -1339,10 +1502,15 @@ class _PingTabState extends State<_PingTab> {
 
 class _MatchList extends StatelessWidget {
   final List<Match> matches;
+  final String mode;
   final ValueChanged<Match> onOpen;
 
-  const _MatchList(
-      {super.key, required this.matches, required this.onOpen});
+  const _MatchList({
+    super.key,
+    required this.matches,
+    required this.mode,
+    required this.onOpen,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -1401,6 +1569,7 @@ class _MatchList extends StatelessWidget {
                         const SizedBox(width: 16),
                     itemBuilder: (_, i) => _NewMatchBubble(
                       match: matches[i],
+                      mode: mode,
                       onTap: () => onOpen(matches[i]),
                     ),
                   ),
@@ -1432,6 +1601,7 @@ class _MatchList extends StatelessWidget {
             delegate: SliverChildBuilderDelegate(
               (_, i) => _ThreadRow(
                 match: matches[i],
+                mode: mode,
                 onTap: () => onOpen(matches[i]),
               ),
               childCount: matches.length,
@@ -1488,12 +1658,21 @@ class _MatchList extends StatelessWidget {
 
 class _NewMatchBubble extends StatelessWidget {
   final Match match;
+  final String mode;
   final VoidCallback onTap;
 
-  const _NewMatchBubble({required this.match, required this.onTap});
+  const _NewMatchBubble({
+    required this.match,
+    required this.mode,
+    required this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
+    final isHeat = mode == 'heat';
+    const heatGrad = LinearGradient(
+        colors: [Color(0xFFBB0A00), Color(0xFFFF3A1A)]);
+    final accent = isHeat ? const Color(0xFFFF3A1A) : AppColors.primary;
     return GestureDetector(
       onTap: onTap,
       child: Column(
@@ -1505,8 +1684,8 @@ class _NewMatchBubble extends StatelessWidget {
                 height: 64,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  gradient: brandGradient,
-                  boxShadow: glowShadow(AppColors.primary, intensity: 0.5),
+                  gradient: isHeat ? heatGrad : brandGradient,
+                  boxShadow: glowShadow(accent, intensity: 0.5),
                 ),
                 padding: const EdgeInsets.all(2.5),
                 child: ClipOval(
@@ -1521,7 +1700,7 @@ class _NewMatchBubble extends StatelessWidget {
                         style: GoogleFonts.dmSans(
                           fontSize: 22,
                           fontWeight: FontWeight.w700,
-                          color: AppColors.primary,
+                          color: accent,
                         ),
                       ),
                     ),
@@ -1561,14 +1740,23 @@ class _NewMatchBubble extends StatelessWidget {
 
 class _ThreadRow extends StatelessWidget {
   final Match match;
+  final String mode;
   final VoidCallback onTap;
 
-  const _ThreadRow({required this.match, required this.onTap});
+  const _ThreadRow({
+    required this.match,
+    required this.mode,
+    required this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
     final last = match.lastMessage;
     final hasUnread = match.unreadCount > 0;
+    final isHeat = mode == 'heat';
+    const heatGrad = LinearGradient(
+      colors: [Color(0xFFBB0A00), Color(0xFFFF3A1A)],
+    );
 
     return GestureDetector(
       onTap: onTap,
@@ -1578,8 +1766,12 @@ class _ThreadRow extends StatelessWidget {
           padding: const EdgeInsets.symmetric(
               horizontal: 16, vertical: 14),
           decoration: BoxDecoration(
-            color: AppColors.surface,
+            color: isHeat ? const Color(0xFF3D0018) : AppColors.surface,
             borderRadius: BorderRadius.circular(18),
+            border: isHeat
+                ? Border.all(
+                    color: const Color(0xFFCC0044).withValues(alpha: 0.35))
+                : null,
             boxShadow: softShadow,
           ),
           child: Row(
@@ -1591,7 +1783,9 @@ class _ThreadRow extends StatelessWidget {
                     height: 52,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      gradient: hasUnread ? brandGradient : null,
+                      gradient: hasUnread
+                          ? (isHeat ? heatGrad : brandGradient)
+                          : null,
                       color: hasUnread
                           ? null
                           : AppColors.surfaceVariant,
@@ -1624,7 +1818,7 @@ class _ThreadRow extends StatelessWidget {
                         width: 18,
                         height: 18,
                         decoration: BoxDecoration(
-                          gradient: brandGradient,
+                          gradient: isHeat ? heatGrad : brandGradient,
                           shape: BoxShape.circle,
                           border: Border.all(
                               color: AppColors.background,
@@ -1719,12 +1913,14 @@ class _ThreadRow extends StatelessWidget {
 
 class _ChatView extends StatefulWidget {
   final Match match;
+  final String mode;
   final VoidCallback onBack;
   final ValueChanged<String> onMessageSent;
 
   const _ChatView({
     super.key,
     required this.match,
+    required this.mode,
     required this.onBack,
     required this.onMessageSent,
   });
@@ -1775,9 +1971,125 @@ class _ChatViewState extends State<_ChatView> {
     }
   }
 
+  void _showProfileCard(BuildContext context, Profile p) {
+    final isHeat = widget.mode == 'heat';
+    final accentColor = isHeat ? const Color(0xFFFF3A1A) : AppColors.primary;
+    const heatGrad = LinearGradient(colors: [Color(0xFFBB0A00), Color(0xFFFF3A1A)]);
+    final ringGrad = isHeat ? heatGrad : brandGradient;
+    final sheetBg  = isHeat ? const Color(0xFF1C0004) : AppColors.card;
+    final tagBg    = isHeat
+        ? const Color(0xFFFF3A1A).withValues(alpha: 0.15)
+        : AppColors.primary.withValues(alpha: 0.12);
+    final tagBorder = isHeat
+        ? const Color(0xFFFF3A1A).withValues(alpha: 0.35)
+        : AppColors.primary.withValues(alpha: 0.25);
+
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      builder: (_) => Container(
+        margin: const EdgeInsets.fromLTRB(12, 0, 12, 24),
+        decoration: BoxDecoration(
+          color: sheetBg,
+          borderRadius: BorderRadius.circular(28),
+          border: isHeat
+              ? Border.all(color: const Color(0xFFCC0044).withValues(alpha: 0.4))
+              : Border.all(color: AppColors.border2),
+          boxShadow: isHeat
+              ? [BoxShadow(
+                  color: const Color(0xFFAA0035).withValues(alpha: 0.3),
+                  blurRadius: 24, spreadRadius: 2)]
+              : cardShadow,
+        ),
+        padding: const EdgeInsets.fromLTRB(20, 24, 20, 28),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            // Photo ring + avatar
+            Container(
+              width: 88,
+              height: 88,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: ringGrad,
+              ),
+              padding: const EdgeInsets.all(3),
+              child: ClipOval(
+                child: Image.network(
+                  p.photoUrl,
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, __, ___) => Container(
+                    color: AppColors.surfaceVariant,
+                    alignment: Alignment.center,
+                    child: Text(p.name[0],
+                        style: GoogleFonts.dmSans(
+                            fontSize: 28,
+                            fontWeight: FontWeight.w700,
+                            color: accentColor)),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 14),
+            // Name + age
+            Text(
+              '${p.name}, ${p.age}',
+              style: GoogleFonts.outfit(
+                  color: AppColors.t1,
+                  fontSize: 22,
+                  fontWeight: FontWeight.w800),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              p.location,
+              style: GoogleFonts.dmSans(
+                  color: AppColors.t3, fontSize: 13),
+            ),
+            const SizedBox(height: 18),
+            // Tags
+            if (p.tags.isNotEmpty) ...[
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                alignment: WrapAlignment.center,
+                children: p.tags.map((tag) => Container(
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: 12, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: tagBg,
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(color: tagBorder),
+                  ),
+                  child: Text(tag,
+                      style: GoogleFonts.dmSans(
+                          color: accentColor,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600)),
+                )).toList(),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final p = widget.match.profile;
+    final isHeat = widget.mode == 'heat';
+    const heatGradient = LinearGradient(
+      colors: [Color(0xFFBB0A00), Color(0xFFFF3A1A)],
+    );
+    final msgGradient = isHeat ? heatGradient : brandGradient;
+    final accentColor = isHeat ? const Color(0xFFFF3A1A) : AppColors.primary;
+    final chipBg = isHeat
+        ? const Color(0xFFFF3A1A).withValues(alpha: 0.18)
+        : AppColors.primary.withValues(alpha: 0.3);
+    final chipBorder = isHeat
+        ? const Color(0xFFFF3A1A).withValues(alpha: 0.35)
+        : AppColors.primary.withValues(alpha: 0.3);
 
     return Column(
       children: [
@@ -1785,7 +2097,7 @@ class _ChatViewState extends State<_ChatView> {
         Container(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
           decoration: BoxDecoration(
-            color: AppColors.surface,
+            color: isHeat ? const Color(0xFF1C0004) : AppColors.surface,
             boxShadow: [
               BoxShadow(
                 color: Colors.black.withValues(alpha: 0.3),
@@ -1802,26 +2114,29 @@ class _ChatViewState extends State<_ChatView> {
                     size: 20, color: AppColors.textPrimary),
               ),
               const SizedBox(width: 12),
-              Container(
-                width: 44,
-                height: 44,
-                decoration: const BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: brandGradient,
-                ),
-                padding: const EdgeInsets.all(2),
-                child: ClipOval(
-                  child: Image.network(
-                    p.photoUrl,
-                    fit: BoxFit.cover,
-                    errorBuilder: (_, __, ___) => Container(
-                      color: AppColors.surfaceVariant,
-                      alignment: Alignment.center,
-                      child: Text(p.name[0],
-                          style: GoogleFonts.dmSans(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w700,
-                              color: AppColors.primary)),
+              GestureDetector(
+                onTap: () => _showProfileCard(context, p),
+                child: Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: msgGradient,
+                  ),
+                  padding: const EdgeInsets.all(2),
+                  child: ClipOval(
+                    child: Image.network(
+                      p.photoUrl,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, __, ___) => Container(
+                        color: AppColors.surfaceVariant,
+                        alignment: Alignment.center,
+                        child: Text(p.name[0],
+                            style: GoogleFonts.dmSans(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w700,
+                                color: accentColor)),
+                      ),
                     ),
                   ),
                 ),
@@ -1866,20 +2181,22 @@ class _ChatViewState extends State<_ChatView> {
                 padding: const EdgeInsets.symmetric(
                     horizontal: 10, vertical: 5),
                 decoration: BoxDecoration(
-                  color: AppColors.surfaceVariant,
+                  color: isHeat
+                      ? const Color(0xFF3A0005)
+                      : AppColors.surfaceVariant,
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Row(
                   children: [
-                    const Icon(Icons.location_on_rounded,
-                        size: 12, color: AppColors.primary),
+                    Icon(Icons.location_on_rounded,
+                        size: 12, color: accentColor),
                     const SizedBox(width: 3),
                     Text(
                       p.distance,
                       style: GoogleFonts.dmSans(
                         fontSize: 11,
                         fontWeight: FontWeight.w600,
-                        color: AppColors.primary,
+                        color: accentColor,
                       ),
                     ),
                   ],
@@ -1898,12 +2215,13 @@ class _ChatViewState extends State<_ChatView> {
                 widget.match.messages.length + (_isTyping ? 1 : 0),
             itemBuilder: (_, i) {
               if (_isTyping && i == widget.match.messages.length) {
-                return _TypingBubble(name: p.name);
+                return _TypingBubble(name: p.name, isHeat: isHeat);
               }
               final msg = widget.match.messages[i];
               return _MessageBubble(
                 message: msg,
                 isMe: msg.senderId == 'me',
+                isHeat: isHeat,
               );
             },
           ),
@@ -1926,17 +2244,16 @@ class _ChatViewState extends State<_ChatView> {
                 padding: const EdgeInsets.symmetric(
                     horizontal: 14, vertical: 8),
                 decoration: BoxDecoration(
-                  color: AppColors.primary.withValues(alpha: 0.3),
+                  color: chipBg,
                   borderRadius: BorderRadius.circular(20),
-                  border: Border.all(
-                      color: AppColors.primary.withValues(alpha: 0.3)),
+                  border: Border.all(color: chipBorder),
                 ),
                 child: Text(
                   _quickReplies[i],
                   style: GoogleFonts.dmSans(
                     fontSize: 13,
                     fontWeight: FontWeight.w500,
-                    color: AppColors.primary,
+                    color: accentColor,
                   ),
                 ),
               ),
@@ -1949,9 +2266,13 @@ class _ChatViewState extends State<_ChatView> {
         Container(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
           decoration: BoxDecoration(
-            color: AppColors.surface,
-            border: const Border(
-              top: BorderSide(color: AppColors.divider, width: 1),
+            color: isHeat ? const Color(0xFF1C0004) : AppColors.surface,
+            border: Border(
+              top: BorderSide(
+                  color: isHeat
+                      ? const Color(0xFFBB0A00).withValues(alpha: 0.3)
+                      : AppColors.divider,
+                  width: 1),
             ),
           ),
           child: Row(
@@ -1959,9 +2280,14 @@ class _ChatViewState extends State<_ChatView> {
               Expanded(
                 child: Container(
                   decoration: BoxDecoration(
-                    color: AppColors.surfaceVariant,
+                    color: isHeat
+                        ? const Color(0xFF2A0006)
+                        : AppColors.surfaceVariant,
                     borderRadius: BorderRadius.circular(24),
-                    border: Border.all(color: AppColors.border),
+                    border: Border.all(
+                        color: isHeat
+                            ? const Color(0xFFBB0A00).withValues(alpha: 0.3)
+                            : AppColors.border),
                   ),
                   child: TextField(
                     controller: _inputCtrl,
@@ -1991,10 +2317,9 @@ class _ChatViewState extends State<_ChatView> {
                   width: 46,
                   height: 46,
                   decoration: BoxDecoration(
-                    gradient: brandGradient,
+                    gradient: msgGradient,
                     shape: BoxShape.circle,
-                    boxShadow:
-                        glowShadow(AppColors.primary, intensity: 0.5),
+                    boxShadow: glowShadow(accentColor, intensity: 0.5),
                   ),
                   child: const Icon(Icons.send_rounded,
                       color: Colors.white, size: 20),
@@ -2011,11 +2336,22 @@ class _ChatViewState extends State<_ChatView> {
 class _MessageBubble extends StatelessWidget {
   final Message message;
   final bool isMe;
+  final bool isHeat;
 
-  const _MessageBubble({required this.message, required this.isMe});
+  const _MessageBubble({
+    required this.message,
+    required this.isMe,
+    this.isHeat = false,
+  });
 
   @override
   Widget build(BuildContext context) {
+    final sentGradient = isHeat
+        ? const LinearGradient(
+            colors: [Color(0xFFBB0A00), Color(0xFFFF3A1A)])
+        : brandGradient;
+    final sentGlow = isHeat ? const Color(0xFFFF3A1A) : AppColors.primary;
+
     return Padding(
       padding: EdgeInsets.only(
         bottom: 10,
@@ -2034,16 +2370,22 @@ class _MessageBubble extends StatelessWidget {
               padding: const EdgeInsets.symmetric(
                   horizontal: 16, vertical: 11),
               decoration: BoxDecoration(
-                gradient: isMe ? brandGradient : null,
-                color: isMe ? null : AppColors.surface,
+                gradient: isMe ? sentGradient : null,
+                color: isMe
+                    ? null
+                    : (isHeat ? const Color(0xFF3D0018) : AppColors.surface),
                 borderRadius: BorderRadius.only(
                   topLeft: const Radius.circular(18),
                   topRight: const Radius.circular(18),
                   bottomLeft: Radius.circular(isMe ? 18 : 4),
                   bottomRight: Radius.circular(isMe ? 4 : 18),
                 ),
+                border: (!isMe && isHeat)
+                    ? Border.all(
+                        color: const Color(0xFFCC0044).withValues(alpha: 0.35))
+                    : null,
                 boxShadow: isMe
-                    ? glowShadow(AppColors.primary, intensity: 0.35)
+                    ? glowShadow(sentGlow, intensity: 0.35)
                     : softShadow,
               ),
               child: Text(
@@ -2078,7 +2420,8 @@ class _MessageBubble extends StatelessWidget {
 
 class _TypingBubble extends StatefulWidget {
   final String name;
-  const _TypingBubble({required this.name});
+  final bool isHeat;
+  const _TypingBubble({required this.name, this.isHeat = false});
 
   @override
   State<_TypingBubble> createState() => _TypingBubbleState();
@@ -2129,13 +2472,17 @@ class _TypingBubbleState extends State<_TypingBubble>
           padding: const EdgeInsets.symmetric(
               horizontal: 16, vertical: 13),
           decoration: BoxDecoration(
-            color: AppColors.surface,
+            color: widget.isHeat ? const Color(0xFF3D0018) : AppColors.surface,
             borderRadius: const BorderRadius.only(
               topLeft: Radius.circular(18),
               topRight: Radius.circular(18),
               bottomLeft: Radius.circular(4),
               bottomRight: Radius.circular(18),
             ),
+            border: widget.isHeat
+                ? Border.all(
+                    color: const Color(0xFFCC0044).withValues(alpha: 0.35))
+                : null,
             boxShadow: softShadow,
           ),
           child: AnimatedBuilder(
@@ -2184,22 +2531,28 @@ class _Dot extends StatelessWidget {
 class _ProfileTab extends StatefulWidget {
   final int pingsSent;
   final int matchCount;
+  final String mode;
 
-  const _ProfileTab({required this.pingsSent, required this.matchCount});
+  const _ProfileTab({
+    required this.pingsSent,
+    required this.matchCount,
+    required this.mode,
+  });
 
   @override
   State<_ProfileTab> createState() => _ProfileTabState();
 }
 
 class _ProfileTabState extends State<_ProfileTab> {
-  bool _editing = false;
+  bool _editing     = false;
+  bool _uploadingPhoto = false;
 
-  final _nameCtrl = TextEditingController();
-  final _ageCtrl  = TextEditingController();
-  final _bioCtrl  = TextEditingController(
-      text: 'Here for the music and whoever it leads me to 🎶');
-  String _gender = 'Prefer not to say';
-  final Set<String> _tags = {'Night owl', 'Music lover', 'Adventurous'};
+  String _name      = '';
+  int    _age       = 0;
+  String? _photoUrl;
+
+  final _bioCtrl  = TextEditingController();
+  final Set<String> _tags = {};
   bool _showOnRadar  = true;
   bool _acceptPings  = true;
 
@@ -2209,48 +2562,134 @@ class _ProfileTabState extends State<_ProfileTab> {
     _loadFirebaseUser();
   }
 
-  void _loadFirebaseUser() {
+  void _loadFirebaseUser() async {
     final user = FirebaseAuth.instance.currentUser;
-    if (user != null) {
-      _nameCtrl.text = user.displayName ?? '';
+    if (user == null) return;
 
-      FirebaseFirestore.instance
-          .collection('users')
-          .doc(user.uid)
-          .get()
-          .then((doc) {
-        if (mounted && doc.exists) {
-          final data = doc.data()!;
-          setState(() {
-            if (data['age'] != null) {
-              _ageCtrl.text = '${data['age']}';
-            }
-            if (data['gender'] != null) {
-              _gender = data['gender'] as String;
-            }
-            if (data['vibeTags'] != null) {
-              _tags
-                ..clear()
-                ..addAll(List<String>.from(data['vibeTags'] as List));
-            }
-          });
+    // Reload to get the freshest Firebase Auth state (e.g. displayName set post-signup)
+    await user.reload();
+    final fresh = FirebaseAuth.instance.currentUser;
+    if (!mounted) return;
+
+    setState(() {
+      _name     = fresh?.displayName ?? '';
+      _photoUrl = fresh?.photoURL;
+    });
+
+    // Then fetch richer Firestore data
+    FirebaseFirestore.instance
+        .collection('users')
+        .doc(user.uid)
+        .get()
+        .then((doc) {
+      if (!mounted) return;
+      final data = doc.exists ? doc.data()! : <String, dynamic>{};
+      setState(() {
+        final firestoreName = data['displayName'] as String?;
+        if (firestoreName != null && firestoreName.isNotEmpty) {
+          _name = firestoreName;
+        }
+        _age = (data['age'] as int?) ?? 0;
+        final url = data['photoUrl'] as String?;
+        if (url != null && url.isNotEmpty) {
+          _photoUrl = url;
+        }
+        if (data['bio'] != null && (data['bio'] as String).isNotEmpty) {
+          _bioCtrl.text = data['bio'] as String;
+        }
+        if (data['vibeTags'] != null) {
+          _tags
+            ..clear()
+            ..addAll(List<String>.from(data['vibeTags'] as List));
         }
       });
+    });
+  }
+
+  Future<void> _pickAndUploadPhoto() async {
+    final picked = await ImagePicker().pickImage(
+        source: ImageSource.gallery, imageQuality: 85);
+    if (picked == null) return;
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) return;
+
+    setState(() => _uploadingPhoto = true);
+    try {
+      final ref = FirebaseStorage.instance
+          .ref('profiles/${user.uid}/photo.jpg');
+      await ref.putFile(File(picked.path));
+      final url = await ref.getDownloadURL();
+      await user.updatePhotoURL(url);
+      await FirebaseFirestore.instance
+          .collection('users')
+          .doc(user.uid)
+          .update({'photoUrl': url});
+      if (mounted) setState(() { _photoUrl = url; _uploadingPhoto = false; });
+    } catch (_) {
+      if (mounted) setState(() => _uploadingPhoto = false);
     }
+  }
+
+  Future<void> _saveBio() async {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) return;
+    await FirebaseFirestore.instance
+        .collection('users')
+        .doc(user.uid)
+        .update({'bio': _bioCtrl.text.trim()});
+    if (mounted) setState(() => _editing = false);
+  }
+
+  Future<void> _saveVibeTags() async {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) return;
+    try {
+      await FirebaseFirestore.instance
+          .collection('users')
+          .doc(user.uid)
+          .update({'vibeTags': _tags.toList()});
+    } catch (_) {}
   }
 
   @override
   void dispose() {
-    _nameCtrl.dispose();
-    _ageCtrl.dispose();
     _bioCtrl.dispose();
     super.dispose();
   }
 
+  // Heat-aware card container — replaces SoftCard in heat mode
+  Widget _card({required Widget child}) {
+    if (widget.mode != 'heat') return SoftCard(child: child);
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: const Color(0xFF3D0018),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+            color: const Color(0xFFCC0044).withValues(alpha: 0.45)),
+        boxShadow: [
+          BoxShadow(
+              color: const Color(0xFFAA0035).withValues(alpha: 0.3),
+              blurRadius: 18,
+              spreadRadius: 1),
+        ],
+      ),
+      child: child,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final isHeat = widget.mode == 'heat';
+    final sectionTitle = GoogleFonts.dmSans(
+      fontSize: 16,
+      fontWeight: FontWeight.w700,
+      color: AppColors.textPrimary,
+    );
+
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: Colors.transparent,
       body: CustomScrollView(
         slivers: [
           // ── Profile header
@@ -2266,36 +2705,33 @@ class _ProfileTabState extends State<_ProfileTab> {
 
           const SliverToBoxAdapter(child: SizedBox(height: 20)),
 
-          // ── Profile details
+          // ── About me (bio only)
           SliverToBoxAdapter(
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: SoftCard(
+              child: _card(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(
                       children: [
-                        Text(
-                          'Profile Details',
-                          style: GoogleFonts.dmSans(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.textPrimary,
-                          ),
-                        ),
+                        Text('About me', style: sectionTitle),
                         const Spacer(),
                         GestureDetector(
-                          onTap: () =>
-                              setState(() => _editing = !_editing),
+                          onTap: _editing ? _saveBio : () => setState(() => _editing = true),
                           child: Container(
                             padding: const EdgeInsets.symmetric(
                                 horizontal: 14, vertical: 7),
                             decoration: BoxDecoration(
-                              gradient: _editing ? null : brandGradient,
-                              color: _editing
-                                  ? AppColors.surfaceVariant
-                                  : null,
+                              gradient: _editing
+                                  ? null
+                                  : (isHeat
+                                      ? const LinearGradient(colors: [
+                                          Color(0xFFBB0A00),
+                                          Color(0xFFFF3A1A)
+                                        ])
+                                      : brandGradient),
+                              color: _editing ? AppColors.surfaceVariant : null,
                               borderRadius: BorderRadius.circular(20),
                             ),
                             child: Text(
@@ -2312,46 +2748,51 @@ class _ProfileTabState extends State<_ProfileTab> {
                         ),
                       ],
                     ),
-                    const SizedBox(height: 20),
-                    if (_editing) ...[
-                      AppTextField(
-                          label: 'Name',
-                          hint: 'Your name',
-                          controller: _nameCtrl),
-                      const SizedBox(height: 14),
-                      AppTextField(
-                          label: 'Age',
-                          hint: 'e.g. 25',
-                          controller: _ageCtrl,
-                          keyboardType: TextInputType.number),
-                      const SizedBox(height: 14),
-                      AppTextField(
-                          label: 'Bio',
-                          hint:
-                              'Tell people who you are tonight...',
-                          controller: _bioCtrl,
-                          maxLines: 3),
-                    ] else ...[
-                      _InfoRow(
-                          icon: Icons.person_outline_rounded,
-                          label: 'Name',
-                          value: _nameCtrl.text),
-                      const SizedBox(height: 12),
-                      _InfoRow(
-                          icon: Icons.cake_outlined,
-                          label: 'Age',
-                          value: _ageCtrl.text),
-                      const SizedBox(height: 12),
-                      _InfoRow(
-                          icon: Icons.wc_rounded,
-                          label: 'Gender',
-                          value: _gender),
-                      const SizedBox(height: 12),
-                      _InfoRow(
-                          icon: Icons.edit_note_rounded,
-                          label: 'Bio',
-                          value: _bioCtrl.text),
-                    ],
+                    const SizedBox(height: 16),
+                    if (_editing)
+                      TextField(
+                        controller: _bioCtrl,
+                        maxLines: 3,
+                        style: GoogleFonts.dmSans(
+                            fontSize: 14, color: AppColors.textPrimary),
+                        decoration: InputDecoration(
+                          hintText: 'Tell people who you are tonight...',
+                          hintStyle: GoogleFonts.dmSans(
+                              fontSize: 14, color: AppColors.textMuted),
+                          filled: true,
+                          fillColor: AppColors.surfaceVariant,
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
+                            borderSide: BorderSide(
+                                color: AppColors.border, width: 1),
+                          ),
+                          enabledBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
+                            borderSide: BorderSide(
+                                color: AppColors.border, width: 1),
+                          ),
+                          focusedBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
+                            borderSide: BorderSide(
+                                color: AppColors.primary, width: 1.5),
+                          ),
+                          contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 14, vertical: 12),
+                        ),
+                      )
+                    else
+                      Text(
+                        _bioCtrl.text.isEmpty
+                            ? 'Tap Edit to add a bio...'
+                            : _bioCtrl.text,
+                        style: GoogleFonts.dmSans(
+                          fontSize: 14,
+                          color: _bioCtrl.text.isEmpty
+                              ? AppColors.textMuted
+                              : AppColors.textPrimary,
+                          height: 1.55,
+                        ),
+                      ),
                   ],
                 ),
               ),
@@ -2364,23 +2805,16 @@ class _ProfileTabState extends State<_ProfileTab> {
           SliverToBoxAdapter(
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: SoftCard(
+              child: _card(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(
                       children: [
-                        Text(
-                          'Your Vibe Tags',
-                          style: GoogleFonts.dmSans(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.textPrimary,
-                          ),
-                        ),
+                        Text('Your Vibe Tags', style: sectionTitle),
                         const Spacer(),
                         Text(
-                          '${_tags.length}/5',
+                          '${_tags.length}/3',
                           style: GoogleFonts.dmSans(
                             fontSize: 13,
                             color: AppColors.textMuted,
@@ -2392,10 +2826,9 @@ class _ProfileTabState extends State<_ProfileTab> {
                     Wrap(
                       spacing: 8,
                       runSpacing: 8,
-                      children:
-                          kPersonalityTags.take(15).map((tag) {
+                      children: kPersonalityTags.take(15).map((tag) {
                         final sel = _tags.contains(tag);
-                        final dis = !sel && _tags.length >= 5;
+                        final dis = !sel && _tags.length >= 3;
                         return Opacity(
                           opacity: dis ? 0.4 : 1.0,
                           child: TagChip(
@@ -2403,9 +2836,12 @@ class _ProfileTabState extends State<_ProfileTab> {
                             selected: sel,
                             onTap: dis
                                 ? null
-                                : () => setState(() => sel
-                                    ? _tags.remove(tag)
-                                    : _tags.add(tag)),
+                                : () {
+                                    setState(() => sel
+                                        ? _tags.remove(tag)
+                                        : _tags.add(tag));
+                                    _saveVibeTags();
+                                  },
                           ),
                         );
                       }).toList(),
@@ -2422,31 +2858,30 @@ class _ProfileTabState extends State<_ProfileTab> {
           SliverToBoxAdapter(
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: SoftCard(
+              child: _card(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      'Visibility',
-                      style: GoogleFonts.dmSans(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.textPrimary,
-                      ),
-                    ),
+                    Text('Visibility', style: sectionTitle),
                     const SizedBox(height: 16),
                     _ToggleRow(
                       label: 'Show on radar',
                       subtitle: 'Let others discover you',
                       value: _showOnRadar,
+                      isHeat: isHeat,
                       onChanged: (v) =>
                           setState(() => _showOnRadar = v),
                     ),
-                    const Divider(height: 24),
+                    Divider(
+                        height: 24,
+                        color: isHeat
+                            ? const Color(0xFFCC0044).withValues(alpha: 0.3)
+                            : null),
                     _ToggleRow(
                       label: 'Accept pings',
                       subtitle: 'Receive likes from others',
                       value: _acceptPings,
+                      isHeat: isHeat,
                       onChanged: (v) =>
                           setState(() => _acceptPings = v),
                     ),
@@ -2465,14 +2900,21 @@ class _ProfileTabState extends State<_ProfileTab> {
               child: Container(
                 padding: const EdgeInsets.all(18),
                 decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [Color(0xFF1A0035), Color(0xFF2D0050)],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  ),
+                  gradient: isHeat
+                      ? const LinearGradient(
+                          colors: [Color(0xFF550020), Color(0xFF880035)],
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                        )
+                      : const LinearGradient(
+                          colors: [Color(0xFF1A0035), Color(0xFF2D0050)],
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                        ),
                   borderRadius: BorderRadius.circular(20),
-                  boxShadow: glowShadow(AppColors.primary,
-                      intensity: 0.4),
+                  boxShadow: glowShadow(
+                      isHeat ? const Color(0xFFCC0044) : AppColors.primary,
+                      intensity: 0.45),
                 ),
                 child: Row(
                   children: [
@@ -2553,7 +2995,7 @@ class _ProfileTabState extends State<_ProfileTab> {
           SliverToBoxAdapter(
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: OutlineButton(
+              child: GhostButton(
                 label: 'Log out',
                 onPressed: () async {
                   await FirebaseAuth.instance.signOut();
@@ -2580,16 +3022,42 @@ class _ProfileTabState extends State<_ProfileTab> {
     );
   }
 
+  Widget _avatarFallback() => Container(
+    color: AppColors.surfaceVariant,
+    alignment: Alignment.center,
+    child: Text(
+      _name.isNotEmpty ? _name[0].toUpperCase() : 'U',
+      style: GoogleFonts.dmSans(
+        fontSize: 36,
+        fontWeight: FontWeight.w800,
+        color: AppColors.primary,
+      ),
+    ),
+  );
+
   Widget _buildHeader() {
+    final isHeat = widget.mode == 'heat';
+    final headerGradient = isHeat
+        ? const LinearGradient(
+            colors: [Color(0xFF1A0002), Color(0xFF420008)],
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+          )
+        : const LinearGradient(
+            colors: [Color(0xFF0D0020), Color(0xFF1F0040)],
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+          );
+    final avatarGlow = isHeat ? const Color(0xFFFF3A1A) : AppColors.primary;
+    final avatarRing = isHeat
+        ? const LinearGradient(
+            colors: [Color(0xFFBB0A00), Color(0xFFFF3A1A)])
+        : brandGradient;
+    final camBorderColor = isHeat ? const Color(0xFF1A0002) : const Color(0xFF0D0020);
+
     return Container(
       padding: const EdgeInsets.fromLTRB(20, 56, 20, 24),
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          colors: [Color(0xFF0D0020), Color(0xFF1F0040)],
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-        ),
-      ),
+      decoration: BoxDecoration(gradient: headerGradient),
       child: Stack(
         alignment: Alignment.topCenter,
         children: [
@@ -2597,55 +3065,56 @@ class _ProfileTabState extends State<_ProfileTab> {
           Column(
             children: [
               // Avatar
-              Stack(
-                children: [
-                  Container(
-                    width: 96,
-                    height: 96,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      gradient: brandGradient,
-                      boxShadow: glowShadow(AppColors.primary),
-                    ),
-                    padding: const EdgeInsets.all(3),
-                    child: ClipOval(
-                      child: Container(
-                        color: AppColors.surfaceVariant,
-                        alignment: Alignment.center,
-                        child: Text(
-                          _nameCtrl.text.isNotEmpty
-                              ? _nameCtrl.text[0].toUpperCase()
-                              : 'U',
-                          style: GoogleFonts.dmSans(
-                            fontSize: 36,
-                            fontWeight: FontWeight.w800,
-                            color: AppColors.primary,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                  Positioned(
-                    right: 0,
-                    bottom: 0,
-                    child: Container(
-                      width: 30,
-                      height: 30,
+              GestureDetector(
+                onTap: _pickAndUploadPhoto,
+                child: Stack(
+                  children: [
+                    Container(
+                      width: 96,
+                      height: 96,
                       decoration: BoxDecoration(
-                        gradient: brandGradient,
                         shape: BoxShape.circle,
-                        border: Border.all(
-                            color: const Color(0xFF0D0020), width: 2.5),
+                        gradient: avatarRing,
+                        boxShadow: glowShadow(avatarGlow),
                       ),
-                      child: const Icon(Icons.camera_alt_rounded,
-                          color: Colors.white, size: 14),
+                      padding: const EdgeInsets.all(3),
+                      child: ClipOval(
+                        child: _uploadingPhoto
+                            ? Container(
+                                color: AppColors.surfaceVariant,
+                                alignment: Alignment.center,
+                                child: const CircularProgressIndicator(
+                                    color: AppColors.primary, strokeWidth: 2))
+                            : _photoUrl != null
+                                ? Image.network(_photoUrl!, fit: BoxFit.cover,
+                                    errorBuilder: (_, __, ___) => _avatarFallback())
+                                : _avatarFallback(),
+                      ),
                     ),
-                  ),
-                ],
+                    Positioned(
+                      right: 0,
+                      bottom: 0,
+                      child: Container(
+                        width: 30,
+                        height: 30,
+                        decoration: BoxDecoration(
+                          gradient: avatarRing,
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                              color: camBorderColor, width: 2.5),
+                        ),
+                        child: const Icon(Icons.camera_alt_rounded,
+                            color: Colors.white, size: 14),
+                      ),
+                    ),
+                  ],
+                ),
               ),
               const SizedBox(height: 14),
               Text(
-                _nameCtrl.text.isNotEmpty ? _nameCtrl.text : 'Your Name',
+                _age > 0
+                    ? '${_name.isNotEmpty ? _name : '…'}, $_age'
+                    : (_name.isNotEmpty ? _name : '…'),
                 style: GoogleFonts.dmSans(
                   fontSize: 22,
                   fontWeight: FontWeight.w800,
@@ -2684,7 +3153,7 @@ class _ProfileTabState extends State<_ProfileTab> {
               onTap: () => Navigator.push(
                 context,
                 PageRouteBuilder(
-                  pageBuilder: (_, a, __) => const SettingsScreen(),
+                  pageBuilder: (_, a, __) => SettingsScreen(mode: widget.mode),
                   transitionsBuilder: (_, a, __, child) =>
                       FadeTransition(opacity: a, child: child),
                   transitionDuration: const Duration(milliseconds: 300),
@@ -2708,11 +3177,19 @@ class _ProfileTabState extends State<_ProfileTab> {
   }
 
   Widget _buildStatsRow() {
+    final isHeat = widget.mode == 'heat';
+    final divColor = isHeat
+        ? const Color(0xFF6B0028).withValues(alpha: 0.5)
+        : AppColors.divider;
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 16),
       decoration: BoxDecoration(
-        color: AppColors.surface,
-        boxShadow: softShadow,
+        color: isHeat ? const Color(0xFF3D0018) : AppColors.surface,
+        boxShadow: isHeat
+            ? [BoxShadow(
+                color: const Color(0xFFAA0035).withValues(alpha: 0.35),
+                blurRadius: 14)]
+            : softShadow,
         borderRadius: const BorderRadius.only(
           bottomLeft: Radius.circular(20),
           bottomRight: Radius.circular(20),
@@ -2720,12 +3197,11 @@ class _ProfileTabState extends State<_ProfileTab> {
       ),
       child: Row(
         children: [
-          _StatItem(value: '${widget.pingsSent}', label: 'Pings sent'),
-          Container(width: 1, height: 36, color: AppColors.divider),
-          _StatItem(
-              value: '${widget.matchCount}', label: 'Matches'),
-          Container(width: 1, height: 36, color: AppColors.divider),
-          const _StatItem(value: '312', label: 'In venue'),
+          _StatItem(value: '${widget.pingsSent}', label: 'Pings sent', isHeat: isHeat),
+          Container(width: 1, height: 36, color: divColor),
+          _StatItem(value: '${widget.matchCount}', label: 'Matches', isHeat: isHeat),
+          Container(width: 1, height: 36, color: divColor),
+          _StatItem(value: '312', label: 'In venue', isHeat: isHeat),
         ],
       ),
     );
@@ -2735,15 +3211,19 @@ class _ProfileTabState extends State<_ProfileTab> {
 class _StatItem extends StatelessWidget {
   final String value;
   final String label;
-  const _StatItem({required this.value, required this.label});
+  final bool isHeat;
+  const _StatItem({required this.value, required this.label, this.isHeat = false});
 
   @override
   Widget build(BuildContext context) {
+    const heatGrad = LinearGradient(
+        colors: [Color(0xFFFF2255), Color(0xFFFF3A1A)]);
     return Expanded(
       child: Column(
         children: [
           ShaderMask(
-            shaderCallback: (b) => brandGradient.createShader(b),
+            shaderCallback: (b) =>
+                (isHeat ? heatGrad : brandGradient).createShader(b),
             child: Text(
               value,
               style: GoogleFonts.dmSans(
@@ -2767,74 +3247,24 @@ class _StatItem extends StatelessWidget {
   }
 }
 
-class _InfoRow extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final String value;
-
-  const _InfoRow(
-      {required this.icon, required this.label, required this.value});
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Container(
-          width: 36,
-          height: 36,
-          decoration: BoxDecoration(
-            color: AppColors.primary.withValues(alpha: 0.3),
-            borderRadius: BorderRadius.circular(10),
-          ),
-          child: Icon(icon, size: 18, color: AppColors.primary),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                label,
-                style: GoogleFonts.dmSans(
-                  fontSize: 11,
-                  color: AppColors.textMuted,
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: 0.5,
-                ),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                value.isEmpty ? '—' : value,
-                style: GoogleFonts.dmSans(
-                  fontSize: 14,
-                  color: AppColors.textPrimary,
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-}
-
 class _ToggleRow extends StatelessWidget {
   final String label;
   final String subtitle;
   final bool value;
   final ValueChanged<bool> onChanged;
+  final bool isHeat;
 
   const _ToggleRow({
     required this.label,
     required this.subtitle,
     required this.value,
     required this.onChanged,
+    this.isHeat = false,
   });
 
   @override
   Widget build(BuildContext context) {
+    final accent = isHeat ? const Color(0xFFFF3A1A) : AppColors.primary;
     return Row(
       children: [
         Expanded(
@@ -2859,8 +3289,8 @@ class _ToggleRow extends StatelessWidget {
         Switch.adaptive(
           value: value,
           onChanged: onChanged,
-          activeThumbColor: AppColors.primary,
-          activeTrackColor: AppColors.primary.withValues(alpha: 0.3),
+          activeThumbColor: accent,
+          activeTrackColor: accent.withValues(alpha: 0.3),
         ),
       ],
     );

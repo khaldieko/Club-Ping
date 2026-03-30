@@ -116,7 +116,7 @@ class ProfileScreen extends StatelessWidget {
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(color: AppColors.border2),
                   ),
-                  child: Icon(
+                  child: const Icon(
                     Icons.settings_outlined,
                     size: 19,
                     color: AppColors.t2,
@@ -128,7 +128,7 @@ class ProfileScreen extends StatelessWidget {
 
           // Avatar + name
           const SizedBox(height: 8),
-          ProfileAvatar(initial: 'A', size: 90, glow: true),
+          const ProfileAvatar(initial: 'A', size: 90, glow: true),
           const SizedBox(height: 12),
           Text('Alex', style: GoogleFonts.outfit(
               fontSize: 22, fontWeight: FontWeight.w800, color: Colors.white)),
@@ -152,12 +152,12 @@ class ProfileScreen extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         color: AppColors.card.withOpacity(0.7),
-        border: Border(
+        border: const Border(
           top: BorderSide(color: AppColors.border),
           bottom: BorderSide(color: AppColors.border),
         ),
       ),
-      child: Row(children: const [
+      child: const Row(children: [
         StatCard(value: '12', label: 'Pings sent'),
         StatCard(value: '3', label: 'Matches'),
         StatCard(value: '312', label: 'In venue'),
@@ -168,7 +168,7 @@ class ProfileScreen extends StatelessWidget {
   Widget _buildDetails() {
     return GlassCard(
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        SectionHeader(title: 'PROFILE DETAILS'),
+        const SectionHeader(title: 'PROFILE DETAILS'),
         const SizedBox(height: 14),
         _row(Icons.person_outline_rounded, 'Name', 'Alex, 25'),
         const SizedBox(height: 12),
@@ -208,7 +208,7 @@ class ProfileScreen extends StatelessWidget {
     return GlassCard(
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          SectionHeader(title: 'VIBE TAGS'),
+          const SectionHeader(title: 'VIBE TAGS'),
           const Spacer(),
           Text('${selected.length}/5', style: GoogleFonts.dmSans(
               fontSize: 12, color: AppColors.t3)),
@@ -225,7 +225,7 @@ class ProfileScreen extends StatelessWidget {
   Widget _buildVisibility() {
     return GlassCard(
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        SectionHeader(title: 'VISIBILITY'),
+        const SectionHeader(title: 'VISIBILITY'),
         const SizedBox(height: 12),
         _toggle('Show on radar', 'Let others discover you', true),
         const NeonDivider(),
@@ -301,7 +301,7 @@ class ProfileScreen extends StatelessWidget {
             borderRadius: BorderRadius.circular(10)),
           child: Row(children: [
             Container(width: 5, height: 5, margin: const EdgeInsets.only(right: 5),
-                decoration: BoxDecoration(
+                decoration: const BoxDecoration(
                     color: AppColors.like, shape: BoxShape.circle)),
             Text('LIVE', style: GoogleFonts.outfit(
                 fontSize: 11, fontWeight: FontWeight.w700,

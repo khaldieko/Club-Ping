@@ -15,16 +15,18 @@ import '../theme/app_theme.dart';
 class AnimatedClubBackground extends StatefulWidget {
   final Widget child;
   final bool showFullScene; // true=splash scene, false=subtle inner
+  final int screenSeed;
   const AnimatedClubBackground({
     super.key,
     required this.child,
     this.showFullScene = false,
+    this.screenSeed = 0,
   });
   @override
-  State<AnimatedClubBackground> createState() => _AnimatedClubBackgroundState();
+  State<AnimatedClubBackground> createState() => AnimatedClubBackgroundState();
 }
 
-class _AnimatedClubBackgroundState extends State<AnimatedClubBackground>
+class AnimatedClubBackgroundState extends State<AnimatedClubBackground>
     with SingleTickerProviderStateMixin {
   late AnimationController _ctrl;
   late ClubParticleSystem _particles;
@@ -35,9 +37,25 @@ class _AnimatedClubBackgroundState extends State<AnimatedClubBackground>
     super.initState();
     _ctrl = AnimationController(vsync: this, duration: const Duration(seconds: 100))
       ..repeat();
-    _ctrl.addListener(() => setState(() => _t += 0.016));
     // Particles sized for phone screen
     _particles = ClubParticleSystem(390, 780);
+  }
+
+  void triggerPulse(Color color) {
+    // No-op: AnimatedBuilder handles repaints automatically
+  }
+
+  void addRipple(Offset position) {
+    // No-op: AnimatedBuilder handles repaints automatically
+  }
+
+  /// Pause / resume the background animation during card swipes to free GPU.
+  void setDragging(bool dragging) {
+    if (dragging) {
+      _ctrl.stop();
+    } else if (!_ctrl.isAnimating) {
+      _ctrl.repeat();
+    }
   }
 
   @override
@@ -48,17 +66,23 @@ class _AnimatedClubBackgroundState extends State<AnimatedClubBackground>
 
   @override
   Widget build(BuildContext context) {
-    _particles.tick(_t);
     return Stack(children: [
-      // Animated background
+      // Animated background — only the painter rebuilds each frame, not the child
       Positioned.fill(
-        child: CustomPaint(
-          painter: widget.showFullScene
-              ? FullClubScenePainter(_t, _particles)
-              : SubtleBgPainter(_t, _particles),
+        child: AnimatedBuilder(
+          animation: _ctrl,
+          builder: (_, __) {
+            _t += 0.016;
+            _particles.tick(_t);
+            return CustomPaint(
+              painter: widget.showFullScene
+                  ? FullClubScenePainter(_t, _particles)
+                  : SubtleBgPainter(_t, _particles),
+            );
+          },
         ),
       ),
-      // Child content on top
+      // Child content on top — NOT rebuilt on every animation frame
       widget.child,
     ]);
   }
@@ -104,10 +128,10 @@ class FullClubScenePainter extends CustomPainter {
   void paint(Canvas c, Size s) {
     final W = s.width, H = s.height;
 
-    // ── Background gradient
-    c.drawRect(Rect.fromLTWH(0,0,W,H), Paint()..color = Colors.black);
+    // ── Background gradient — top matches launch image #1A0B32 exactly
+    c.drawRect(Rect.fromLTWH(0,0,W,H), Paint()..color = const Color(0xFF1A0B32));
     c.drawRect(Rect.fromLTWH(0,0,W,H), Paint()..shader = const LinearGradient(
-      colors: [Color(0xFF0A031C), Color(0xFF120528), Color(0xFF080214), Color(0xFF030008)],
+      colors: [Color(0xFF1A0B32), Color(0xFF120528), Color(0xFF080214), Color(0xFF030008)],
       stops: [0.0, 0.45, 0.78, 1.0],
       begin: Alignment.topCenter, end: Alignment.bottomCenter,
     ).createShader(Rect.fromLTWH(0,0,W,H)));
@@ -138,7 +162,7 @@ class FullClubScenePainter extends CustomPainter {
       final r   = _floorGlows[i][1].toInt();
       final g   = _floorGlows[i][2].toInt();
       final b   = _floorGlows[i][3].toInt();
-      final pulse = 0.06 + 0.024 * math.sin(t * 0.007 + i * 2.2);
+      final pulse = 0.14 + 0.055 * math.sin(t * 0.007 + i * 2.2);
       c.drawRect(
         Rect.fromLTWH(0, H - W * 0.52, W, W * 0.52),
         Paint()..shader = RadialGradient(colors: [
@@ -164,7 +188,7 @@ class FullClubScenePainter extends CustomPainter {
 
     // ── Ceiling truss
     c.drawRect(Rect.fromLTWH(0,0,W,14), Paint()..color = const Color(0xF7060010));
-    c.drawLine(Offset(0,14), Offset(W,14), Paint()
+    c.drawLine(const Offset(0,14), Offset(W,14), Paint()
       ..color = const Color(0x70643296)..strokeWidth = 1.2..style = PaintingStyle.stroke);
     for (int i = 0; i < 8; i++) {
       c.drawCircle(Offset((i+0.5)/8*W, 14), 3.0,
@@ -184,7 +208,7 @@ class FullClubScenePainter extends CustomPainter {
     final len = H * 0.9;
     final ex  = mx + math.sin(ang) * len;
     final ey  = math.cos(ang) * len;
-    final hw  = 0.09;
+    const hw  = 0.09;
     final e1x = mx + math.sin(ang - hw) * len;
     final e1y = math.cos(ang - hw) * len;
     final e2x = mx + math.sin(ang + hw) * len;
@@ -232,23 +256,23 @@ class FullClubScenePainter extends CustomPainter {
     final ey  = math.cos(ang) * len;
     final fk  = 0.75 + 0.25 * math.sin(t * 0.21 + l.ph);
 
-    // Glow line
+    // Glow halo
     c.drawLine(Offset(mx, 0), Offset(ex, ey), Paint()
       ..shader = LinearGradient(colors: [
-        Color.fromRGBO(l.col[0], l.col[1], l.col[2], 0.6 * fk),
-        Color.fromRGBO(l.col[0], l.col[1], l.col[2], 0.38 * fk),
-        Color.fromRGBO(l.col[0], l.col[1], l.col[2], 0.14 * fk),
+        Color.fromRGBO(l.col[0], l.col[1], l.col[2], 0.88 * fk),
+        Color.fromRGBO(l.col[0], l.col[1], l.col[2], 0.55 * fk),
+        Color.fromRGBO(l.col[0], l.col[1], l.col[2], 0.22 * fk),
         Color.fromRGBO(l.col[0], l.col[1], l.col[2], 0.0),
       ], stops: const [0.0, 0.3, 0.68, 1.0]).createShader(
           Rect.fromPoints(Offset(mx, 0), Offset(ex, ey)))
-      ..strokeWidth = 1.5
+      ..strokeWidth = 3.5
       ..style = PaintingStyle.stroke
-      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5));
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6));
 
     // Bright core
     c.drawLine(Offset(mx, 0), Offset(ex, ey), Paint()
-      ..color = Color.fromRGBO(255, 255, 255, 0.28 * fk)
-      ..strokeWidth = 0.6
+      ..color = Color.fromRGBO(255, 255, 255, 0.55 * fk)
+      ..strokeWidth = 1.0
       ..style = PaintingStyle.stroke);
   }
 
@@ -332,13 +356,13 @@ class SubtleBgPainter extends CustomPainter {
       begin: Alignment.topCenter, end: Alignment.bottomCenter,
     ).createShader(Rect.fromLTWH(0,0,W,H)));
 
-    // Soft ambient neon blobs
+    // Soft ambient neon blobs — boosted 3× for real-device visibility
     for (int i = 0; i < 3; i++) {
       final blobX = [0.15, 0.7, 0.45][i] * W;
       final blobY = [0.1, 0.15, 0.55][i] * H;
-      final blobR = [200.0, 180.0, 160.0][i];
-      final pulse = 0.03 + 0.01 * math.sin(t * 0.3 + i * 1.8);
-      final colors = [AppColors.primary, AppColors.secondary, AppColors.primary];
+      final blobR = [220.0, 200.0, 185.0][i];
+      final pulse = 0.10 + 0.035 * math.sin(t * 0.3 + i * 1.8);
+      final colors = [AppColors.primary, AppColors.secondary, AppColors.cyan];
       c.drawCircle(Offset(blobX, blobY), blobR, Paint()
         ..shader = RadialGradient(colors: [
           colors[i].withValues(alpha: pulse),
@@ -347,23 +371,37 @@ class SubtleBgPainter extends CustomPainter {
         ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 40));
     }
 
-    // Subtle laser beams
+    // Extra deep violet blob center-bottom for depth
+    final vPulse = 0.08 + 0.02 * math.sin(t * 0.22 + 1.5);
+    c.drawCircle(Offset(W * 0.5, H * 0.75), 170, Paint()
+      ..shader = RadialGradient(colors: [
+        AppColors.violet.withValues(alpha: vPulse), Colors.transparent,
+      ]).createShader(Rect.fromCircle(center: Offset(W * 0.5, H * 0.75), radius: 170))
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 50));
+
+    // Boosted laser beams
     for (final l in _innerLasers) {
       final mx  = l.xr * W;
       final ang = math.sin(t * l.spd + l.ph) * l.amp;
       final len = H * 0.92;
       final ex  = mx + math.sin(ang) * len;
       final ey  = math.cos(ang) * len;
-      final fk  = 0.35 + 0.2 * math.sin(t * 0.18 + l.ph);
+      final fk  = 0.55 + 0.3 * math.sin(t * 0.18 + l.ph);
+      // Glow halo
       c.drawLine(Offset(mx, 0), Offset(ex, ey), Paint()
         ..shader = LinearGradient(colors: [
-          Color.fromRGBO(l.col[0], l.col[1], l.col[2], 0.10 * fk),
-          Color.fromRGBO(l.col[0], l.col[1], l.col[2], 0.05 * fk),
+          Color.fromRGBO(l.col[0], l.col[1], l.col[2], 0.32 * fk),
+          Color.fromRGBO(l.col[0], l.col[1], l.col[2], 0.18 * fk),
           Color.fromRGBO(l.col[0], l.col[1], l.col[2], 0.0),
         ]).createShader(Rect.fromPoints(Offset(mx, 0), Offset(ex, ey)))
-        ..strokeWidth = 1.0
+        ..strokeWidth = 3.5
         ..style = PaintingStyle.stroke
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3));
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5));
+      // Bright core
+      c.drawLine(Offset(mx, 0), Offset(ex, ey), Paint()
+        ..color = Color.fromRGBO(255, 255, 255, 0.22 * fk)
+        ..strokeWidth = 0.8
+        ..style = PaintingStyle.stroke);
     }
 
     // Sparkle particles
@@ -374,6 +412,29 @@ class SubtleBgPainter extends CustomPainter {
         ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 1.5);
       c.drawCircle(Offset(sp.x, sp.y), sp.radius, paint);
     }
+
+    // Film grain — fine noise overlay for analog texture
+    final rng = math.Random(t.toInt() % 120);
+    final grainPaint = Paint()..color = Colors.white.withValues(alpha: 0.018);
+    for (int i = 0; i < 160; i++) {
+      c.drawCircle(
+        Offset(rng.nextDouble() * W, rng.nextDouble() * H),
+        rng.nextDouble() * 0.9,
+        grainPaint,
+      );
+    }
+
+    // Light leak — top-left warm amber sweep
+    final leakAlpha = 0.04 + 0.015 * math.sin(t * 0.11);
+    c.drawRect(Rect.fromLTWH(0, 0, W, H), Paint()
+      ..shader = RadialGradient(
+        center: const Alignment(-1.0, -1.0),
+        colors: [
+          const Color(0xFFFF8C00).withValues(alpha: leakAlpha),
+          Colors.transparent,
+        ],
+        stops: const [0.0, 1.0],
+      ).createShader(Rect.fromLTWH(0, 0, W, H)));
   }
 
   @override
@@ -398,15 +459,15 @@ class ClubParticleSystem {
   void _init() {
     // Haze clouds for full scene
     final hazeColors = [[168,85,247],[192,50,255],[124,58,237]];
-    hazeParticles = List.generate(12, (_) {
+    hazeParticles = List.generate(16, (_) {
       final col = hazeColors[_rng.nextInt(hazeColors.length)];
       return HazeParticle(
         x: _rng.nextDouble() * W,
-        y: 300 + _rng.nextDouble() * 360,
-        radius: 70 + _rng.nextDouble() * 130,
+        y: 280 + _rng.nextDouble() * 380,
+        radius: 90 + _rng.nextDouble() * 150,
         vx: (_rng.nextDouble() - 0.5) * 0.2,
         vy: -0.06 - _rng.nextDouble() * 0.06,
-        targetAlpha: 0.028 + _rng.nextDouble() * 0.03,
+        targetAlpha: 0.07 + _rng.nextDouble() * 0.06,
         maxLife: 500 + _rng.nextDouble() * 380,
         r: col[0], g: col[1], b: col[2],
       );
@@ -414,14 +475,14 @@ class ClubParticleSystem {
 
     // Mirror ball flecks
     final fleckColors = [[255,255,255],[225,180,255],[170,110,255],[195,230,255]];
-    flecks = List.generate(38, (_) {
+    flecks = List.generate(60, (_) {
       final col = fleckColors[_rng.nextInt(fleckColors.length)];
       return FleckParticle(
         ang: _rng.nextDouble() * math.pi * 2,
-        d: 25 + _rng.nextDouble() * math.min(W, H) * 0.48,
+        d: 25 + _rng.nextDouble() * math.min(W, H) * 0.52,
         spd: 0.0052 + _rng.nextDouble() * 0.0098,
-        radius: 1.2 + _rng.nextDouble() * 2.8,
-        maxAlpha: 0.35 + _rng.nextDouble() * 0.5,
+        radius: 1.8 + _rng.nextDouble() * 3.5,
+        maxAlpha: 0.65 + _rng.nextDouble() * 0.35,
         r: col[0], g: col[1], b: col[2],
         life: _rng.nextDouble() * 60,
         maxLife: 25 + _rng.nextDouble() * 70,
@@ -431,15 +492,15 @@ class ClubParticleSystem {
 
     // Inner screen sparkles
     final sparkColors = [[123,97,255],[255,61,129],[0,229,255],[200,160,255]];
-    sparkles = List.generate(40, (_) {
+    sparkles = List.generate(65, (_) {
       final col = sparkColors[_rng.nextInt(sparkColors.length)];
       return SparkleParticle(
         x: _rng.nextDouble() * W,
         y: _rng.nextDouble() * H,
-        radius: 0.8 + _rng.nextDouble() * 2.0,
+        radius: 1.0 + _rng.nextDouble() * 2.5,
         vx: (_rng.nextDouble() - 0.5) * 0.5,
         vy: -0.3 - _rng.nextDouble() * 0.4,
-        maxAlpha: 0.2 + _rng.nextDouble() * 0.4,
+        maxAlpha: 0.45 + _rng.nextDouble() * 0.55,
         maxLife: 120 + _rng.nextDouble() * 200,
         r: col[0], g: col[1], b: col[2],
         W: W, H: H, rng: _rng,

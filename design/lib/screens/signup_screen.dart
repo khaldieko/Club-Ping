@@ -38,7 +38,11 @@ class _SignupScreenState extends State<SignupScreen> {
       ));
     }
   }
-  void _back() { if (_step > 1) setState(() => _step--); else Navigator.pop(context); }
+  void _back() { if (_step > 1) {
+    setState(() => _step--);
+  } else {
+    Navigator.pop(context);
+  } }
 
   @override
   Widget build(BuildContext context) {
@@ -78,7 +82,7 @@ class _SignupScreenState extends State<SignupScreen> {
     switch (_step) {
       case 1: return _Scaffold(title: "What's your\nnumber?", sub: "We'll send a quick code — never shown to others.", btnLabel: 'Send Code', onNext: _next,
         child: _FieldBlock(children: [
-          _Lbl('Mobile number'),
+          const _Lbl('Mobile number'),
           TextField(controller: _phoneCtrl, keyboardType: TextInputType.phone,
             style: GoogleFonts.dmSans(fontSize: 16, color: AppColors.t1),
             decoration: const InputDecoration(hintText: '+1 (000) 000-0000',
@@ -88,17 +92,17 @@ class _SignupScreenState extends State<SignupScreen> {
       case 2: return _Scaffold(title: 'Tell us\nabout you', sub: 'This is how you appear tonight.', btnLabel: 'Continue', onNext: _next,
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           _FieldBlock(children: [
-            _Lbl('First name'),
+            const _Lbl('First name'),
             TextField(controller: _nameCtrl, style: GoogleFonts.dmSans(fontSize: 16, color: AppColors.t1),
               decoration: const InputDecoration(hintText: 'Your name')),
             const SizedBox(height: 14),
-            _Lbl('Age'),
+            const _Lbl('Age'),
             TextField(controller: _ageCtrl, keyboardType: TextInputType.number,
               style: GoogleFonts.dmSans(fontSize: 16, color: AppColors.t1),
               decoration: const InputDecoration(hintText: '18+')),
           ]),
           const SizedBox(height: 20),
-          _Lbl('Gender'),
+          const _Lbl('Gender'),
           const SizedBox(height: 10),
           Wrap(spacing: 8, runSpacing: 8, children: kGenders.map((g) => GenderPill(
             label: g, selected: _gender == g,

@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../theme/app_theme.dart';
-import '../models/models.dart';
 
 // ─────────────────────────────────────────────────────────
 //  CLUBPING v3 — REUSABLE WIDGETS
@@ -890,9 +889,9 @@ class _MatchCelebrationOverlayState extends State<MatchCelebrationOverlay>
 
                     // Avatar pair
                     Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                      ProfileAvatar(initial: 'Y', size: 72, glow: true),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                      const ProfileAvatar(initial: 'Y', size: 72, glow: true),
+                      const Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 16),
                         child: Icon(
                           Icons.favorite_rounded,
                           color: AppColors.secondary, size: 34,

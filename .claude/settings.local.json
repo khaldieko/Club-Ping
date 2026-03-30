@@ -15,7 +15,11 @@
       "Bash(until:*)",
       "Bash(open:*)",
       "mcp__ide__getDiagnostics",
-      "Bash(cd:*)"
+      "Bash(cd:*)",
+      "Bash(cp:*)",
+      "Bash(ls:*)",
+      "Bash(find:*)",
+      "Bash(pkill:*)"
     ]
   }
 }

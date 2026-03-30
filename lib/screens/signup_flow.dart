@@ -24,7 +24,7 @@ import 'login_screen.dart';
 
 enum _AuthMethod { apple, email, phone }
 
-enum _FlowStep { methodPick, credEntry, otpEntry, nameAge, photo, tags, success }
+enum _FlowStep { methodPick, credEntry, otpEntry, nameAge, photo, genderPref, tags, success }
 
 class SignupFlow extends StatefulWidget {
   final bool skipToProfile;
@@ -56,14 +56,16 @@ class _SignupFlowState extends State<SignupFlow> {
   final _otpCtrl = TextEditingController();
 
   // Profile
-  final _nameCtrl = TextEditingController();
-  final _ageCtrl  = TextEditingController();
-  String _gender  = '';
+  final _nameCtrl    = TextEditingController();
+  final _ageCtrl     = TextEditingController();
+  String _gender     = '';
+  String _interestedIn = '';
   File?  _photo;
   final Set<String> _tags = {};
 
   bool    _loading = false;
   String? _error;
+  bool    _emailAlreadyExists = false;
 
   // ── Progress (1-5 visible) ─────────────────────────────────
   int get _progressStep {
@@ -72,10 +74,11 @@ class _SignupFlowState extends State<SignupFlow> {
       case _FlowStep.credEntry:
       case _FlowStep.otpEntry:
         return 1;
-      case _FlowStep.nameAge:  return 2;
-      case _FlowStep.photo:    return 3;
-      case _FlowStep.tags:     return 4;
-      case _FlowStep.success:  return 5;
+      case _FlowStep.nameAge:    return 2;
+      case _FlowStep.photo:      return 3;
+      case _FlowStep.genderPref: return 4;
+      case _FlowStep.tags:       return 5;
+      case _FlowStep.success:    return 5;
     }
   }
 
@@ -89,15 +92,23 @@ class _SignupFlowState extends State<SignupFlow> {
       case _FlowStep.methodPick:  Navigator.pop(context);
       case _FlowStep.credEntry:   _goTo(_FlowStep.methodPick);
       case _FlowStep.otpEntry:    _goTo(_FlowStep.credEntry);
-      case _FlowStep.nameAge:     break; // locked — auth complete
+      case _FlowStep.nameAge:
+        if (widget.skipToProfile) {
+          Navigator.pop(context); // back to wherever (splash)
+        } else {
+          _goTo(_FlowStep.methodPick);
+        }
       case _FlowStep.photo:       _goTo(_FlowStep.nameAge);
-      case _FlowStep.tags:        _goTo(_FlowStep.photo);
+      case _FlowStep.genderPref:  _goTo(_FlowStep.photo);
+      case _FlowStep.tags:        _goTo(_FlowStep.genderPref);
       case _FlowStep.success:     break;
     }
   }
 
   // ── Setters called by step widgets ────────────────────────
-  void setGender(String g)    => setState(() => _gender = g);
+  void setGender(String g)       => setState(() => _gender = g);
+  void setInterestedIn(String v) => setState(() { _interestedIn = v; _error = null; });
+  void setError(String? msg)     => setState(() => _error = msg);
   void toggleObscure()        => setState(() => _obscure = !_obscure);
   void setPhoto(File? f)      => setState(() => _photo = f);
   void toggleTag(String tag)  => setState(() {
@@ -163,14 +174,18 @@ class _SignupFlowState extends State<SignupFlow> {
       return;
     }
 
-    setState(() { _loading = true; _error = null; });
+    setState(() { _loading = true; _error = null; _emailAlreadyExists = false; });
     try {
       final userCred = await FirebaseAuth.instance
           .createUserWithEmailAndPassword(email: email, password: password);
       await userCred.user!.sendEmailVerification();
       if (mounted) _goTo(_FlowStep.otpEntry); // Show email verify screen
     } on FirebaseAuthException catch (e) {
-      setState(() => _error = _authError(e));
+      if (e.code == 'email-already-in-use') {
+        setState(() { _emailAlreadyExists = true; _error = 'That email is already registered.'; });
+      } else {
+        setState(() => _error = _authError(e));
+      }
     } catch (e) {
       setState(() => _error = 'Could not create account: $e');
     } finally {
@@ -268,7 +283,12 @@ class _SignupFlowState extends State<SignupFlow> {
           .doc(user.uid)
           .get();
       if (doc.exists && doc.data()?['setupComplete'] == true) {
-        if (mounted) Navigator.of(context).popUntil((r) => r.isFirst);
+        if (mounted) {
+          Navigator.of(context).pushAndRemoveUntil(
+            MaterialPageRoute(builder: (_) => const HomeScreen()),
+            (r) => false,
+          );
+        }
         return;
       }
     }
@@ -279,55 +299,61 @@ class _SignupFlowState extends State<SignupFlow> {
     }
   }
 
-  // ── Finish: save to Firestore ──────────────────────────────
-  Future<void> _finish() async {
+  // ── Finish: navigate immediately, save in background ──────
+  void _finish() {
     final user = FirebaseAuth.instance.currentUser;
     if (user == null) return;
 
-    setState(() => _loading = true);
-    try {
-      final name = _nameCtrl.text.trim();
-      final displayName = name.isNotEmpty ? name : 'User';
+    // Go to success screen immediately — don't block on network
+    _goTo(_FlowStep.success);
 
-      await user.updateDisplayName(displayName);
+    // Capture values before async gap
+    final name        = _nameCtrl.text.trim();
+    final displayName = name.isNotEmpty ? name : 'User';
+    final photo        = _photo;
+    final age          = int.tryParse(_ageCtrl.text.trim()) ?? 0;
+    final gender       = _gender;
+    final interestedIn = _interestedIn;
+    final tags         = _tags.toList();
+    final method       = _method;
 
-      // Upload profile photo if one was selected
-      String photoUrl = '';
-      if (_photo != null) {
-        final ref = FirebaseStorage.instance
-            .ref('profiles/${user.uid}/photo.jpg');
-        await ref.putFile(_photo!);
-        photoUrl = await ref.getDownloadURL();
-        await user.updatePhotoURL(photoUrl);
+    // Fire-and-forget save
+    () async {
+      try {
+        await user.updateDisplayName(displayName);
+
+        String photoUrl = '';
+        if (photo != null) {
+          final ref = FirebaseStorage.instance
+              .ref('profiles/${user.uid}/photo.jpg');
+          await ref.putFile(photo);
+          photoUrl = await ref.getDownloadURL();
+          await user.updatePhotoURL(photoUrl);
+        }
+
+        await FirebaseFirestore.instance
+            .collection('users')
+            .doc(user.uid)
+            .set({
+          'uid':           user.uid,
+          'displayName':   displayName,
+          'email':         user.email       ?? '',
+          'phone':         user.phoneNumber ?? '',
+          'age':           age,
+          'gender':        gender,
+          'interestedIn':  interestedIn,
+          'vibeTags':      tags,
+          'photoUrl':      photoUrl,
+          'verified':      false,
+          'pendingVerification': false,
+          'setupComplete': true,
+          'authMethod':    method.name,
+          'createdAt':     FieldValue.serverTimestamp(),
+        }, SetOptions(merge: true));
+      } catch (_) {
+        // Silent failure — user is already on success screen
       }
-
-      await FirebaseFirestore.instance
-          .collection('users')
-          .doc(user.uid)
-          .set({
-        'uid':          user.uid,
-        'displayName':  displayName,
-        'email':        user.email        ?? '',
-        'phone':        user.phoneNumber  ?? '',
-        'age':          int.tryParse(_ageCtrl.text.trim()) ?? 0,
-        'gender':       _gender,
-        'vibeTags':     _tags.toList(),
-        'photoUrl':     photoUrl,
-        'verified':     false,
-        'pendingVerification': false,
-        'setupComplete': true,
-        'authMethod':   _method.name,
-        'createdAt':    FieldValue.serverTimestamp(),
-      }, SetOptions(merge: true));
-
-      if (mounted) {
-        _goTo(_FlowStep.success);
-      }
-    } catch (e) {
-      setState(() => _error = 'Failed to save profile: $e');
-    } finally {
-      if (mounted) setState(() => _loading = false);
-    }
+    }();
   }
 
   // ── Error messages ─────────────────────────────────────────
@@ -452,10 +478,11 @@ class _SignupFlowState extends State<SignupFlow> {
           _AuthMethod.email => _EmailVerifyStep(state: this),
           _AuthMethod.apple => _MethodPicker(state: this),
         };
-      case _FlowStep.nameAge:  return _Step2(state: this);
-      case _FlowStep.photo:    return _Step3(state: this);
-      case _FlowStep.tags:     return _Step4(state: this);
-      case _FlowStep.success:  return _Step5(state: this);
+      case _FlowStep.nameAge:    return _Step2(state: this);
+      case _FlowStep.photo:      return _Step3(state: this);
+      case _FlowStep.genderPref: return _GenderPrefStep(state: this);
+      case _FlowStep.tags:       return _Step4(state: this);
+      case _FlowStep.success:    return _Step5(state: this);
     }
   }
 }
@@ -531,7 +558,7 @@ class _MethodPicker extends StatelessWidget {
 
           Opacity(
             opacity: 0.45,
-            child: _MethodCard(
+            child: const _MethodCard(
               icon: Icons.phone_outlined,
               label: 'Phone Number',
               subtitle: 'Coming soon',
@@ -671,7 +698,16 @@ class _EmailCredStep extends StatelessWidget {
       onNext: state._createEmailAccount,
       nextLabel: 'Continue',
       loading: state._loading,
-      error: state._error,
+      error: state._emailAlreadyExists ? null : state._error,
+      extraContent: state._emailAlreadyExists
+          ? _LoginPromptBanner(
+              message: state._error ?? 'That email is already registered.',
+              onLoginTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const LoginScreen()),
+              ),
+            )
+          : null,
       child: SoftCard(
         child: Column(
           children: [
@@ -941,7 +977,7 @@ class _Step3 extends StatelessWidget {
     return _StepScaffold(
       title: 'Add your\nphoto',
       subtitle: 'Help people recognise you on the floor tonight.',
-      onNext: () => state._goTo(_FlowStep.tags),
+      onNext: () => state._goTo(_FlowStep.genderPref),
       nextLabel: state._photo != null ? 'Looks great!' : 'Skip for now',
       child: GestureDetector(
         onTap: () async {
@@ -980,7 +1016,7 @@ class _Step3 extends StatelessWidget {
                         color: AppColors.primary.withValues(alpha: 0.1),
                         shape: BoxShape.circle,
                       ),
-                      child: Icon(Icons.add_a_photo_outlined,
+                      child: const Icon(Icons.add_a_photo_outlined,
                           color: AppColors.primary, size: 32),
                     ),
                     const SizedBox(height: 14),
@@ -995,6 +1031,111 @@ class _Step3 extends StatelessWidget {
                   ],
                 ),
         ),
+      ),
+    );
+  }
+}
+
+// ── Gender preference step ─────────────────────────────────────
+class _GenderPrefStep extends StatelessWidget {
+  final _SignupFlowState state;
+  const _GenderPrefStep({required this.state});
+
+  static const _options = [
+    ('Women',      Icons.female_rounded),
+    ('Men',        Icons.male_rounded),
+    ('Both',       Icons.people_rounded),
+    ('Non-binary', Icons.transgender_rounded),
+    ('Everyone',   Icons.diversity_3_rounded),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return _StepScaffold(
+      title: "Who are you\ninterested in?",
+      subtitle: "We'll show you people who match your preference.",
+      onNext: () {
+        if (state._interestedIn.isEmpty) {
+          state.setError('Please select a preference.');
+          return;
+        }
+        state._goTo(_FlowStep.tags);
+      },
+      nextLabel: 'Continue',
+      error: state._error,
+      child: Column(
+        children: _options.map((opt) {
+          final (label, icon) = opt;
+          final selected = state._interestedIn == label;
+          return Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: GestureDetector(
+              onTap: () => state.setInterestedIn(label),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 200),
+                curve: Curves.easeOutCubic,
+                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+                decoration: BoxDecoration(
+                  color: selected
+                      ? AppColors.primary.withValues(alpha: 0.12)
+                      : AppColors.surface,
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(
+                    color: selected
+                        ? AppColors.primary.withValues(alpha: 0.6)
+                        : AppColors.border,
+                    width: selected ? 2 : 1.5,
+                  ),
+                  boxShadow: selected
+                      ? [BoxShadow(
+                          color: AppColors.primary.withValues(alpha: 0.18),
+                          blurRadius: 16, spreadRadius: 1)]
+                      : softShadow,
+                ),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 40, height: 40,
+                      decoration: BoxDecoration(
+                        color: selected
+                            ? AppColors.primary.withValues(alpha: 0.18)
+                            : AppColors.surfaceVariant,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Icon(icon,
+                          color: selected ? AppColors.primary : AppColors.textMuted,
+                          size: 22),
+                    ),
+                    const SizedBox(width: 16),
+                    Text(label,
+                        style: GoogleFonts.dmSans(
+                          fontSize: 16,
+                          fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                          color: selected ? AppColors.t1 : AppColors.textSecondary,
+                        )),
+                    const Spacer(),
+                    AnimatedContainer(
+                      duration: const Duration(milliseconds: 200),
+                      width: 22, height: 22,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: selected ? AppColors.primary : Colors.transparent,
+                        border: Border.all(
+                          color: selected ? AppColors.primary : AppColors.border,
+                          width: 2,
+                        ),
+                      ),
+                      child: selected
+                          ? const Icon(Icons.check_rounded,
+                              color: Colors.white, size: 14)
+                          : null,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        }).toList(),
       ),
     );
   }
@@ -1118,6 +1259,7 @@ class _StepScaffold extends StatelessWidget {
   final String nextLabel;
   final bool loading;
   final String? error;
+  final Widget? extraContent;
 
   const _StepScaffold({
     required this.title,
@@ -1127,6 +1269,7 @@ class _StepScaffold extends StatelessWidget {
     required this.nextLabel,
     this.loading = false,
     this.error,
+    this.extraContent,
   });
 
   @override
@@ -1149,7 +1292,10 @@ class _StepScaffold extends StatelessWidget {
                   fontSize: 14, color: AppColors.t2, height: 1.55)),
           SizedBox(height: 28 * scale),
           child,
-          if (error != null) ...[
+          if (extraContent != null) ...[
+            const SizedBox(height: 14),
+            extraContent!,
+          ] else if (error != null) ...[
             const SizedBox(height: 14),
             _ErrorBanner(message: error!),
           ],
@@ -1160,6 +1306,44 @@ class _StepScaffold extends StatelessWidget {
                       color: AppColors.primary, strokeWidth: 2))
               : GradientButton(label: nextLabel, onPressed: onNext),
           const SizedBox(height: 8),
+        ],
+      ),
+    );
+  }
+}
+
+// ── Login prompt banner (email already in use) ─────────────────
+class _LoginPromptBanner extends StatelessWidget {
+  final String message;
+  final VoidCallback onLoginTap;
+  const _LoginPromptBanner({required this.message, required this.onLoginTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      decoration: BoxDecoration(
+        color: AppColors.primary.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppColors.primary.withValues(alpha: 0.25)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(message,
+              style: GoogleFonts.dmSans(color: AppColors.t1, fontSize: 13)),
+          const SizedBox(height: 8),
+          GestureDetector(
+            onTap: onLoginTap,
+            child: Text('Log in instead  →',
+                style: GoogleFonts.dmSans(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.primary,
+                    decoration: TextDecoration.underline,
+                    decorationColor: AppColors.primary)),
+          ),
         ],
       ),
     );

@@ -130,7 +130,7 @@ class _MatchAnimationScreenState extends State<MatchAnimationScreen>
                       offset: Offset(0, (1 - _titleIn.value) * -30),
                       child: Column(
                         children: [
-                          Text(
+                          const Text(
                             "IT'S A",
                             style: TextStyle(
                               fontFamily: 'monospace',

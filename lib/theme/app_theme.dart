@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -24,6 +25,18 @@ class AppColors {
   static const Color glass     = Color(0x14FFFFFF);
   static const Color like      = Color(0xFF00E676);
   static const Color nope      = Color(0xFFFF3D57);
+
+  // Extended neon palette (v5 screens)
+  static const Color cyan      = Color(0xFF00F0FF);
+  static const Color magenta   = Color(0xFFFF00AA);
+  static const Color violet    = Color(0xFF9D00FF);
+  static const Color gold      = Color(0xFFFFD700);
+  static const Color green     = Color(0xFF00FF88);
+  static const Color amberGlow = Color(0xFFFF8C00);
+  static const LinearGradient goldGradient = LinearGradient(
+    colors: [Color(0xFFFFD700), Color(0xFFFF8C00)],
+    begin: Alignment.topLeft, end: Alignment.bottomRight,
+  );
 
   // Backward-compat aliases (used across existing screens)
   static const Color background     = bg;
@@ -66,6 +79,28 @@ List<BoxShadow> neonGlow(Color color, {double intensity = 1.0}) => [
 List<BoxShadow> glowShadow(Color color, {double intensity = 1.0}) =>
     neonGlow(color, intensity: intensity);
 
+List<BoxShadow> asymNeonGlow(Color color, {double intensity = 1.0, Offset bias = Offset.zero}) => [
+  BoxShadow(color: color.withOpacity(0.50 * intensity), blurRadius: 20, spreadRadius: 2, offset: bias),
+  BoxShadow(color: color.withOpacity(0.25 * intensity), blurRadius: 40, spreadRadius: 6),
+  BoxShadow(color: color.withOpacity(0.10 * intensity), blurRadius: 80, spreadRadius: 12),
+];
+
+List<Shadow> neonTextGlow(Color color, {double intensity = 1.0}) => [
+  Shadow(color: color.withOpacity(0.9 * intensity), blurRadius: 6),
+  Shadow(color: color.withOpacity(0.6 * intensity), blurRadius: 14),
+  Shadow(color: color.withOpacity(0.3 * intensity), blurRadius: 28),
+];
+
+double jitteredTracking(int seed, double base) {
+  final n = math.sin(seed * 83.3 + 11.1) * 0.5 + 0.5;
+  return base + (n - 0.5) * 0.8;
+}
+
+double jitteredIntensity(int seed, double base) {
+  final noise = (math.sin(seed * 127.1 + 43.7) * 0.5 + 0.5);
+  return (base * (0.82 + noise * 0.36)).clamp(0.05, 1.6);
+}
+
 List<BoxShadow> cardShadow = [
   BoxShadow(color: AppColors.primary.withValues(alpha: 0.08), blurRadius: 20, offset: const Offset(0, 4)),
   BoxShadow(color: Colors.black.withValues(alpha: 0.5), blurRadius: 32, offset: const Offset(0, 8)),
@@ -77,7 +112,6 @@ class AppTheme {
   static ThemeData get dark {
     final base = ThemeData.dark();
     return base.copyWith(
-      useMaterial3: true,
       brightness: Brightness.dark,
       scaffoldBackgroundColor: AppColors.bg,
       colorScheme: const ColorScheme.dark(

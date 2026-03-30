@@ -190,7 +190,7 @@ class _ToastWidgetState extends State<_ToastWidget>
                 // Dismiss
                 GestureDetector(
                   onTap: widget.onDismiss,
-                  child: Icon(Icons.close_rounded, color: AppColors.t3, size: 16),
+                  child: const Icon(Icons.close_rounded, color: AppColors.t3, size: 16),
                 ),
               ]),
             ),

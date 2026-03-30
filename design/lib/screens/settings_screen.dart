@@ -309,7 +309,7 @@ class _ActionTile extends StatelessWidget {
           Text(label, style: GoogleFonts.outfit(
               fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.t1)),
           const Spacer(),
-          Icon(Icons.chevron_right_rounded, color: AppColors.t3, size: 18),
+          const Icon(Icons.chevron_right_rounded, color: AppColors.t3, size: 18),
         ]),
       ),
     );

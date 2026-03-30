@@ -50,16 +50,13 @@ class AppTheme {
   static ThemeData get dark {
     final base = ThemeData.dark();
     return base.copyWith(
-      useMaterial3: true,
       brightness: Brightness.dark,
       scaffoldBackgroundColor: AppColors.bg,
       colorScheme: const ColorScheme.dark(
-        background: AppColors.bg,
         surface: AppColors.card,
         primary: AppColors.primary,
         secondary: AppColors.secondary,
         tertiary: AppColors.accent,
-        onBackground: AppColors.t1,
         onSurface: AppColors.t1,
         onPrimary: Colors.white,
         onSecondary: Colors.white,

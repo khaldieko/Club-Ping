@@ -78,7 +78,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                           scale: 0.93,
                           padding: EdgeInsets.zero,
                           allowedSwipeDirection:
-                              AllowedSwipeDirection.only(left: true, right: true),
+                              const AllowedSwipeDirection.only(left: true, right: true),
                           onSwipe: _onSwipe,
                           cardBuilder: (ctx, idx, pctX, pctY) =>
                               CardEntranceAnimation(
@@ -402,7 +402,7 @@ class _EmptyState extends StatelessWidget {
             decoration: BoxDecoration(
               color: AppColors.card, shape: BoxShape.circle,
               border: Border.all(color: AppColors.border2)),
-            child: Icon(Icons.people_outline_rounded, size: 44, color: AppColors.t3),
+            child: const Icon(Icons.people_outline_rounded, size: 44, color: AppColors.t3),
           ),
           const SizedBox(height: 22),
           Text("You've seen everyone!", style: GoogleFonts.outfit(

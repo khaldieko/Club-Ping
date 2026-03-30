@@ -164,7 +164,7 @@ class FullClubScenePainter extends CustomPainter {
 
     // ── Ceiling truss
     c.drawRect(Rect.fromLTWH(0,0,W,14), Paint()..color = const Color(0xF7060010));
-    c.drawLine(Offset(0,14), Offset(W,14), Paint()
+    c.drawLine(const Offset(0,14), Offset(W,14), Paint()
       ..color = const Color(0x70643296)..strokeWidth = 1.2..style = PaintingStyle.stroke);
     for (int i = 0; i < 8; i++) {
       c.drawCircle(Offset((i+0.5)/8*W, 14), 3.0,
@@ -184,7 +184,7 @@ class FullClubScenePainter extends CustomPainter {
     final len = H * 0.9;
     final ex  = mx + math.sin(ang) * len;
     final ey  = math.cos(ang) * len;
-    final hw  = 0.09;
+    const hw  = 0.09;
     final e1x = mx + math.sin(ang - hw) * len;
     final e1y = math.cos(ang - hw) * len;
     final e2x = mx + math.sin(ang + hw) * len;

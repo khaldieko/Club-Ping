@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../painters/club_painters.dart';
-import '../theme/app_theme.dart';
 import '../widgets/widgets.dart';
 import 'signup_screen.dart';
 import 'main_shell.dart';

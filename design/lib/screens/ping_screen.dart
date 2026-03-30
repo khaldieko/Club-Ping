@@ -38,7 +38,8 @@ class _PingScreenState extends State<PingScreen> {
                       id: DateTime.now().toString(), senderId: 'me',
                       text: text, timestamp: DateTime.now(), isRead: true));
                     Future.delayed(const Duration(milliseconds: 1300), () {
-                      if (mounted) setState(() {
+                      if (mounted) {
+                        setState(() {
                         final rs = ['Near the purple lights! 💜', 'Bar in 5? 🍸',
                           'The rooftop is incredible rn 🌙', "Let's go!! 🔥", 'This DJ is insane'];
                         _open!.messages.add(Message(
@@ -47,6 +48,7 @@ class _PingScreenState extends State<PingScreen> {
                           text: rs[DateTime.now().millisecond % rs.length],
                           timestamp: DateTime.now()));
                       });
+                      }
                     });
                   }),
               ),
@@ -72,8 +74,8 @@ class _MatchList extends StatelessWidget {
     ]))),
 
     SliverToBoxAdapter(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Padding(padding: const EdgeInsets.fromLTRB(22, 22, 22, 12),
-        child: const SectionHeader(title: 'NEW MATCHES')),
+      const Padding(padding: EdgeInsets.fromLTRB(22, 22, 22, 12),
+        child: SectionHeader(title: 'NEW MATCHES')),
       SizedBox(height: 100, child: ListView.separated(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: 22),
@@ -85,8 +87,8 @@ class _MatchList extends StatelessWidget {
 
     const SliverToBoxAdapter(child: Padding(padding: EdgeInsets.fromLTRB(22, 14, 22, 0), child: NeonDivider())),
 
-    SliverToBoxAdapter(child: Padding(padding: const EdgeInsets.fromLTRB(22, 14, 22, 8),
-      child: const SectionHeader(title: 'MESSAGES'))),
+    const SliverToBoxAdapter(child: Padding(padding: EdgeInsets.fromLTRB(22, 14, 22, 8),
+      child: SectionHeader(title: 'MESSAGES'))),
 
     SliverList(delegate: SliverChildBuilderDelegate(
       (_, i) => CardEntranceAnimation(
@@ -178,7 +180,7 @@ class _ThreadRow extends StatelessWidget {
           ])),
           const SizedBox(width: 8),
           if (hasUnread) Container(width: 20, height: 20,
-            decoration: BoxDecoration(gradient: brandGradient, shape: BoxShape.circle),
+            decoration: const BoxDecoration(gradient: brandGradient, shape: BoxShape.circle),
             alignment: Alignment.center,
             child: Text('${match.unreadCount}', style: GoogleFonts.outfit(
               fontSize: 11, fontWeight: FontWeight.w700, color: Colors.white))),
@@ -211,8 +213,10 @@ class _ChatViewState extends State<_ChatView> {
     final t = _inp.text.trim(); if (t.isEmpty) return;
     _inp.clear(); widget.onSend(t);
     Future.delayed(const Duration(milliseconds: 100), () {
-      if (_scroll.hasClients) _scroll.animateTo(_scroll.position.maxScrollExtent + 100,
+      if (_scroll.hasClients) {
+        _scroll.animateTo(_scroll.position.maxScrollExtent + 100,
         duration: const Duration(milliseconds: 280), curve: Curves.easeOut);
+      }
     });
   }
 
@@ -224,7 +228,7 @@ class _ChatViewState extends State<_ChatView> {
       Container(padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
         decoration: BoxDecoration(
           color: AppColors.card.withOpacity(0.9),
-          border: Border(bottom: BorderSide(color: AppColors.border))),
+          border: const Border(bottom: BorderSide(color: AppColors.border))),
         child: Row(children: [
           GestureDetector(onTap: widget.onBack, child: Container(
             width: 38, height: 38, decoration: BoxDecoration(
@@ -233,7 +237,7 @@ class _ChatViewState extends State<_ChatView> {
             child: const Icon(Icons.arrow_back_ios_new_rounded, size: 16, color: AppColors.t2))),
           const SizedBox(width: 12),
           Container(width: 44, height: 44, padding: const EdgeInsets.all(2),
-            decoration: BoxDecoration(shape: BoxShape.circle, gradient: brandGradient),
+            decoration: const BoxDecoration(shape: BoxShape.circle, gradient: brandGradient),
             child: ClipOval(child: Image.network(p.photoUrl, fit: BoxFit.cover,
               errorBuilder: (_, __, ___) => Container(color: AppColors.card,
                 alignment: Alignment.center, child: Text(p.initial,
@@ -315,7 +319,7 @@ class _ChatViewState extends State<_ChatView> {
       Container(padding: const EdgeInsets.fromLTRB(14, 8, 14, 24),
         decoration: BoxDecoration(
           color: AppColors.card.withOpacity(0.9),
-          border: Border(top: BorderSide(color: AppColors.border))),
+          border: const Border(top: BorderSide(color: AppColors.border))),
         child: Row(children: [
           Expanded(child: Container(
             decoration: BoxDecoration(color: AppColors.cardHigh,

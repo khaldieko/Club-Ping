@@ -31,8 +31,9 @@ class _LoginScreenState extends State<LoginScreen> {
 
   final _emailCtrl    = TextEditingController();
   final _passwordCtrl = TextEditingController();
-  bool  _obscure  = true;
-  bool  _loading  = false;
+  bool  _obscure       = true;
+  bool  _emailLoading  = false;
+  bool  _appleLoading  = false;
   String? _error;
 
   @override
@@ -48,7 +49,7 @@ class _LoginScreenState extends State<LoginScreen> {
     final password = _passwordCtrl.text.trim();
     if (email.isEmpty || password.isEmpty) return;
 
-    setState(() { _loading = true; _error = null; });
+    setState(() { _emailLoading = true; _error = null; });
     try {
       final cred = await FirebaseAuth.instance
           .signInWithEmailAndPassword(email: email, password: password);
@@ -65,13 +66,13 @@ class _LoginScreenState extends State<LoginScreen> {
     } catch (e) {
       setState(() => _error = 'Login failed. Try again.');
     } finally {
-      if (mounted) setState(() => _loading = false);
+      if (mounted) setState(() => _emailLoading = false);
     }
   }
 
   // ── Apple login ────────────────────────────────────────────
   Future<void> _loginWithApple() async {
-    setState(() { _loading = true; _error = null; });
+    setState(() { _appleLoading = true; _error = null; });
     try {
       final nonce       = _generateNonce();
       final hashedNonce = _sha256of(nonce);
@@ -95,11 +96,11 @@ class _LoginScreenState extends State<LoginScreen> {
       if (e.code != AuthorizationErrorCode.canceled) {
         setState(() => _error = 'Apple Sign In failed. Try again.');
       }
-      setState(() => _loading = false);
+      setState(() => _appleLoading = false);
     } on FirebaseAuthException catch (e) {
-      setState(() { _loading = false; _error = _authMsg(e); });
+      setState(() { _appleLoading = false; _error = _authMsg(e); });
     } catch (e) {
-      setState(() { _loading = false; _error = 'Sign in failed. Try again.'; });
+      setState(() { _appleLoading = false; _error = 'Sign in failed. Try again.'; });
     }
   }
 
@@ -229,8 +230,8 @@ class _LoginScreenState extends State<LoginScreen> {
                     icon: Icons.apple,
                     label: 'Continue with Apple',
                     subtitle: 'Sign in using your Apple ID',
-                    loading: _loading,
-                    onTap: _loading ? null : _loginWithApple,
+                    loading: _appleLoading,
+                    onTap: (_appleLoading || _emailLoading) ? null : _loginWithApple,
                   ),
                   const SizedBox(height: 12),
                 ],
@@ -248,13 +249,13 @@ class _LoginScreenState extends State<LoginScreen> {
                   passwordCtrl: _passwordCtrl,
                   obscure: _obscure,
                   onToggleObscure: () => setState(() => _obscure = !_obscure),
-                  onLogin: _loading ? null : _login,
-                  loading: _loading,
+                  onLogin: _emailLoading ? null : _login,
+                  loading: _emailLoading,
                 ),
                 const SizedBox(height: 12),
 
                 // ── Phone card (coming soon)
-                _MethodCard(
+                const _MethodCard(
                   icon: Icons.phone_outlined,
                   label: 'Continue with Phone',
                   subtitle: 'Coming soon',
