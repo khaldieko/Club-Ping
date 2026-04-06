@@ -1,6 +1,4 @@
-// FILE: lib/screens/discover_screen.dart
-// Discover Screen v5.6 — Performance fix + 30 profiles + Vibe System
-
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_card_swiper/flutter_card_swiper.dart';
@@ -11,35 +9,49 @@ import '../theme/app_theme.dart';
 import '../widgets/widgets.dart';
 
 class DiscoverScreen extends StatefulWidget {
-  const DiscoverScreen({super.key});
+  final void Function(Match match)? onOpenChat;
+  final int pingCount;
+  final VoidCallback? onPingUsed;
+  final bool hasActiveSession;
+  final VoidCallback? onGoToPings;
+  final VoidCallback? onOpenStore;
+  final Set<String>   blockedIds;
+  const DiscoverScreen({
+    super.key,
+    this.onOpenChat,
+    this.pingCount = 3,
+    this.onPingUsed,
+    this.hasActiveSession = false,
+    this.onGoToPings,
+    this.onOpenStore,
+    this.blockedIds = const {},
+  });
   @override State<DiscoverScreen> createState() => _DiscoverScreenState();
 }
 
 class _DiscoverScreenState extends State<DiscoverScreen> {
-  final _ctrl     = CardSwiperController();
-  final _profiles = List<Profile>.from(kMockProfiles);
-  bool _empty     = false;
+  final _ctrl  = CardSwiperController();
+  late final List<Profile> _profiles;
+  bool _empty  = false;
   bool _showMatch = false;
   String _matchName = '', _matchInitial = '';
-  int _pingCount = 3;
+  Profile? _matchedProfile;
 
-  // Plain field — no setState needed; cardBuilder reads this every frame naturally
-  bool _isDragging = false;
-
-  final _bgKey = GlobalKey<AnimatedClubBackgroundState>();
-
-  // No setState here — avoids double-rebuild during swipe.
-  // cardBuilder is called every frame by CardSwiper, so _isDragging is read fresh each frame.
-  void _onDragStart() {
-    if (_isDragging) return;
-    _isDragging = true;
-    _bgKey.currentState?.setDragging(true);
+  @override
+  void initState() {
+    super.initState();
+    _profiles = kMockProfiles
+        .where((p) => !widget.blockedIds.contains(p.id))
+        .toList();
   }
 
-  void _onDragEnd() {
-    if (!_isDragging) return;
-    _isDragging = false;
-    _bgKey.currentState?.setDragging(false);
+  @override
+  void didUpdateWidget(DiscoverScreen old) {
+    super.didUpdateWidget(old);
+    if (widget.blockedIds.length != old.blockedIds.length) {
+      setState(() =>
+          _profiles.removeWhere((p) => widget.blockedIds.contains(p.id)));
+    }
   }
 
   @override
@@ -47,17 +59,21 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
 
   bool _onSwipe(int prev, int? next, CardSwiperDirection dir) {
     if (dir == CardSwiperDirection.right && prev < _profiles.length) {
-      // Show match every 4th right-swipe to avoid blocking the first interaction
-      if (_pingCount > 0 && prev % 4 == 3) {
-        final name    = _profiles[prev].name;
-        final initial = _profiles[prev].initial;
+      // Deduct a ping on every right swipe
+      if (widget.pingCount > 0) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) widget.onPingUsed?.call();
+        });
+      }
+      if (widget.pingCount > 0 && prev % 4 == 3) {
+        final profile = _profiles[prev];
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (!mounted) return;
           setState(() {
-            _showMatch    = true;
-            _matchName    = name;
-            _matchInitial = initial;
-            _pingCount    = (_pingCount - 1).clamp(0, 99);
+            _showMatch      = true;
+            _matchedProfile = profile;
+            _matchName      = profile.name;
+            _matchInitial   = profile.initial;
           });
         });
       }
@@ -70,75 +86,81 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
     return true;
   }
 
-  void _onTapBackground(TapDownDetails d) {
-    _bgKey.currentState?.addRipple(d.localPosition);
-    HapticFeedback.lightImpact();
-  }
-
   @override
   Widget build(BuildContext context) {
     final navHeight = MediaQuery.of(context).padding.bottom;
 
+    if (widget.hasActiveSession) {
+      return AnimatedClubBackground(
+        showFullScene: false,
+        child: Scaffold(
+          backgroundColor: Colors.transparent,
+          body: SafeArea(
+            bottom: false,
+            child: Column(children: [
+              _buildTopBar(),
+              Expanded(child: _ActiveSessionBlocker(onGoToPings: widget.onGoToPings)),
+              SizedBox(height: navHeight + 16),
+            ]),
+          ),
+        ),
+      );
+    }
+
     return AnimatedClubBackground(
-      key: _bgKey,
       showFullScene: false,
-      screenSeed: 0,
       child: Scaffold(
         backgroundColor: Colors.transparent,
-        body: GestureDetector(
-          onTapDown: _onTapBackground,
-          behavior: HitTestBehavior.translucent,
-          child: Stack(children: [
-            SafeArea(bottom: false, child: Column(children: [
-              _buildTopBar(),
-              Expanded(child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
-                child: _empty ? _buildEmpty() : Listener(
-                  onPointerDown:   (_) => _onDragStart(),
-                  onPointerUp:     (_) => _onDragEnd(),
-                  onPointerCancel: (_) => _onDragEnd(),
-                  child: CardSwiper(
-                    controller: _ctrl,
-                    cardsCount: _profiles.length,
-                    numberOfCardsDisplayed: 1,
-                    backCardOffset: const Offset(0, 24),
-                    scale: 0.95,
-                    padding: EdgeInsets.zero,
-                    allowedSwipeDirection:
-                        const AllowedSwipeDirection.only(left: true, right: true),
-                    onSwipe: _onSwipe,
-                    cardBuilder: (ctx, idx, pctX, pctY) =>
-                        RepaintBoundary(
-                          child: CardEntranceAnimation(
-                            index: 0,
-                            child: HolographicProfileCard(
-                              key: ValueKey(_profiles[idx].id),
-                              profile: _profiles[idx],
-                              percentX: pctX.toDouble(),
-                              isNewHere: _profiles[idx].isNew))),
-                  )))),
-              if (!_empty)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-                  child: Row(children: [
-                    Expanded(child: PrevButton(locked: true)),
-                    const SizedBox(width: 10),
-                    Expanded(flex: 2, child: SkipButton(
-                      onPressed: () => _ctrl.swipe(CardSwiperDirection.left))),
-                    const SizedBox(width: 10),
-                    Expanded(flex: 2, child: PingButton(
-                      onPressed: () => _ctrl.swipe(CardSwiperDirection.right))),
-                  ])),
-              SizedBox(height: navHeight),
-            ])),
-            if (_showMatch)
-              MatchCelebrationOverlay(
-                profileName: _matchName,
-                profileInitial: _matchInitial,
-                onChat:    () => setState(() => _showMatch = false),
-                onDismiss: () => setState(() => _showMatch = false)),
-          ]),
-        ),
+        body: Stack(children: [
+          SafeArea(bottom: false, child: Column(children: [
+            _buildTopBar(),
+            Expanded(child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
+              child: _empty ? _buildEmpty() : CardSwiper(
+                controller: _ctrl,
+                cardsCount: _profiles.length,
+                numberOfCardsDisplayed: 1,
+                backCardOffset: const Offset(0, 24),
+                scale: 0.95,
+                padding: EdgeInsets.zero,
+                allowedSwipeDirection:
+                    const AllowedSwipeDirection.only(left: true, right: true),
+                onSwipe: _onSwipe,
+                cardBuilder: (ctx, idx, pctX, pctY) =>
+                    RepaintBoundary(
+                      child: HolographicProfileCard(
+                        key: ValueKey(_profiles[idx].id),
+                        profile: _profiles[idx],
+                        percentX: pctX.toDouble(),
+                        isNewHere: _profiles[idx].isNew,
+                        onPing: () => _ctrl.swipe(CardSwiperDirection.right)))))),
+            SizedBox(height: navHeight + 16),
+          ])),
+          if (_showMatch)
+            MatchCelebrationOverlay(
+              profileName: _matchName,
+              profileInitial: _matchInitial,
+              onChat: () {
+                setState(() => _showMatch = false);
+                final profile = _matchedProfile;
+                if (profile == null || widget.onOpenChat == null) return;
+                Match match;
+                final existing = kMockMatches.where((m) => m.profile.id == profile.id).toList();
+                if (existing.isNotEmpty) {
+                  match = existing.first;
+                } else {
+                  match = Match(
+                    id: 'new_${profile.id}',
+                    profile: profile,
+                    messages: [],
+                    matchedAt: DateTime.now(),
+                  );
+                  kMockMatches.insert(0, match);
+                }
+                widget.onOpenChat!(match);
+              },
+              onDismiss: () => setState(() => _showMatch = false)),
+        ]),
       ),
     );
   }
@@ -151,7 +173,9 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
         const Spacer(),
         const VibeWidget(activeUsers: 312),
         const SizedBox(width: 8),
-        PingCountBadge(count: _pingCount),
+        MicroTapScale(
+          onTap: widget.onOpenStore,
+          child: PingCountBadge(count: widget.pingCount)),
       ]));
   }
 
@@ -175,4 +199,190 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
         onPressed: () => setState(() => _empty = false)),
     ]));
   }
+}
+
+// ─────────────────────────────────────────────────────────
+//  ACTIVE SESSION BLOCKER
+//  Shown on Discover tab when a Ping session is in progress
+// ─────────────────────────────────────────────────────────
+class _ActiveSessionBlocker extends StatefulWidget {
+  final VoidCallback? onGoToPings;
+  const _ActiveSessionBlocker({this.onGoToPings});
+  @override State<_ActiveSessionBlocker> createState() => _ActiveSessionBlockerState();
+}
+
+class _ActiveSessionBlockerState extends State<_ActiveSessionBlocker>
+    with TickerProviderStateMixin {
+  late final AnimationController _pulse;
+  late final AnimationController _rotate;
+  late final AnimationController _float;
+
+  @override
+  void initState() {
+    super.initState();
+    _pulse  = AnimationController(vsync: this, duration: const Duration(milliseconds: 1600))
+      ..repeat(reverse: true);
+    _rotate = AnimationController(vsync: this, duration: const Duration(seconds: 8))
+      ..repeat();
+    _float  = AnimationController(vsync: this, duration: const Duration(milliseconds: 2400))
+      ..repeat(reverse: true);
+  }
+
+  @override
+  void dispose() {
+    _pulse.dispose();
+    _rotate.dispose();
+    _float.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 32),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          AnimatedBuilder(
+            animation: Listenable.merge([_pulse, _float, _rotate]),
+            builder: (_, __) {
+              final pulseVal  = _pulse.value;
+              final floatVal  = _float.value;
+              final rotateVal = _rotate.value;
+              return Transform.translate(
+                offset: Offset(0, -8 + floatVal * 16),
+                child: SizedBox(
+                  width: 180,
+                  height: 180,
+                  child: Stack(alignment: Alignment.center, children: [
+                    Transform.rotate(
+                      angle: rotateVal * 2 * math.pi,
+                      child: CustomPaint(
+                        size: const Size(180, 180),
+                        painter: _SpinningRingPainter(opacity: 0.25 + pulseVal * 0.15),
+                      ),
+                    ),
+                    Container(
+                      width: 100 + pulseVal * 18,
+                      height: 100 + pulseVal * 18,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        boxShadow: [
+                          BoxShadow(
+                            color: AppColors.magenta.withOpacity(0.35 + pulseVal * 0.25),
+                            blurRadius: 40 + pulseVal * 30,
+                            spreadRadius: 10 + pulseVal * 10,
+                          ),
+                          BoxShadow(
+                            color: AppColors.cyan.withOpacity(0.15 + pulseVal * 0.15),
+                            blurRadius: 60,
+                            spreadRadius: 0,
+                          ),
+                        ],
+                        gradient: RadialGradient(colors: [
+                          AppColors.magenta.withOpacity(0.25 + pulseVal * 0.15),
+                          AppColors.violet.withOpacity(0.1),
+                          Colors.transparent,
+                        ]),
+                      ),
+                    ),
+                    ShaderMask(
+                      blendMode: BlendMode.srcIn,
+                      shaderCallback: (bounds) => const LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [AppColors.cyan, AppColors.magenta, AppColors.violet],
+                      ).createShader(bounds),
+                      child: const Icon(Icons.bolt_rounded, size: 88),
+                    ),
+                  ]),
+                ),
+              );
+            },
+          ),
+          const SizedBox(height: 32),
+          Text(
+            'Why are you\nstill here?',
+            textAlign: TextAlign.center,
+            style: GoogleFonts.spaceGrotesk(
+              fontSize: 30,
+              fontWeight: FontWeight.w800,
+              color: AppColors.t1,
+              height: 1.1,
+              shadows: [
+                Shadow(color: AppColors.magenta.withOpacity(0.8), blurRadius: 12),
+                Shadow(color: AppColors.magenta.withOpacity(0.4), blurRadius: 28),
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
+          Text(
+            'Your Ping is waiting for you.\nEnd your current session to\nresume swiping.',
+            textAlign: TextAlign.center,
+            style: GoogleFonts.spaceGrotesk(
+              fontSize: 15,
+              color: AppColors.t2,
+              height: 1.5,
+            ),
+          ),
+          const SizedBox(height: 32),
+          AnimatedBuilder(
+            animation: _pulse,
+            builder: (_, child) => Container(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(30),
+                boxShadow: [
+                  BoxShadow(
+                    color: AppColors.magenta.withOpacity(0.35 + _pulse.value * 0.2),
+                    blurRadius: 20 + _pulse.value * 12,
+                    spreadRadius: 0,
+                  ),
+                ],
+              ),
+              child: child,
+            ),
+            child: GradientButton(
+              label: '⚡  Go to My Ping',
+              height: 54,
+              onPressed: () {
+                HapticFeedback.mediumImpact();
+                widget.onGoToPings?.call();
+              },
+            ),
+          ),
+        ]),
+      ),
+    );
+  }
+}
+
+class _SpinningRingPainter extends CustomPainter {
+  final double opacity;
+  const _SpinningRingPainter({required this.opacity});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final cx = size.width / 2;
+    final cy = size.height / 2;
+    final r  = size.width / 2 - 4;
+    const dashes = 12;
+    const dashAngle = math.pi * 2 / dashes;
+    const gap = 0.3;
+    final paint = Paint()
+      ..strokeWidth = 2
+      ..style = PaintingStyle.stroke;
+
+    for (var i = 0; i < dashes; i++) {
+      final startAngle = i * dashAngle;
+      final sweepAngle = dashAngle - gap;
+      final t = i / dashes;
+      paint.color = Color.lerp(AppColors.cyan, AppColors.magenta, t)!.withOpacity(opacity);
+      canvas.drawArc(
+        Rect.fromCircle(center: Offset(cx, cy), radius: r),
+        startAngle, sweepAngle, false, paint,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_SpinningRingPainter old) => old.opacity != opacity;
 }

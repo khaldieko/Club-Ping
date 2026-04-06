@@ -19,6 +19,115 @@ import 'package:google_fonts/google_fonts.dart';
 import '../theme/app_theme.dart';
 import '../models/models.dart';
 
+// ══ NEON COCKTAIL ICON ════════════════════════════════════
+// Recreates the margarita-glass logo (pink glass + green lime
+// + purple hearts + white bolts) as a CustomPainter so it
+// renders at any size with a transparent background.
+class NeonCocktailIcon extends StatelessWidget {
+  final double size;
+  const NeonCocktailIcon({super.key, this.size = 48});
+
+  @override
+  Widget build(BuildContext context) => CustomPaint(
+        size: Size(size, size),
+        painter: _NeonCocktailPainter(),
+      );
+}
+
+class _NeonCocktailPainter extends CustomPainter {
+  const _NeonCocktailPainter();
+
+  void _neon(Canvas canvas, Path path, Color color, {double w = 1.8}) {
+    canvas.drawPath(path, Paint()
+      ..style = PaintingStyle.stroke..strokeWidth = w * 9
+      ..strokeCap = StrokeCap.round..strokeJoin = StrokeJoin.round
+      ..color = color.withValues(alpha: 0.14)
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 18));
+    canvas.drawPath(path, Paint()
+      ..style = PaintingStyle.stroke..strokeWidth = w * 5
+      ..strokeCap = StrokeCap.round..strokeJoin = StrokeJoin.round
+      ..color = color.withValues(alpha: 0.32)
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8));
+    canvas.drawPath(path, Paint()
+      ..style = PaintingStyle.stroke..strokeWidth = w * 2.2
+      ..strokeCap = StrokeCap.round..strokeJoin = StrokeJoin.round
+      ..color = color.withValues(alpha: 0.72)
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2));
+    canvas.drawPath(path, Paint()
+      ..style = PaintingStyle.stroke..strokeWidth = w
+      ..strokeCap = StrokeCap.round..strokeJoin = StrokeJoin.round
+      ..color = Colors.white.withValues(alpha: 0.95));
+  }
+
+  Path _heart(double cx, double cy, double r) => Path()
+    ..moveTo(cx, cy + r * 0.65)
+    ..cubicTo(cx - r * 0.95, cy + r * 0.10,
+              cx - r * 1.20, cy - r * 0.85, cx, cy - r * 0.50)
+    ..cubicTo(cx + r * 1.20, cy - r * 0.85,
+              cx + r * 0.95, cy + r * 0.10, cx, cy + r * 0.65);
+
+  Path _bolt(double cx, double cy, double bw, double bh) => Path()
+    ..moveTo(cx + bw * 0.38, cy)
+    ..lineTo(cx - bw * 0.08, cy + bh * 0.50)
+    ..lineTo(cx + bw * 0.22, cy + bh * 0.50)
+    ..lineTo(cx - bw * 0.38, cy + bh);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+    const gc = Color(0xFFFF66DD);
+
+    final bowlFill = Path()
+      ..moveTo(w * 0.15, h * 0.32)..lineTo(w * 0.85, h * 0.32)
+      ..lineTo(w * 0.50, h * 0.64)..close();
+    canvas.drawPath(bowlFill, Paint()
+      ..style = PaintingStyle.fill..color = gc.withValues(alpha: 0.08));
+
+    _neon(canvas, Path()
+      ..moveTo(w * 0.15, h * 0.32)
+      ..quadraticBezierTo(w * 0.50, h * 0.27, w * 0.85, h * 0.32),
+      gc, w: 1.8);
+    _neon(canvas, Path()
+      ..moveTo(w * 0.15, h * 0.32)..lineTo(w * 0.50, h * 0.64),
+      gc, w: 1.8);
+    _neon(canvas, Path()
+      ..moveTo(w * 0.85, h * 0.32)..lineTo(w * 0.50, h * 0.64),
+      gc, w: 1.8);
+    _neon(canvas, Path()
+      ..moveTo(w * 0.50, h * 0.64)..lineTo(w * 0.50, h * 0.84),
+      gc, w: 1.5);
+    _neon(canvas, Path()
+      ..moveTo(w * 0.33, h * 0.84)..lineTo(w * 0.67, h * 0.84),
+      gc, w: 1.8);
+
+    final lc = Offset(w * 0.72, h * 0.27);
+    final lr = w * 0.076;
+    canvas.drawCircle(lc, lr,
+        Paint()..color = const Color(0xFF44FF77).withValues(alpha: 0.25));
+    _neon(canvas, Path()..addOval(Rect.fromCircle(center: lc, radius: lr)),
+        const Color(0xFF44FF77), w: 1.4);
+    _neon(canvas, Path()
+      ..moveTo(lc.dx - lr*0.75, lc.dy - lr*0.55)
+      ..lineTo(lc.dx + lr*0.75, lc.dy + lr*0.55)
+      ..moveTo(lc.dx + lr*0.75, lc.dy - lr*0.55)
+      ..lineTo(lc.dx - lr*0.75, lc.dy + lr*0.55),
+      const Color(0xFF44FF77), w: 0.7);
+
+    const hc = Color(0xFFFF33EE);
+    _neon(canvas, _heart(w*0.14, h*0.24, w*0.070), hc, w: 1.6);
+    _neon(canvas, _heart(w*0.32, h*0.07, w*0.050), hc, w: 1.3);
+    _neon(canvas, _heart(w*0.70, h*0.06, w*0.050), hc, w: 1.3);
+    _neon(canvas, _heart(w*0.90, h*0.30, w*0.044), hc, w: 1.2);
+    _neon(canvas, _heart(w*0.85, h*0.60, w*0.060), hc, w: 1.5);
+    _neon(canvas, _bolt(w*0.09, h*0.37, w*0.16, h*0.26), Colors.white, w: 1.6);
+    _neon(canvas, _bolt(w*0.75, h*0.33, w*0.16, h*0.26), Colors.white, w: 1.6);
+  }
+
+  @override
+  bool shouldRepaint(_NeonCocktailPainter _) => false;
+}
+
 // ══ NEON LOGO ═════════════════════════════════════════════
 class NeonLogo extends StatelessWidget {
   final double fontSize;
@@ -39,16 +148,53 @@ class NeonLogo extends StatelessWidget {
 class NeonLogoSmall extends StatelessWidget {
   const NeonLogoSmall({super.key});
   @override
-  Widget build(BuildContext context) => RichText(text: TextSpan(children: [
-    TextSpan(text: 'Club', style: GoogleFonts.spaceGrotesk(
-      fontSize: 24, fontWeight: FontWeight.w800, color: Colors.white,
-      letterSpacing: jitteredTracking(3, -0.3),
-      shadows: neonTextGlow(AppColors.cyan, intensity: 0.7))),
-    TextSpan(text: 'Ping', style: GoogleFonts.spaceGrotesk(
-      fontSize: 24, fontWeight: FontWeight.w800, color: Colors.white,
-      letterSpacing: jitteredTracking(4, 0.1),
-      shadows: neonTextGlow(AppColors.magenta, intensity: 0.7))),
-  ]));
+  Widget build(BuildContext context) => Row(
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.center,
+    children: [
+      RichText(
+        textWidthBasis: TextWidthBasis.longestLine,
+        text: TextSpan(children: [
+          TextSpan(
+            text: 'Club',
+            style: GoogleFonts.badScript(
+              fontSize: 36,
+              color: Colors.white,
+              shadows: const [
+                Shadow(color: Color(0xFF7700CC), blurRadius: 140),
+                Shadow(color: Color(0xFF9900EE), blurRadius: 100),
+                Shadow(color: Color(0xFFAA00FF), blurRadius: 70),
+                Shadow(color: Color(0xFFBB44FF), blurRadius: 40),
+                Shadow(color: Color(0xFFCC77FF), blurRadius: 18),
+                Shadow(color: Color(0xFFEEBBFF), blurRadius: 7),
+                Shadow(color: Color(0xFFDDAAFF), blurRadius: 4),
+                Shadow(color: Colors.white,      blurRadius: 1),
+              ],
+            ),
+          ),
+          TextSpan(
+            text: 'Ping',
+            style: GoogleFonts.badScript(
+              fontSize: 36,
+              color: Colors.white,
+              shadows: const [
+                Shadow(color: Color(0xFF003EAA), blurRadius: 140),
+                Shadow(color: Color(0xFF0066DD), blurRadius: 100),
+                Shadow(color: Color(0xFF0099FF), blurRadius: 70),
+                Shadow(color: Color(0xFF33BBFF), blurRadius: 40),
+                Shadow(color: Color(0xFF77DDFF), blurRadius: 18),
+                Shadow(color: Color(0xFFBBEEFF), blurRadius: 7),
+                Shadow(color: Color(0xFFAAEEFF), blurRadius: 4),
+                Shadow(color: Colors.white,      blurRadius: 1),
+              ],
+            ),
+          ),
+        ]),
+      ),
+      const SizedBox(width: 6),
+      const NeonCocktailIcon(size: 38),
+    ],
+  );
 }
 
 // ══ GLASS CARD ════════════════════════════════════════════
@@ -520,17 +666,19 @@ class HolographicProfileCard extends StatelessWidget {
   final Profile profile;
   final double percentX;
   final bool isNewHere;
+  final VoidCallback? onPing;
 
   const HolographicProfileCard({
     super.key, required this.profile,
     required this.percentX, this.isNewHere = false,
+    this.onPing,
   });
 
   @override
   Widget build(BuildContext context) {
     final likeA = (percentX / 100).clamp(0.0, 1.0);
     final nopeA = (-percentX / 100).clamp(0.0, 1.0);
-    final tiltDeg = percentX * 0.028 + (isNewHere ? -1.2 : 0.45);
+    final tiltDeg = percentX * 0.028;
     // Static shimmer phase unique to each profile — no animation needed
     final staticPhase = (profile.id.hashCode % 100) / 100.0;
 
@@ -555,41 +703,88 @@ class HolographicProfileCard extends StatelessWidget {
           borderRadius: BorderRadius.circular(27),
           child: Stack(fit: StackFit.expand, children: [
 
-            // ── Photo ───────────────────────────────────────
-            Image.network(
-              profile.photoUrl,
-              fit: BoxFit.cover,
-              loadingBuilder: (_, child, progress) =>
-                  progress == null ? child : _buildFallback(),
-              errorBuilder: (_, __, ___) => _buildFallback()),
+            // ── Static layer (photo + shimmer + info) — paints once ─
+            RepaintBoundary(
+              child: Stack(fit: StackFit.expand, children: [
+                // Photo
+                Image.network(
+                  profile.photoUrl,
+                  fit: BoxFit.cover,
+                  loadingBuilder: (_, child, progress) =>
+                      progress == null ? child : _buildFallback(),
+                  errorBuilder: (_, __, ___) => _buildFallback()),
+                // Holographic shimmer — static phase, never repaints on swipe
+                CustomPaint(painter: _LiquidShimmerPainter(staticPhase, 0.0)),
+                // Deep gradient overlay
+                Positioned.fill(child: const DecoratedBox(decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter, end: Alignment.bottomCenter,
+                    colors: [
+                      Colors.transparent, Colors.transparent,
+                      Color(0x59000000), Color(0xEB000000),
+                    ],
+                    stops: [0, 0.36, 0.60, 1])))),
+                // Info panel
+                Positioned(bottom: 0, left: 0, right: 0,
+                  child: Container(
+                    padding: const EdgeInsets.fromLTRB(18, 22, 80, 24),
+                    decoration: const BoxDecoration(
+                      gradient: LinearGradient(
+                        colors: [Colors.transparent, Color(0xCC000000), Color(0xF0060010)],
+                        stops: [0.0, 0.4, 1.0],
+                        begin: Alignment.topCenter, end: Alignment.bottomCenter)),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+                        Flexible(child: Text('${profile.name}, ${profile.age}',
+                          style: GoogleFonts.spaceGrotesk(
+                            fontSize: 28, fontWeight: FontWeight.w800, color: Colors.white,
+                            letterSpacing: -0.3,
+                            shadows: neonTextGlow(AppColors.cyan, intensity: 0.22)))),
+                        const SizedBox(width: 8),
+                        Container(width: 9, height: 9,
+                          decoration: BoxDecoration(
+                            color: AppColors.cyan, shape: BoxShape.circle,
+                            boxShadow: [BoxShadow(color: AppColors.cyan.withOpacity(0.7),
+                              blurRadius: 6, spreadRadius: 1)])),
+                      ]),
+                      const SizedBox(height: 7),
+                      Row(children: [
+                        const Icon(Icons.person_outline_rounded, size: 15, color: Colors.white70),
+                        const SizedBox(width: 5),
+                        Text(profile.pronouns, style: GoogleFonts.spaceGrotesk(
+                          fontSize: 14, color: Colors.white70, fontWeight: FontWeight.w500)),
+                      ]),
+                      if (profile.bio.trim().isNotEmpty) ...[
+                        const SizedBox(height: 6),
+                        Text(profile.bio,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: GoogleFonts.spaceGrotesk(
+                            fontSize: 13, color: Colors.white60, height: 1.4)),
+                      ],
+                      const SizedBox(height: 10),
+                      Wrap(spacing: 6, runSpacing: 6,
+                        children: profile.tags.take(3)
+                            .map((tag) => TagChip(label: tag, small: true)).toList()),
+                    ]))),
+                // Ping button
+                if (onPing != null)
+                  Positioned(bottom: 18, right: 14,
+                    child: GestureDetector(
+                      onTap: onPing,
+                      child: Container(
+                        width: 56, height: 56,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          gradient: const LinearGradient(
+                            colors: [Color(0xFFFF00AA), Color(0xFF9D00FF)],
+                            begin: Alignment.topLeft, end: Alignment.bottomRight),
+                          boxShadow: neonGlow(AppColors.magenta, intensity: 0.9)),
+                        child: const Icon(Icons.bolt_rounded, color: Colors.white, size: 28)))),
+              ]),
+            ),
 
-            // ── Static holographic shimmer ──────────────────
-            CustomPaint(painter: _LiquidShimmerPainter(staticPhase, percentX)),
-
-            // ── Chromatic aberration ────────────────────────
-            CustomPaint(
-              painter: _ChromaticAberrationPainter(
-                percentX,
-                percentX > 0 ? AppColors.cyan : AppColors.nope)),
-
-            // ── CRT edge distortion ─────────────────────────
-            CustomPaint(
-              painter: _CRTEdgePainter(
-                percentX,
-                percentX > 0 ? AppColors.cyan : AppColors.nope)),
-
-            // ── Deep gradient overlay ───────────────────────
-            Positioned.fill(child: DecoratedBox(decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter, end: Alignment.bottomCenter,
-                colors: [
-                  Colors.transparent, Colors.transparent,
-                  Colors.black.withOpacity(0.35),
-                  Colors.black.withOpacity(0.92),
-                ],
-                stops: const [0, 0.36, 0.60, 1])))),
-
-            // ── PING stamp ─────────────────────────────────
+            // PING stamp
             if (likeA > 0.05)
               Positioned(top: 64, left: 22,
                 child: Opacity(opacity: likeA, child: Transform.rotate(angle: -0.18,
@@ -604,8 +799,7 @@ class HolographicProfileCard extends StatelessWidget {
                       fontSize: 28, fontWeight: FontWeight.w900, color: AppColors.cyan,
                       letterSpacing: jitteredTracking(8, 2.0),
                       shadows: neonTextGlow(AppColors.cyan))))))),
-
-            // ── SKIP stamp ─────────────────────────────────
+            // SKIP stamp
             if (nopeA > 0.05)
               Positioned(top: 64, right: 22,
                 child: Opacity(opacity: nopeA, child: Transform.rotate(angle: 0.21,
@@ -620,61 +814,6 @@ class HolographicProfileCard extends StatelessWidget {
                       fontSize: 28, fontWeight: FontWeight.w900, color: AppColors.nope,
                       letterSpacing: jitteredTracking(9, 2.0),
                       shadows: neonTextGlow(AppColors.nope))))))),
-
-            // ── VIP Wristband: distance ─────────────────────
-            Positioned(top: 18, right: 14,
-              child: _WristbandBadge(
-                label: profile.distance,
-                color: AppColors.cyan,
-                seed: profile.name.hashCode)),
-
-            // ── VIP Wristband: new here ─────────────────────
-            if (isNewHere)
-              Positioned(top: 18, left: 14,
-                child: _WristbandBadge(
-                  label: 'NEW HERE',
-                  color: AppColors.gold,
-                  seed: profile.name.hashCode + 7)),
-
-            // ── Info panel ─────────────────────────────────
-            Positioned(bottom: 0, left: 0, right: 0,
-              child: ClipRRect(
-                borderRadius: const BorderRadius.vertical(bottom: Radius.circular(27)),
-                child: Container(
-                    padding: const EdgeInsets.fromLTRB(18, 18, 18, 22),
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(colors: [
-                        Colors.black.withOpacity(0.55),
-                        Colors.black.withOpacity(0.88),
-                        const Color(0xFF080010).withOpacity(0.95),
-                      ], begin: Alignment.topCenter, end: Alignment.bottomCenter),
-                      border: Border(top: BorderSide(
-                          color: Colors.white.withOpacity(0.15), width: 0.8))),
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                        Expanded(child: Text(
-                          '${profile.name}, ${profile.age}',
-                          style: GoogleFonts.spaceGrotesk(
-                            fontSize: 26, fontWeight: FontWeight.w800, color: Colors.white,
-                            letterSpacing: jitteredTracking(profile.name.hashCode, -0.2),
-                            shadows: neonTextGlow(AppColors.cyan, intensity: 0.28)))),
-                        Padding(padding: const EdgeInsets.only(bottom: 3),
-                          child: Row(children: [
-                            const Icon(Icons.place_outlined, size: 13, color: AppColors.t2),
-                            const SizedBox(width: 2),
-                            Text(profile.location,
-                              style: GoogleFonts.spaceGrotesk(fontSize: 13, color: AppColors.t2)),
-                          ])),
-                      ]),
-                      const SizedBox(height: 7),
-                      Text(profile.bio, style: GoogleFonts.spaceGrotesk(
-                        fontSize: 14, color: Colors.white.withOpacity(0.72), height: 1.4),
-                        maxLines: 2, overflow: TextOverflow.ellipsis),
-                      const SizedBox(height: 10),
-                      Wrap(spacing: 6, runSpacing: 6,
-                        children: profile.tags
-                            .map((tag) => TagChip(label: tag, small: true)).toList()),
-                    ]))))
           ]),
         ),
       ),
@@ -702,8 +841,8 @@ class _LiquidShimmerPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final W = size.width, H = size.height;
 
-    // 1. Always-on iridescent wash — the holographic base coat
-    final iriAlpha = 0.11 + 0.05 * math.sin(phase * math.pi * 2);
+    // 1. Always-on iridescent wash — no BlendMode.screen to avoid saveLayer on Impeller
+    final iriAlpha = 0.13 + 0.05 * math.sin(phase * math.pi * 2);
     canvas.drawRect(Rect.fromLTWH(0, 0, W, H), Paint()
       ..shader = LinearGradient(colors: [
         AppColors.cyan.withOpacity(iriAlpha),
@@ -712,15 +851,13 @@ class _LiquidShimmerPainter extends CustomPainter {
         AppColors.cyan.withOpacity(iriAlpha * 0.8),
       ], stops: const [0.0, 0.3, 0.65, 1.0],
          begin: Alignment.topLeft, end: Alignment.bottomRight)
-        .createShader(Rect.fromLTWH(0, 0, W, H))
-      ..blendMode = ui.BlendMode.screen);
+        .createShader(Rect.fromLTWH(0, 0, W, H)));
 
-    // 2. Two traveling liquid bands
-    final swipeFade = (1 - (percentX.abs() / 90)).clamp(0.2, 1.0);
+    // 2. Two liquid bands — 16 steps (enough for a smooth curve, runs once)
     for (int band = 0; band < 2; band++) {
       final ph = phase + band * 0.5;
       final topPts = <Offset>[], botPts = <Offset>[];
-      const steps = 48;
+      const steps = 16;
       for (int i = 0; i <= steps; i++) {
         final prog = i / steps;
         final w1 = math.sin(prog * math.pi * 3.2 + ph * math.pi * 2) * 30;
@@ -731,16 +868,12 @@ class _LiquidShimmerPainter extends CustomPainter {
         botPts.add(Offset(prog * W, yBase + bandH + w1 * 0.6 + w2 * 1.2));
       }
       final path = Path()..moveTo(topPts.first.dx, topPts.first.dy);
-      for (final p in topPts.skip(1)) {
-        path.lineTo(p.dx, p.dy);
-      }
-      for (final p in botPts.reversed) {
-        path.lineTo(p.dx, p.dy);
-      }
+      for (final p in topPts.skip(1)) path.lineTo(p.dx, p.dy);
+      for (final p in botPts.reversed) path.lineTo(p.dx, p.dy);
       path.close();
 
       final ctr = W * (ph * 1.55 % 1.4 - 0.2);
-      final a = (0.32 + 0.22 * swipeFade) * (band == 0 ? 1.0 : 0.75);
+      const a = 0.38;
       final colors = band == 0
           ? [Colors.transparent, Colors.white.withOpacity(a),
              AppColors.cyan.withOpacity(a * 0.85), Colors.transparent]
@@ -750,25 +883,10 @@ class _LiquidShimmerPainter extends CustomPainter {
       canvas.drawPath(path, Paint()
         ..shader = LinearGradient(colors: colors, stops: const [0.0, 0.35, 0.65, 1.0],
            begin: Alignment.topLeft, end: Alignment.bottomRight)
-            .createShader(Rect.fromLTRB(ctr - 100, 0, ctr + 100, H))
-        ..blendMode = ui.BlendMode.screen);
+            .createShader(Rect.fromLTRB(ctr - 100, 0, ctr + 100, H)));
     }
-
-    // 3. Diagonal rainbow scan line (very subtle, always on)
-    final scanX = (phase * 2.2 % 1.8 - 0.4) * W;
-    canvas.drawRect(Rect.fromLTWH(0, 0, W, H), Paint()
-      ..shader = LinearGradient(colors: [
-        Colors.transparent,
-        Colors.white.withOpacity(0.04),
-        Colors.transparent,
-      ], stops: const [0.0, 0.5, 1.0],
-         begin: Alignment.topLeft, end: Alignment.bottomRight,
-         transform: const GradientRotation(0.4))
-        .createShader(Rect.fromLTRB(scanX - 60, 0, scanX + 60, H))
-      ..blendMode = ui.BlendMode.screen);
   }
-  @override bool shouldRepaint(_LiquidShimmerPainter old) =>
-      old.phase != phase || (old.percentX - percentX).abs() >= 2.0;
+  @override bool shouldRepaint(_LiquidShimmerPainter old) => old.phase != phase;
 }
 
 // ── Chromatic aberration painter — new in v5.5 ───────────
@@ -847,16 +965,6 @@ class _CRTEdgePainter extends CustomPainter {
       if (a < 0.01) continue;
       p.color = color.withOpacity(a);
       canvas.drawRect(Rect.fromLTWH(edgeX, y, edgeW, 3), p);
-    }
-
-    // Full-card subtle horizontal scanline grid (very faint)
-    for (double y = 0; y < H; y += 8) {
-      canvas.drawLine(
-        Offset(0, y), Offset(W, y),
-        Paint()
-          ..color = Colors.black.withOpacity(0.06)
-          ..strokeWidth = 0.8
-          ..blendMode = ui.BlendMode.multiply);
     }
 
     // Bright leading edge glow line
@@ -1304,7 +1412,7 @@ class GlassNavBar extends StatelessWidget {
 
   static const _items = [
     (Icons.explore_outlined,       Icons.explore_rounded,       'Discover'),
-    (Icons.bolt_outlined,          Icons.bolt_rounded,          'Pings'),
+    (Icons.bolt_outlined,          Icons.bolt_rounded,          'Ping'),
     (Icons.person_outline_rounded, Icons.person_rounded,        'Profile'),
   ];
 
@@ -1356,30 +1464,59 @@ class MatchCelebrationOverlay extends StatefulWidget {
 }
 class _MatchCelebrationOverlayState extends State<MatchCelebrationOverlay>
     with TickerProviderStateMixin {
-  late AnimationController _heartCtrl, _bgCtrl;
-  late Animation<double> _heartScale, _bgGlow;
+  late AnimationController _heartCtrl, _bgCtrl, _flashCtrl, _strikeCtrl;
+  late Animation<double> _heartScale, _bgGlow, _flashOpacity;
+  bool _showForfeit = false;
+
   @override
   void initState() {
     super.initState();
+
+    // ── Screen flash: bright white burst that fades out ──────
+    _flashCtrl = AnimationController(vsync: this, duration: const Duration(milliseconds: 400));
+    _flashOpacity = TweenSequence([
+      TweenSequenceItem(tween: Tween(begin: 0.0, end: 1.0), weight: 15),
+      TweenSequenceItem(tween: Tween(begin: 1.0, end: 0.0), weight: 85),
+    ]).animate(_flashCtrl);
+
+    // ── Lightning strike paths: draw in, then fade ───────────
+    _strikeCtrl = AnimationController(vsync: this, duration: const Duration(milliseconds: 900));
+
+    // ── Bolt icon scale-in (delayed until strike settles) ────
     _heartCtrl = AnimationController(vsync: this, duration: const Duration(milliseconds: 700));
-    // Do NOT use CurvedAnimation with easeOutBack — it overshoots 1.0 and
-    // breaks TweenSequence's t∈[0,1] assertion.
     _heartScale = TweenSequence([
-      TweenSequenceItem(tween: Tween(begin: 0.0, end: 1.3), weight: 60),
-      TweenSequenceItem(tween: Tween(begin: 1.3, end: 1.0), weight: 40),
+      TweenSequenceItem(tween: Tween(begin: 0.0, end: 1.35), weight: 60),
+      TweenSequenceItem(tween: Tween(begin: 1.35, end: 1.0), weight: 40),
     ]).animate(_heartCtrl);
+
+    // ── Background pulse loop ─────────────────────────────────
     _bgCtrl = AnimationController(vsync: this, duration: const Duration(milliseconds: 1620))
       ..repeat(reverse: true);
     _bgGlow = Tween<double>(begin: 0.5, end: 1.0).animate(_bgCtrl);
-    _heartCtrl.forward();
+
+    // Fire in sequence: flash → strikes → bolt icon pop
+    _flashCtrl.forward();
+    _strikeCtrl.forward();
+    Future.delayed(const Duration(milliseconds: 350), () {
+      if (mounted) _heartCtrl.forward();
+    });
   }
-  @override void dispose() { _heartCtrl.dispose(); _bgCtrl.dispose(); super.dispose(); }
+
+  @override
+  void dispose() {
+    _heartCtrl.dispose(); _bgCtrl.dispose();
+    _flashCtrl.dispose(); _strikeCtrl.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Material(color: Colors.black.withOpacity(0.92),
+    return Material(
+      color: Colors.black.withOpacity(0.92),
       child: AnimatedBuilder(
-        animation: Listenable.merge([_heartCtrl, _bgCtrl]),
+        animation: Listenable.merge([_heartCtrl, _bgCtrl, _flashCtrl, _strikeCtrl]),
         builder: (_, __) => Stack(children: [
+          // ── Background glow orb ──────────────────────────────
           Positioned.fill(child: Center(child: Container(width: 400, height: 400,
             decoration: BoxDecoration(shape: BoxShape.circle, boxShadow: [
               BoxShadow(color: AppColors.magenta.withOpacity(0.3 * _bgGlow.value),
@@ -1387,41 +1524,111 @@ class _MatchCelebrationOverlayState extends State<MatchCelebrationOverlay>
               BoxShadow(color: AppColors.violet.withOpacity(0.2 * _bgGlow.value),
                   blurRadius: 300, spreadRadius: 40),
             ])))),
+          // ── Floating particles ───────────────────────────────
           Positioned.fill(child: CustomPaint(
             painter: _MatchParticlesPainter(_bgCtrl.value))),
+          // ── Jagged lightning strike paths ────────────────────
+          Positioned.fill(child: CustomPaint(
+            painter: _LightningStrikePainter(_strikeCtrl.value))),
+          // ── Main content (celebration ↔ forfeit warning) ─────
           Center(child: Padding(padding: const EdgeInsets.symmetric(horizontal: 40),
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
-              Transform.scale(scale: _heartScale.value,
-                child: Container(width: 120, height: 120,
-                  decoration: BoxDecoration(shape: BoxShape.circle,
-                    gradient: const LinearGradient(
-                      colors: [AppColors.cyan, AppColors.magenta],
-                      begin: Alignment.topLeft, end: Alignment.bottomRight),
-                    boxShadow: neonGlow(AppColors.magenta, intensity: _bgGlow.value * 1.2)),
-                  child: const Icon(Icons.bolt_rounded, color: Colors.white, size: 64))),
-              const SizedBox(height: 28),
-              Text("IT'S A PING!", style: GoogleFonts.spaceGrotesk(
-                fontSize: 34, fontWeight: FontWeight.w900, color: Colors.white,
-                shadows: neonTextGlow(AppColors.cyan),
-                letterSpacing: jitteredTracking(99, 2.0))),
-              const SizedBox(height: 10),
-              Text('You and ${widget.profileName} pinged each other!',
-                style: GoogleFonts.spaceGrotesk(fontSize: 16, color: AppColors.t2),
-                textAlign: TextAlign.center),
-              const SizedBox(height: 36),
-              Row(children: [
-                const Expanded(child: ProfileAvatar(initial: 'Y', size: 72, glow: true)),
-                Padding(padding: const EdgeInsets.symmetric(horizontal: 20),
-                  child: Icon(Icons.bolt_rounded, color: AppColors.magenta, size: 40,
-                    shadows: neonTextGlow(AppColors.magenta).cast<Shadow>().toList())),
-                Expanded(child: ProfileAvatar(initial: widget.profileInitial, size: 72, glow: true)),
-              ]),
-              const SizedBox(height: 40),
-              GradientButton(label: 'Open Chat', onPressed: widget.onChat),
-              const SizedBox(height: 12),
-              GhostButton(label: 'Keep scanning', onPressed: widget.onDismiss),
-            ]))),
-        ])));
+            child: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 320),
+              switchInCurve: Curves.easeOutCubic,
+              switchOutCurve: Curves.easeInCubic,
+              transitionBuilder: (child, anim) => FadeTransition(
+                opacity: anim,
+                child: SlideTransition(
+                  position: Tween<Offset>(
+                    begin: const Offset(0, 0.06), end: Offset.zero).animate(anim),
+                  child: child)),
+              child: _showForfeit
+                ? _buildForfeitWarning()
+                : _buildCelebration(),
+            ))),
+          // ── White screen flash (on top) ──────────────────────
+          if (_flashOpacity.value > 0.001)
+            Positioned.fill(child: IgnorePointer(
+              child: Container(color: Colors.white.withOpacity(_flashOpacity.value)))),
+        ]),
+      ),
+    );
+  }
+
+  Widget _buildCelebration() {
+    return Column(key: const ValueKey('celebrate'), mainAxisSize: MainAxisSize.min, children: [
+      Transform.scale(scale: _heartScale.value,
+        child: Container(width: 120, height: 120,
+          decoration: BoxDecoration(shape: BoxShape.circle,
+            gradient: const LinearGradient(
+              colors: [AppColors.cyan, AppColors.magenta],
+              begin: Alignment.topLeft, end: Alignment.bottomRight),
+            boxShadow: neonGlow(AppColors.magenta, intensity: _bgGlow.value * 1.2)),
+          child: const Icon(Icons.bolt_rounded, color: Colors.white, size: 64))),
+      const SizedBox(height: 28),
+      Text("IT'S A PING!", style: GoogleFonts.spaceGrotesk(
+        fontSize: 34, fontWeight: FontWeight.w900, color: Colors.white,
+        shadows: neonTextGlow(AppColors.cyan),
+        letterSpacing: jitteredTracking(99, 2.0))),
+      const SizedBox(height: 10),
+      Text('You and ${widget.profileName} pinged each other!',
+        style: GoogleFonts.spaceGrotesk(fontSize: 16, color: AppColors.t2),
+        textAlign: TextAlign.center),
+      const SizedBox(height: 36),
+      Row(children: [
+        const Expanded(child: ProfileAvatar(initial: 'Y', size: 72, glow: true)),
+        Padding(padding: const EdgeInsets.symmetric(horizontal: 20),
+          child: Icon(Icons.bolt_rounded, color: AppColors.magenta, size: 40,
+            shadows: neonTextGlow(AppColors.magenta).cast<Shadow>().toList())),
+        Expanded(child: ProfileAvatar(initial: widget.profileInitial, size: 72, glow: true)),
+      ]),
+      const SizedBox(height: 40),
+      GradientButton(label: 'Open Chat ⚡', onPressed: widget.onChat),
+      const SizedBox(height: 12),
+      GhostButton(
+        label: 'Keep scanning',
+        onPressed: () => setState(() => _showForfeit = true)),
+    ]);
+  }
+
+  Widget _buildForfeitWarning() {
+    return Column(key: const ValueKey('forfeit'), mainAxisSize: MainAxisSize.min, children: [
+      // Ghost emoji in a dim circle
+      Container(width: 100, height: 100,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: Colors.white.withOpacity(0.05),
+          border: Border.all(color: Colors.white.withOpacity(0.12), width: 1.5)),
+        child: const Center(child: Text('👻', style: TextStyle(fontSize: 52)))),
+      const SizedBox(height: 28),
+      Text('Hold on...', style: GoogleFonts.spaceGrotesk(
+        fontSize: 28, fontWeight: FontWeight.w800, color: Colors.white,
+        shadows: neonTextGlow(AppColors.violet))),
+      const SizedBox(height: 14),
+      Text(
+        '${widget.profileName} swiped on YOU.\n'
+        'Walk away now and this spark vanishes.\n'
+        'No second chances.\n'
+        'You sure you want to ghost them? 👀',
+        style: GoogleFonts.spaceGrotesk(
+          fontSize: 15, color: AppColors.t2, height: 1.6),
+        textAlign: TextAlign.center),
+      const SizedBox(height: 36),
+      // Primary: go back and chat
+      GradientButton(
+        label: "Nah, let's talk ⚡",
+        onPressed: () => setState(() => _showForfeit = false)),
+      const SizedBox(height: 12),
+      // Destructive: actually forfeit
+      TextButton(
+        onPressed: widget.onDismiss,
+        child: Text('Yeah, forfeit this ping',
+          style: GoogleFonts.spaceGrotesk(
+            fontSize: 14,
+            color: Colors.white.withOpacity(0.35),
+            decoration: TextDecoration.underline,
+            decorationColor: Colors.white.withOpacity(0.2)))),
+    ]);
   }
 }
 
@@ -1457,6 +1664,114 @@ class _MatchParticlesPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_MatchParticlesPainter old) => old.t != t;
+}
+
+// ─────────────────────────────────────────────────────────
+//  LIGHTNING STRIKE PAINTER
+//  Draws jagged bolts converging on the screen center.
+//  t=0: bolts drawn at full brightness
+//  t=1: bolts fully faded
+// ─────────────────────────────────────────────────────────
+class _LightningStrikePainter extends CustomPainter {
+  final double t; // 0→1 over 900ms
+  _LightningStrikePainter(this.t);
+
+  // Pre-compute bolt start angles (from screen edges toward center)
+  static const _startAngles = <double>[
+    -math.pi / 2,          // top
+    -math.pi / 6,          // top-right
+    math.pi * 5 / 6,       // bottom-left
+    math.pi / 2 + 0.4,     // bottom
+    -math.pi * 2 / 3,      // top-left
+  ];
+  static const _colors = <Color>[
+    AppColors.cyan,
+    Colors.white,
+    AppColors.magenta,
+    AppColors.cyan,
+    AppColors.violet,
+  ];
+
+  // Build a jagged bolt path from [start] toward [end] using [seed]
+  List<Offset> _boltPath(Offset start, Offset end, int seed) {
+    final rng   = math.Random(seed);
+    final pts   = <Offset>[start];
+    const steps = 10;
+    for (var i = 1; i < steps; i++) {
+      final frac    = i / steps;
+      final lerped  = Offset.lerp(start, end, frac)!;
+      final perp    = Offset(-(end - start).dy, (end - start).dx);
+      final perpLen = perp.distance;
+      if (perpLen < 0.001) { pts.add(lerped); continue; }
+      final jitter  = (rng.nextDouble() - 0.5) * 2 * 32 * (1 - frac);
+      pts.add(lerped + perp / perpLen * jitter);
+    }
+    pts.add(end);
+    return pts;
+  }
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    // Fade curve: visible in first 60% of animation, then fade
+    final fade = t < 0.6 ? 1.0 : (1.0 - (t - 0.6) / 0.4).clamp(0.0, 1.0);
+    if (fade < 0.001) return;
+
+    final cx = size.width / 2;
+    final cy = size.height / 2;
+    final center = Offset(cx, cy);
+
+    for (var b = 0; b < _startAngles.length; b++) {
+      final angle = _startAngles[b];
+      final dist  = math.max(size.width, size.height) * 0.72;
+      final start = center + Offset(math.cos(angle) * dist, math.sin(angle) * dist);
+      final pts   = _boltPath(start, center, b * 31 + 7);
+
+      final path = Path()..moveTo(pts[0].dx, pts[0].dy);
+      for (final p in pts.skip(1)) { path.lineTo(p.dx, p.dy); }
+
+      final baseColor = _colors[b % _colors.length];
+
+      // Glow pass (wide, transparent)
+      canvas.drawPath(path, Paint()
+        ..style        = PaintingStyle.stroke
+        ..strokeWidth  = 12
+        ..color        = baseColor.withOpacity(0.18 * fade)
+        ..maskFilter   = const ui.MaskFilter.blur(ui.BlurStyle.normal, 8)
+        ..strokeCap    = StrokeCap.round
+        ..strokeJoin   = StrokeJoin.round);
+
+      // Core pass (narrow, bright)
+      canvas.drawPath(path, Paint()
+        ..style       = PaintingStyle.stroke
+        ..strokeWidth = 2.5
+        ..color       = Colors.white.withOpacity(0.85 * fade)
+        ..strokeCap   = StrokeCap.round
+        ..strokeJoin  = StrokeJoin.round);
+
+      // Tinted pass (mid)
+      canvas.drawPath(path, Paint()
+        ..style       = PaintingStyle.stroke
+        ..strokeWidth = 5
+        ..color       = baseColor.withOpacity(0.55 * fade)
+        ..strokeCap   = StrokeCap.round
+        ..strokeJoin  = StrokeJoin.round);
+    }
+
+    // Central impact burst at convergence point
+    final burstFade = (t < 0.25 ? t / 0.25 : (1.0 - (t - 0.25) / 0.75)).clamp(0.0, 1.0);
+    if (burstFade > 0.001) {
+      final burstR = 20.0 + t * 60;
+      canvas.drawCircle(center, burstR, Paint()
+        ..color      = Colors.white.withOpacity(0.9 * burstFade)
+        ..maskFilter = const ui.MaskFilter.blur(ui.BlurStyle.normal, 24));
+      canvas.drawCircle(center, burstR * 0.5, Paint()
+        ..color      = AppColors.cyan.withOpacity(0.7 * burstFade)
+        ..maskFilter = const ui.MaskFilter.blur(ui.BlurStyle.normal, 12));
+    }
+  }
+
+  @override
+  bool shouldRepaint(_LightningStrikePainter old) => old.t != t;
 }
 
 class NeonDivider extends StatelessWidget {
@@ -1583,13 +1898,13 @@ class AppTextField extends StatelessWidget {
             fillColor: AppColors.card,
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide(color: AppColors.border)),
+              borderSide: const BorderSide(color: AppColors.border)),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide(color: AppColors.border)),
+              borderSide: const BorderSide(color: AppColors.border)),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide(color: AppColors.cyan, width: 1.5)),
+              borderSide: const BorderSide(color: AppColors.cyan, width: 1.5)),
             contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
           ),
         ),

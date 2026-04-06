@@ -1,4 +1,3 @@
-import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../models/models.dart';
@@ -19,14 +18,18 @@ class _SignupScreenState extends State<SignupScreen> {
   String _gender = '';
   final Set<String> _tags = {};
   bool _photoAdded = false;
-  final _phone = TextEditingController();
-  final _name  = TextEditingController();
-  final _age   = TextEditingController();
-  final _bio   = TextEditingController();
+  final _phone    = TextEditingController();
+  final _name     = TextEditingController();
+  final _age      = TextEditingController();
+  final _bio      = TextEditingController();
+  final _referral = TextEditingController();
+
+  bool get _referralUsed => _referral.text.trim().isNotEmpty;
 
   @override
   void dispose() {
-    _phone.dispose(); _name.dispose(); _age.dispose(); _bio.dispose();
+    _phone.dispose(); _name.dispose(); _age.dispose();
+    _bio.dispose(); _referral.dispose();
     super.dispose();
   }
 
@@ -47,7 +50,7 @@ class _SignupScreenState extends State<SignupScreen> {
   }
 
   void _finish() => Navigator.pushReplacement(context, PageRouteBuilder(
-    pageBuilder: (_, a, __) => const MainShell(),
+    pageBuilder: (_, a, __) => MainShell(bonusPings: _referralUsed ? 5 : 0),
     transitionsBuilder: (_, a, __, child) => FadeTransition(opacity: a, child: child),
     transitionDuration: const Duration(milliseconds: 500),
   ));
@@ -120,34 +123,59 @@ class _SignupScreenState extends State<SignupScreen> {
   }
 
   Widget _inp(TextEditingController c, String hint, {TextInputType? kb, int lines = 1}) {
-    return ClipRRect(borderRadius: BorderRadius.circular(16),
-      child: BackdropFilter(filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
-        child: TextField(
+    return TextField(
           controller: c, keyboardType: kb, maxLines: lines,
           style: GoogleFonts.spaceGrotesk(fontSize: 15, color: AppColors.t1),
           decoration: InputDecoration(
             hintText: hint,
             hintStyle: GoogleFonts.spaceGrotesk(fontSize: 15, color: AppColors.t3),
             filled: true,
-            fillColor: Colors.white.withOpacity(0.06),
+            fillColor: const Color(0x0FFFFFFF),
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(16),
-              borderSide: BorderSide(color: AppColors.cyan.withOpacity(0.25))),
+              borderSide: const BorderSide(color: Color(0x400097A7))),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(16),
-              borderSide: BorderSide(color: Colors.white.withOpacity(0.08))),
+              borderSide: const BorderSide(color: Color(0x14FFFFFF))),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(16),
               borderSide: const BorderSide(color: AppColors.cyan, width: 1.5)),
-            contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16)),
-        )));
+            contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16)));
   }
 
   Widget _stepPhone() => _stepWrap(
     title: "What's your\nnumber?",
     sub: "We'll send a quick code — never shown to anyone.",
-    body: Column(children: [
+    body: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       _inp(_phone, '+1 (000) 000-0000', kb: TextInputType.phone),
+      const SizedBox(height: 20),
+      Text('REFERRAL CODE (OPTIONAL)', style: GoogleFonts.spaceGrotesk(
+        fontSize: 10, fontWeight: FontWeight.w700,
+        color: AppColors.t3, letterSpacing: 1.5)),
+      const SizedBox(height: 8),
+      AnimatedBuilder(
+        animation: _referral,
+        builder: (_, __) {
+          final used = _referral.text.trim().isNotEmpty;
+          return Stack(children: [
+            _inp(_referral, 'e.g. alex'),
+            if (used)
+              Positioned(right: 14, top: 0, bottom: 0,
+                child: Center(child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: AppColors.cyan.withOpacity(0.15),
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: AppColors.cyan.withOpacity(0.5))),
+                  child: Text('+5 ⚡', style: GoogleFonts.spaceGrotesk(
+                    fontSize: 11, fontWeight: FontWeight.w700,
+                    color: AppColors.cyan))))),
+          ]);
+        },
+      ),
+      const SizedBox(height: 6),
+      Text('Get 5 bonus pings when you join with a friend\'s code',
+        style: GoogleFonts.spaceGrotesk(fontSize: 11, color: AppColors.t3)),
       const SizedBox(height: 24),
       GradientButton(label: 'Send code', onPressed: _next,
         gradient: const LinearGradient(
@@ -286,6 +314,24 @@ class _SignupScreenState extends State<SignupScreen> {
           style: GoogleFonts.spaceGrotesk(
             fontSize: 16, color: AppColors.t2, height: 1.6),
           textAlign: TextAlign.center),
+        if (_referralUsed) ...[
+          const SizedBox(height: 16),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+            decoration: BoxDecoration(
+              color: AppColors.cyan.withValues(alpha: 0.1),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: AppColors.cyan.withValues(alpha: 0.35))),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              const Icon(Icons.bolt_rounded, color: AppColors.cyan, size: 18),
+              const SizedBox(width: 6),
+              Text('15 pings added to your balance!',
+                style: GoogleFonts.spaceGrotesk(
+                  fontSize: 13, fontWeight: FontWeight.w700,
+                  color: AppColors.cyan)),
+            ]),
+          ),
+        ],
         const SizedBox(height: 40),
         GradientButton(
           label: 'Enter ClubPing →',

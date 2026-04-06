@@ -56,7 +56,7 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
                   const SizedBox(height: 11),
                   Text('PROXIMITY · CONNECTION · TONIGHT',
                     style: GoogleFonts.outfit(
-                      fontSize: 10, letterSpacing: 4,
+                      fontSize: 12, letterSpacing: 4,
                       color: Colors.white.withOpacity(0.38), fontWeight: FontWeight.w500)),
                   const SizedBox(height: 22),
                   const VenuePill(),

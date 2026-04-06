@@ -3,7 +3,11 @@
 <plist version="1.0">
 <dict>
 <key>NSCameraUsageDescription</key>
-<string>Club Ping needs your camera to capture your ID and selfie for age verification.</string>
+<string>Club Ping needs your camera to take photos and videos in chat.</string>
+<key>NSPhotoLibraryUsageDescription</key>
+<string>Club Ping needs access to your photo library to share images and videos in chat.</string>
+<key>NSMicrophoneUsageDescription</key>
+<string>Club Ping needs your microphone to record videos in chat.</string>
 <key>NSLocationWhenInUseUsageDescription</key>
 <string>Club Ping uses your location to confirm you are inside the venue.</string>
 	<key>CADisableMinimumFrameDurationOnPhone</key>

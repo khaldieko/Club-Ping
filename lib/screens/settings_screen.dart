@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:firebase_auth/firebase_auth.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
 import '../painters/club_painters.dart';
 import '../theme/app_theme.dart';
 import '../widgets/widgets.dart';
+import 'blocked_users_screen.dart';
 import 'splash_screen.dart';
 import 'ping_store_screen.dart';
 
@@ -13,7 +12,8 @@ import 'ping_store_screen.dart';
 // ─────────────────────────────────────────────────────────
 class SettingsScreen extends StatefulWidget {
   final String mode;
-  const SettingsScreen({super.key, this.mode = 'vibes'});
+  final VoidCallback? onOpenStore;
+  const SettingsScreen({super.key, this.mode = 'vibes', this.onOpenStore});
 
   @override
   State<SettingsScreen> createState() => _SettingsScreenState();
@@ -43,9 +43,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   static const _heatCard    = Color(0xFF3D0018);
   static const _heatBorder  = Color(0xFFCC0044);
 
-  Future<void> _logout() async {
-    await FirebaseAuth.instance.signOut();
-    if (!mounted) return;
+  void _logout() {
     Navigator.pushAndRemoveUntil(
       context,
       PageRouteBuilder(
@@ -178,8 +176,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
             title: 'Account',
             isHeat: isHeat,
             children: [
+              _ActionTile('Ping Store',     Icons.bolt_rounded,           AppColors.cyan,   widget.onOpenStore ?? () {}),
               _ActionTile('Edit profile',   Icons.edit_rounded,           accent,           () {}),
-              _ActionTile('Blocked users',  Icons.block_rounded,          AppColors.t3,     () {}),
+              _ActionTile('Blocked users',  Icons.block_rounded,          AppColors.t3,
+                  () => Navigator.push(context, MaterialPageRoute(
+                      builder: (_) => const BlockedUsersScreen()))),
               _ActionTile('Data & privacy', Icons.shield_outlined,        AppColors.t3,     () {}),
               _ActionTile('Delete account', Icons.delete_outline_rounded, AppColors.nope,   _showDeleteAccountDialog),
             ],
@@ -537,27 +538,10 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
 
   Future<void> _delete() async {
     setState(() => _deleting = true);
-
-    final user = FirebaseAuth.instance.currentUser;
-    final uid  = user?.uid;
-
-    // Delete Firestore doc (best effort)
-    if (uid != null) {
-      try {
-        await FirebaseFirestore.instance.collection('users').doc(uid).delete();
-      } catch (_) {}
-    }
-
-    // Delete Auth user; fall back to sign-out if recent-login required
-    try {
-      await user?.delete();
-    } catch (_) {
-      try { await FirebaseAuth.instance.signOut(); } catch (_) {}
-    }
-
+    await Future.delayed(const Duration(milliseconds: 600)); // simulate async
     if (!mounted) return;
-    Navigator.of(context).pop();   // close dialog
-    widget.onDeleted();            // navigate to splash
+    Navigator.of(context).pop();
+    widget.onDeleted();
   }
 
   @override
