@@ -110,12 +110,12 @@ class _SignupScreenState extends State<SignupScreen> {
     return Padding(
       padding: const EdgeInsets.fromLTRB(22, 28, 22, 20),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(title, style: GoogleFonts.spaceGrotesk(
+        Text(title, style: GoogleFonts.nunito(
           fontSize: 30, fontWeight: FontWeight.w800, color: AppColors.t1,
           shadows: neonTextGlow(AppColors.cyan, intensity: 0.4),
           height: 1.15)),
         const SizedBox(height: 8),
-        Text(sub, style: GoogleFonts.spaceGrotesk(fontSize: 14, color: AppColors.t2, height: 1.5)),
+        Text(sub, style: GoogleFonts.nunito(fontSize: 14, color: AppColors.t2, height: 1.5)),
         const SizedBox(height: 28),
         body,
       ]),
@@ -125,10 +125,10 @@ class _SignupScreenState extends State<SignupScreen> {
   Widget _inp(TextEditingController c, String hint, {TextInputType? kb, int lines = 1}) {
     return TextField(
           controller: c, keyboardType: kb, maxLines: lines,
-          style: GoogleFonts.spaceGrotesk(fontSize: 15, color: AppColors.t1),
+          style: GoogleFonts.nunito(fontSize: 15, color: AppColors.t1),
           decoration: InputDecoration(
             hintText: hint,
-            hintStyle: GoogleFonts.spaceGrotesk(fontSize: 15, color: AppColors.t3),
+            hintStyle: GoogleFonts.nunito(fontSize: 15, color: AppColors.t3),
             filled: true,
             fillColor: const Color(0x0FFFFFFF),
             border: OutlineInputBorder(
@@ -149,7 +149,7 @@ class _SignupScreenState extends State<SignupScreen> {
     body: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       _inp(_phone, '+1 (000) 000-0000', kb: TextInputType.phone),
       const SizedBox(height: 20),
-      Text('REFERRAL CODE (OPTIONAL)', style: GoogleFonts.spaceGrotesk(
+      Text('REFERRAL CODE (OPTIONAL)', style: GoogleFonts.nunito(
         fontSize: 10, fontWeight: FontWeight.w700,
         color: AppColors.t3, letterSpacing: 1.5)),
       const SizedBox(height: 8),
@@ -167,7 +167,7 @@ class _SignupScreenState extends State<SignupScreen> {
                     color: AppColors.cyan.withOpacity(0.15),
                     borderRadius: BorderRadius.circular(8),
                     border: Border.all(color: AppColors.cyan.withOpacity(0.5))),
-                  child: Text('+5 ⚡', style: GoogleFonts.spaceGrotesk(
+                  child: Text('+5 ⚡', style: GoogleFonts.nunito(
                     fontSize: 11, fontWeight: FontWeight.w700,
                     color: AppColors.cyan))))),
           ]);
@@ -175,7 +175,7 @@ class _SignupScreenState extends State<SignupScreen> {
       ),
       const SizedBox(height: 6),
       Text('Get 5 bonus pings when you join with a friend\'s code',
-        style: GoogleFonts.spaceGrotesk(fontSize: 11, color: AppColors.t3)),
+        style: GoogleFonts.nunito(fontSize: 11, color: AppColors.t3)),
       const SizedBox(height: 24),
       GradientButton(label: 'Send code', onPressed: _next,
         gradient: const LinearGradient(
@@ -192,7 +192,7 @@ class _SignupScreenState extends State<SignupScreen> {
       const SizedBox(height: 12),
       _inp(_age, 'Age', kb: TextInputType.number),
       const SizedBox(height: 16),
-      Text('GENDER', style: GoogleFonts.spaceGrotesk(
+      Text('GENDER', style: GoogleFonts.nunito(
         fontSize: 10, fontWeight: FontWeight.w700, color: AppColors.t3, letterSpacing: 1.5)),
       const SizedBox(height: 10),
       Wrap(spacing: 8, runSpacing: 8, children: kGenders.map((g) =>
@@ -226,16 +226,16 @@ class _SignupScreenState extends State<SignupScreen> {
               size: 48, color: _photoAdded ? AppColors.cyan : AppColors.t3),
             const SizedBox(height: 12),
             Text(_photoAdded ? 'Photo added!' : 'Tap to add photo',
-              style: GoogleFonts.spaceGrotesk(fontSize: 15, fontWeight: FontWeight.w600,
+              style: GoogleFonts.nunito(fontSize: 15, fontWeight: FontWeight.w600,
                 color: _photoAdded ? AppColors.cyan : AppColors.t2)),
             Text('JPG or PNG  ·  Max 10MB',
-              style: GoogleFonts.spaceGrotesk(fontSize: 12, color: AppColors.t3)),
+              style: GoogleFonts.nunito(fontSize: 12, color: AppColors.t3)),
           ]),
         ),
       ),
       const SizedBox(height: 10),
       TextButton(onPressed: _next,
-        child: Text('Skip for now', style: GoogleFonts.spaceGrotesk(
+        child: Text('Skip for now', style: GoogleFonts.nunito(
           fontSize: 13, color: AppColors.t3))),
       const SizedBox(height: 6),
       GradientButton(label: _photoAdded ? "Looking good!" : "Continue", onPressed: _next,
@@ -262,7 +262,7 @@ class _SignupScreenState extends State<SignupScreen> {
           Icon(Icons.local_fire_department_rounded,
             color: _tags.isNotEmpty ? AppColors.magenta : AppColors.t3, size: 16),
           const SizedBox(width: 7),
-          Text('${_tags.length} / 5 selected', style: GoogleFonts.spaceGrotesk(
+          Text('${_tags.length} / 5 selected', style: GoogleFonts.nunito(
             fontSize: 13, fontWeight: FontWeight.w600,
             color: _tags.isNotEmpty ? AppColors.magenta : AppColors.t3)),
         ]),
@@ -305,13 +305,13 @@ class _SignupScreenState extends State<SignupScreen> {
             child: const Icon(Icons.bolt_rounded, color: Colors.white, size: 72)),
         ),
         const SizedBox(height: 32),
-        Text("You're in.", style: GoogleFonts.spaceGrotesk(
+        Text("You're in.", style: GoogleFonts.nunito(
           fontSize: 36, fontWeight: FontWeight.w900, color: AppColors.t1,
           shadows: neonTextGlow(AppColors.cyan),
           letterSpacing: -0.5)),
         const SizedBox(height: 12),
         Text("Your profile is live at VOID Nightclub.\nStart scanning the dancefloor.",
-          style: GoogleFonts.spaceGrotesk(
+          style: GoogleFonts.nunito(
             fontSize: 16, color: AppColors.t2, height: 1.6),
           textAlign: TextAlign.center),
         if (_referralUsed) ...[
@@ -326,7 +326,7 @@ class _SignupScreenState extends State<SignupScreen> {
               const Icon(Icons.bolt_rounded, color: AppColors.cyan, size: 18),
               const SizedBox(width: 6),
               Text('15 pings added to your balance!',
-                style: GoogleFonts.spaceGrotesk(
+                style: GoogleFonts.nunito(
                   fontSize: 13, fontWeight: FontWeight.w700,
                   color: AppColors.cyan)),
             ]),

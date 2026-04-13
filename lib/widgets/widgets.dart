@@ -30,7 +30,7 @@ class NeonCocktailIcon extends StatelessWidget {
   @override
   Widget build(BuildContext context) => CustomPaint(
         size: Size(size, size),
-        painter: _NeonCocktailPainter(),
+        painter: const _NeonCocktailPainter(),
       );
 }
 
@@ -134,11 +134,11 @@ class NeonLogo extends StatelessWidget {
   const NeonLogo({super.key, this.fontSize = 48});
   @override
   Widget build(BuildContext context) => RichText(text: TextSpan(children: [
-    TextSpan(text: 'Club', style: GoogleFonts.spaceGrotesk(
+    TextSpan(text: 'Club', style: GoogleFonts.nunito(
       fontSize: fontSize, fontWeight: FontWeight.w800, color: Colors.white,
       letterSpacing: jitteredTracking(1, -0.4),
       shadows: neonTextGlow(AppColors.cyan))),
-    TextSpan(text: 'Ping', style: GoogleFonts.spaceGrotesk(
+    TextSpan(text: 'Ping', style: GoogleFonts.nunito(
       fontSize: fontSize, fontWeight: FontWeight.w800, color: Colors.white,
       letterSpacing: jitteredTracking(2, 0.2),
       shadows: neonTextGlow(AppColors.magenta))),
@@ -152,13 +152,15 @@ class NeonLogoSmall extends StatelessWidget {
     mainAxisSize: MainAxisSize.min,
     crossAxisAlignment: CrossAxisAlignment.center,
     children: [
-      RichText(
+      Transform.translate(
+        offset: const Offset(0, 5),
+        child: RichText(
         textWidthBasis: TextWidthBasis.longestLine,
         text: TextSpan(children: [
           TextSpan(
-            text: 'Club',
+            text: 'club',
             style: GoogleFonts.badScript(
-              fontSize: 36,
+              fontSize: 25,
               color: Colors.white,
               shadows: const [
                 Shadow(color: Color(0xFF7700CC), blurRadius: 140),
@@ -173,9 +175,9 @@ class NeonLogoSmall extends StatelessWidget {
             ),
           ),
           TextSpan(
-            text: 'Ping',
+            text: 'ping',
             style: GoogleFonts.badScript(
-              fontSize: 36,
+              fontSize: 25,
               color: Colors.white,
               shadows: const [
                 Shadow(color: Color(0xFF003EAA), blurRadius: 140),
@@ -191,8 +193,21 @@ class NeonLogoSmall extends StatelessWidget {
           ),
         ]),
       ),
+      ),
       const SizedBox(width: 6),
-      const NeonCocktailIcon(size: 38),
+      ClipRect(
+        child: Align(
+          alignment: Alignment.center,
+          widthFactor: 0.55,
+          heightFactor: 0.6,
+          child: Image.asset(
+            'assets/images/logo.png',
+            width: 80,
+            height: 80,
+            fit: BoxFit.contain,
+          ),
+        ),
+      ),
     ],
   );
 }
@@ -600,11 +615,11 @@ class _PrevButtonState extends State<PrevButton> with TickerProviderStateMixin {
               shaderCallback: (b) => AppColors.goldGradient.createShader(b),
               child: const Icon(Icons.workspace_premium_rounded, color: Colors.white, size: 52)),
             const SizedBox(height: 16),
-            Text('Upgrade to Pro', style: GoogleFonts.spaceGrotesk(
+            Text('Upgrade to Pro', style: GoogleFonts.nunito(
               fontSize: 22, fontWeight: FontWeight.w800, color: Colors.white)),
             const SizedBox(height: 10),
             Text('Rewind lets you revisit profiles you already skipped. Go Pro to unlock it.',
-              style: GoogleFonts.spaceGrotesk(fontSize: 14, color: Colors.white60, height: 1.5),
+              style: GoogleFonts.nunito(fontSize: 14, color: Colors.white60, height: 1.5),
               textAlign: TextAlign.center),
             const SizedBox(height: 24),
             Container(
@@ -614,12 +629,12 @@ class _PrevButtonState extends State<PrevButton> with TickerProviderStateMixin {
                 borderRadius: BorderRadius.circular(26)),
               child: TextButton(
                 onPressed: () => Navigator.pop(_),
-                child: Text('Get Pro', style: GoogleFonts.spaceGrotesk(
+                child: Text('Get Pro', style: GoogleFonts.nunito(
                   fontSize: 16, fontWeight: FontWeight.w800, color: Colors.black)))),
             const SizedBox(height: 10),
             TextButton(
               onPressed: () => Navigator.pop(_),
-              child: Text('Maybe later', style: GoogleFonts.spaceGrotesk(
+              child: Text('Maybe later', style: GoogleFonts.nunito(
                 fontSize: 13, color: Colors.white38))),
           ]))));
   }
@@ -716,7 +731,7 @@ class HolographicProfileCard extends StatelessWidget {
                 // Holographic shimmer — static phase, never repaints on swipe
                 CustomPaint(painter: _LiquidShimmerPainter(staticPhase, 0.0)),
                 // Deep gradient overlay
-                Positioned.fill(child: const DecoratedBox(decoration: BoxDecoration(
+                const Positioned.fill(child: DecoratedBox(decoration: BoxDecoration(
                   gradient: LinearGradient(
                     begin: Alignment.topCenter, end: Alignment.bottomCenter,
                     colors: [
@@ -736,7 +751,7 @@ class HolographicProfileCard extends StatelessWidget {
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
                         Flexible(child: Text('${profile.name}, ${profile.age}',
-                          style: GoogleFonts.spaceGrotesk(
+                          style: GoogleFonts.nunito(
                             fontSize: 28, fontWeight: FontWeight.w800, color: Colors.white,
                             letterSpacing: -0.3,
                             shadows: neonTextGlow(AppColors.cyan, intensity: 0.22)))),
@@ -751,7 +766,7 @@ class HolographicProfileCard extends StatelessWidget {
                       Row(children: [
                         const Icon(Icons.person_outline_rounded, size: 15, color: Colors.white70),
                         const SizedBox(width: 5),
-                        Text(profile.pronouns, style: GoogleFonts.spaceGrotesk(
+                        Text(profile.pronouns, style: GoogleFonts.nunito(
                           fontSize: 14, color: Colors.white70, fontWeight: FontWeight.w500)),
                       ]),
                       if (profile.bio.trim().isNotEmpty) ...[
@@ -759,7 +774,7 @@ class HolographicProfileCard extends StatelessWidget {
                         Text(profile.bio,
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
-                          style: GoogleFonts.spaceGrotesk(
+                          style: GoogleFonts.nunito(
                             fontSize: 13, color: Colors.white60, height: 1.4)),
                       ],
                       const SizedBox(height: 10),
@@ -795,7 +810,7 @@ class HolographicProfileCard extends StatelessWidget {
                       borderRadius: BorderRadius.circular(10),
                       color: AppColors.cyan.withOpacity(0.1),
                       boxShadow: neonGlow(AppColors.cyan, intensity: likeA)),
-                    child: Text('PING', style: GoogleFonts.spaceGrotesk(
+                    child: Text('PING', style: GoogleFonts.nunito(
                       fontSize: 28, fontWeight: FontWeight.w900, color: AppColors.cyan,
                       letterSpacing: jitteredTracking(8, 2.0),
                       shadows: neonTextGlow(AppColors.cyan))))))),
@@ -810,7 +825,7 @@ class HolographicProfileCard extends StatelessWidget {
                       borderRadius: BorderRadius.circular(10),
                       color: AppColors.nope.withOpacity(0.1),
                       boxShadow: neonGlow(AppColors.nope, intensity: nopeA)),
-                    child: Text('SKIP', style: GoogleFonts.spaceGrotesk(
+                    child: Text('SKIP', style: GoogleFonts.nunito(
                       fontSize: 28, fontWeight: FontWeight.w900, color: AppColors.nope,
                       letterSpacing: jitteredTracking(9, 2.0),
                       shadows: neonTextGlow(AppColors.nope))))))),
@@ -825,7 +840,7 @@ class HolographicProfileCard extends StatelessWidget {
       gradient: LinearGradient(
         colors: [Color(0xFF0D0828), Color(0xFF080020), Color(0xFF05001A)],
         begin: Alignment.topLeft, end: Alignment.bottomRight)),
-    child: Center(child: Text(profile.initial, style: GoogleFonts.spaceGrotesk(
+    child: Center(child: Text(profile.initial, style: GoogleFonts.nunito(
       fontSize: 110, fontWeight: FontWeight.w800,
       color: AppColors.cyan.withOpacity(0.22)))));
 }
@@ -868,8 +883,12 @@ class _LiquidShimmerPainter extends CustomPainter {
         botPts.add(Offset(prog * W, yBase + bandH + w1 * 0.6 + w2 * 1.2));
       }
       final path = Path()..moveTo(topPts.first.dx, topPts.first.dy);
-      for (final p in topPts.skip(1)) path.lineTo(p.dx, p.dy);
-      for (final p in botPts.reversed) path.lineTo(p.dx, p.dy);
+      for (final p in topPts.skip(1)) {
+        path.lineTo(p.dx, p.dy);
+      }
+      for (final p in botPts.reversed) {
+        path.lineTo(p.dx, p.dy);
+      }
       path.close();
 
       final ctr = W * (ph * 1.55 % 1.4 - 0.2);
@@ -1008,7 +1027,7 @@ class _WristbandBadge extends StatelessWidget {
               shape: BoxShape.circle,
               color: color.withOpacity(0.9),
               boxShadow: [BoxShadow(color: color.withOpacity(0.7), blurRadius: 4)])),
-          Text(label, style: GoogleFonts.spaceGrotesk(
+          Text(label, style: GoogleFonts.nunito(
             fontSize: 11, fontWeight: FontWeight.w800,
             color: color.withOpacity(0.95),
             letterSpacing: 0.8,
@@ -1069,17 +1088,17 @@ class _VibeWidgetState extends State<VibeWidget> with SingleTickerProviderStateM
                 boxShadow: neonGlow(cfg.color, intensity: 0.5)),
               child: Icon(Icons.bolt_rounded, color: cfg.color, size: 26)),
             const SizedBox(height: 14),
-            Text(cfg.label, style: GoogleFonts.spaceGrotesk(
+            Text(cfg.label, style: GoogleFonts.nunito(
               fontSize: 22, fontWeight: FontWeight.w900, color: cfg.color,
               letterSpacing: 2.0,
               shadows: neonTextGlow(cfg.color, intensity: 0.8))),
             const SizedBox(height: 8),
-            Text(cfg.desc, style: GoogleFonts.spaceGrotesk(
+            Text(cfg.desc, style: GoogleFonts.nunito(
               fontSize: 15, fontWeight: FontWeight.w500,
               color: AppColors.t2, height: 1.4)),
             const SizedBox(height: 6),
             Text('${widget.activeUsers} people here now',
-              style: GoogleFonts.spaceGrotesk(
+              style: GoogleFonts.nunito(
                 fontSize: 12, color: cfg.color.withOpacity(0.6))),
           ]))));
   }
@@ -1101,7 +1120,7 @@ class _VibeWidgetState extends State<VibeWidget> with SingleTickerProviderStateM
               color: cfg.color.withOpacity(0.28 * _glow.value),
               blurRadius: 14)]),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
-            Text(cfg.label, style: GoogleFonts.spaceGrotesk(
+            Text(cfg.label, style: GoogleFonts.nunito(
               fontSize: 12, fontWeight: FontWeight.w900, color: cfg.color,
               letterSpacing: 1.1,
               shadows: neonTextGlow(cfg.color, intensity: _glow.value * 0.6))),
@@ -1110,7 +1129,7 @@ class _VibeWidgetState extends State<VibeWidget> with SingleTickerProviderStateM
               decoration: BoxDecoration(
                 color: cfg.color.withOpacity(0.65), shape: BoxShape.circle)),
             const SizedBox(width: 5),
-            Text('${widget.activeUsers}', style: GoogleFonts.spaceGrotesk(
+            Text('${widget.activeUsers}', style: GoogleFonts.nunito(
               fontSize: 12, fontWeight: FontWeight.w700,
               color: cfg.color.withOpacity(0.85))),
           ]))));
@@ -1151,7 +1170,7 @@ class _HeatBadgeState extends State<HeatBadge> with SingleTickerProviderStateMix
       child: Row(mainAxisSize: MainAxisSize.min, children: [
         const Icon(Icons.local_fire_department_rounded, color: AppColors.nope, size: 15),
         const SizedBox(width: 4),
-        Text('HEAT', style: GoogleFonts.spaceGrotesk(
+        Text('HEAT', style: GoogleFonts.nunito(
           fontSize: 11, fontWeight: FontWeight.w800,
           color: AppColors.nope, letterSpacing: 1.2)),
         if (widget.value > 0) ...[
@@ -1176,7 +1195,7 @@ class PingCountBadge extends StatelessWidget {
     child: Row(mainAxisSize: MainAxisSize.min, children: [
       const Icon(Icons.bolt_rounded, color: AppColors.violet, size: 15),
       const SizedBox(width: 3),
-      Text('$count', style: GoogleFonts.spaceGrotesk(
+      Text('$count', style: GoogleFonts.nunito(
         fontSize: 13, fontWeight: FontWeight.w800, color: AppColors.violet)),
     ]));
 }
@@ -1214,7 +1233,7 @@ class _VenuePillState extends State<VenuePill> with SingleTickerProviderStateMix
                 color: AppColors.green.withOpacity(0.8 * _p.value), blurRadius: 8)])),
             const SizedBox(width: 9),
             Text('VOID Nightclub  ·  312 inside',
-              style: GoogleFonts.spaceGrotesk(
+              style: GoogleFonts.nunito(
                 fontSize: 13, fontWeight: FontWeight.w500,
                 color: Colors.white.withOpacity(0.7), letterSpacing: 0.3)),
           ])))));
@@ -1259,7 +1278,7 @@ class _GradientButtonState extends State<GradientButton> with SingleTickerProvid
           decoration: BoxDecoration(
             gradient: g, borderRadius: BorderRadius.circular(widget.height / 2),
             boxShadow: neonGlow(glow, intensity: 0.6)),
-          child: Center(child: Text(widget.label, style: GoogleFonts.spaceGrotesk(
+          child: Center(child: Text(widget.label, style: GoogleFonts.nunito(
             fontSize: 16, fontWeight: FontWeight.w800, color: Colors.white,
             letterSpacing: 0.3))))));
   }
@@ -1294,7 +1313,7 @@ class _GhostButtonState extends State<GhostButton> with SingleTickerProviderStat
           borderRadius: BorderRadius.circular(26),
           border: Border.all(color: Colors.white.withOpacity(0.18), width: 1.2),
           color: Colors.white.withOpacity(0.06)),
-        child: Center(child: Text(widget.label, style: GoogleFonts.spaceGrotesk(
+        child: Center(child: Text(widget.label, style: GoogleFonts.nunito(
           fontSize: 14, fontWeight: FontWeight.w600,
           color: Colors.white.withOpacity(0.65)))))));
 }
@@ -1320,7 +1339,7 @@ class TagChip extends StatelessWidget {
             color: selected ? c.withOpacity(0.7) : Colors.white.withOpacity(0.12),
             width: selected ? 1.2 : 1),
           boxShadow: selected ? neonGlow(c, intensity: 0.35) : null),
-        child: Text(label, style: GoogleFonts.spaceGrotesk(
+        child: Text(label, style: GoogleFonts.nunito(
           fontSize: small ? 11 : 13, fontWeight: FontWeight.w600,
           color: selected ? c : Colors.white.withOpacity(0.7),
           shadows: selected ? neonTextGlow(c, intensity: 0.5) : null))));
@@ -1401,7 +1420,7 @@ class ProfileAvatar extends StatelessWidget {
     child: Container(
       decoration: const BoxDecoration(shape: BoxShape.circle, color: AppColors.surface),
       alignment: Alignment.center,
-      child: Text(initial, style: GoogleFonts.spaceGrotesk(
+      child: Text(initial, style: GoogleFonts.nunito(
         fontSize: size * 0.36, fontWeight: FontWeight.w700, color: AppColors.cyan))));
 }
 
@@ -1444,7 +1463,7 @@ class GlassNavBar extends StatelessWidget {
                       child: Icon(active ? item.$2 : item.$1, size: 22,
                         color: active ? AppColors.magenta : Colors.white.withOpacity(0.35))),
                     const SizedBox(height: 2),
-                    Text(item.$3, style: GoogleFonts.spaceGrotesk(
+                    Text(item.$3, style: GoogleFonts.nunito(
                       fontSize: 10,
                       fontWeight: active ? FontWeight.w700 : FontWeight.w500,
                       color: active ? AppColors.magenta : Colors.white.withOpacity(0.35),
@@ -1566,13 +1585,13 @@ class _MatchCelebrationOverlayState extends State<MatchCelebrationOverlay>
             boxShadow: neonGlow(AppColors.magenta, intensity: _bgGlow.value * 1.2)),
           child: const Icon(Icons.bolt_rounded, color: Colors.white, size: 64))),
       const SizedBox(height: 28),
-      Text("IT'S A PING!", style: GoogleFonts.spaceGrotesk(
+      Text("IT'S A PING!", style: GoogleFonts.nunito(
         fontSize: 34, fontWeight: FontWeight.w900, color: Colors.white,
         shadows: neonTextGlow(AppColors.cyan),
         letterSpacing: jitteredTracking(99, 2.0))),
       const SizedBox(height: 10),
       Text('You and ${widget.profileName} pinged each other!',
-        style: GoogleFonts.spaceGrotesk(fontSize: 16, color: AppColors.t2),
+        style: GoogleFonts.nunito(fontSize: 16, color: AppColors.t2),
         textAlign: TextAlign.center),
       const SizedBox(height: 36),
       Row(children: [
@@ -1601,7 +1620,7 @@ class _MatchCelebrationOverlayState extends State<MatchCelebrationOverlay>
           border: Border.all(color: Colors.white.withOpacity(0.12), width: 1.5)),
         child: const Center(child: Text('👻', style: TextStyle(fontSize: 52)))),
       const SizedBox(height: 28),
-      Text('Hold on...', style: GoogleFonts.spaceGrotesk(
+      Text('Hold on...', style: GoogleFonts.nunito(
         fontSize: 28, fontWeight: FontWeight.w800, color: Colors.white,
         shadows: neonTextGlow(AppColors.violet))),
       const SizedBox(height: 14),
@@ -1610,7 +1629,7 @@ class _MatchCelebrationOverlayState extends State<MatchCelebrationOverlay>
         'Walk away now and this spark vanishes.\n'
         'No second chances.\n'
         'You sure you want to ghost them? 👀',
-        style: GoogleFonts.spaceGrotesk(
+        style: GoogleFonts.nunito(
           fontSize: 15, color: AppColors.t2, height: 1.6),
         textAlign: TextAlign.center),
       const SizedBox(height: 36),
@@ -1623,7 +1642,7 @@ class _MatchCelebrationOverlayState extends State<MatchCelebrationOverlay>
       TextButton(
         onPressed: widget.onDismiss,
         child: Text('Yeah, forfeit this ping',
-          style: GoogleFonts.spaceGrotesk(
+          style: GoogleFonts.nunito(
             fontSize: 14,
             color: Colors.white.withOpacity(0.35),
             decoration: TextDecoration.underline,
@@ -1792,11 +1811,11 @@ class StatCard extends StatelessWidget {
     ShaderMask(
       shaderCallback: (b) => const LinearGradient(
         colors: [AppColors.cyan, AppColors.magenta]).createShader(b),
-      child: Text(value, style: GoogleFonts.spaceGrotesk(
+      child: Text(value, style: GoogleFonts.nunito(
         fontSize: 22, fontWeight: FontWeight.w800, color: Colors.white,
         letterSpacing: jitteredTracking(value.hashCode, 0.0)))),
     const SizedBox(height: 2),
-    Text(label, style: GoogleFonts.spaceGrotesk(
+    Text(label, style: GoogleFonts.nunito(
       fontSize: 11, color: AppColors.t3, fontWeight: FontWeight.w500)),
   ]));
 }
@@ -1819,7 +1838,7 @@ class StepProgressBar extends StatelessWidget {
           boxShadow: neonGlow(AppColors.cyan, intensity: 0.6))),
     ]),
     const SizedBox(height: 6),
-    Text('Step $step of $total', style: GoogleFonts.spaceGrotesk(
+    Text('Step $step of $total', style: GoogleFonts.nunito(
       fontSize: 11, color: AppColors.t3, fontWeight: FontWeight.w500)),
   ]);
 }
@@ -1842,7 +1861,7 @@ class GenderPill extends StatelessWidget {
         border: Border.all(
           color: selected ? Colors.transparent : Colors.white.withOpacity(0.12)),
         boxShadow: selected ? neonGlow(AppColors.cyan, intensity: 0.3) : null),
-      child: Text(label, style: GoogleFonts.spaceGrotesk(
+      child: Text(label, style: GoogleFonts.nunito(
         fontSize: 13, fontWeight: FontWeight.w600,
         color: selected ? Colors.white : AppColors.t2))));
 }
@@ -1852,7 +1871,7 @@ class SectionHeader extends StatelessWidget {
   const SectionHeader({super.key, required this.title});
   @override
   Widget build(BuildContext context) => Text(title.toUpperCase(),
-    style: GoogleFonts.spaceGrotesk(
+    style: GoogleFonts.nunito(
       fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.t3,
       letterSpacing: jitteredTracking(title.hashCode, 1.5)));
 }
@@ -1881,7 +1900,7 @@ class AppTextField extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: GoogleFonts.spaceGrotesk(
+        Text(label, style: GoogleFonts.nunito(
           fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.t2,
           letterSpacing: 0.4)),
         const SizedBox(height: 6),
@@ -1889,10 +1908,10 @@ class AppTextField extends StatelessWidget {
           controller: controller,
           keyboardType: keyboardType,
           obscureText: obscureText,
-          style: GoogleFonts.spaceGrotesk(fontSize: 15, color: AppColors.t1),
+          style: GoogleFonts.nunito(fontSize: 15, color: AppColors.t1),
           decoration: InputDecoration(
             hintText: hint,
-            hintStyle: GoogleFonts.spaceGrotesk(fontSize: 15, color: AppColors.t3),
+            hintStyle: GoogleFonts.nunito(fontSize: 15, color: AppColors.t3),
             suffixIcon: suffixIcon,
             filled: true,
             fillColor: AppColors.card,

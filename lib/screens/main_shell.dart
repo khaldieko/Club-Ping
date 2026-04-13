@@ -28,10 +28,11 @@ class _MainShellState extends State<MainShell> {
   // ── Session state (persists across tab switches) ────────
   Match?         _activeMatch;
   DateTime?      _sessionEnd;
-  Duration       _remaining = const Duration(minutes: 30);
+  Duration       _remaining = const Duration(minutes: 20);
   Timer?         _countdown;
   Timer?         _refillTimer;
   List<Message>  _chatMessages = [];
+  Venue?         _selectedVenue;
 
   @override
   void initState() {
@@ -51,11 +52,11 @@ class _MainShellState extends State<MainShell> {
   // ── Session management ──────────────────────────────────
   void _activateSession(Match match) {
     _countdown?.cancel();
-    final end = DateTime.now().add(const Duration(minutes: 30));
+    final end = DateTime.now().add(const Duration(minutes: 20));
     setState(() {
       _activeMatch  = match;
       _sessionEnd   = end;
-      _remaining    = const Duration(minutes: 30);
+      _remaining    = const Duration(minutes: 20);
       _chatMessages = List.from(match.messages);
       _idx          = 1; // switch to Pings tab
       _prev         = 0;
@@ -80,7 +81,7 @@ class _MainShellState extends State<MainShell> {
     HapticFeedback.mediumImpact();
     setState(() {
       _pingCount  = (_pingCount - 1).clamp(0, 99);
-      _sessionEnd = _sessionEnd!.add(const Duration(minutes: 15));
+      _sessionEnd = _sessionEnd!.add(const Duration(minutes: 10));
       _remaining  = _sessionEnd!.difference(DateTime.now());
     });
   }
@@ -94,7 +95,7 @@ class _MainShellState extends State<MainShell> {
     setState(() {
       _activeMatch  = null;
       _sessionEnd   = null;
-      _remaining    = const Duration(minutes: 30);
+      _remaining    = const Duration(minutes: 20);
       _chatMessages = [];
     });
   }
@@ -147,6 +148,8 @@ class _MainShellState extends State<MainShell> {
         onGoToPings: () => setState(() { _prev = _idx; _idx = 1; }),
         onOpenStore: () => _openStore(context),
         blockedIds: BlockedUsersStore.blockedIds,
+        selectedVenue: _selectedVenue,
+        onVenueSelected: (v) => setState(() => _selectedVenue = v),
       ),
       PingScreen(
         activeMatch: _activeMatch,

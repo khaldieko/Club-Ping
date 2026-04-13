@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_card_swiper/flutter_card_swiper.dart';
@@ -15,7 +16,9 @@ class DiscoverScreen extends StatefulWidget {
   final bool hasActiveSession;
   final VoidCallback? onGoToPings;
   final VoidCallback? onOpenStore;
-  final Set<String>   blockedIds;
+  final Set<String>          blockedIds;
+  final Venue?               selectedVenue;
+  final void Function(Venue) onVenueSelected;
   const DiscoverScreen({
     super.key,
     this.onOpenChat,
@@ -25,6 +28,8 @@ class DiscoverScreen extends StatefulWidget {
     this.onGoToPings,
     this.onOpenStore,
     this.blockedIds = const {},
+    this.selectedVenue,
+    required this.onVenueSelected,
   });
   @override State<DiscoverScreen> createState() => _DiscoverScreenState();
 }
@@ -43,6 +48,25 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
     _profiles = kMockProfiles
         .where((p) => !widget.blockedIds.contains(p.id))
         .toList();
+  }
+
+  void _showVenuePicker() {
+    HapticFeedback.selectionClick();
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      barrierColor: Colors.black.withValues(alpha: 0.55),
+      isScrollControlled: true,
+      builder: (_) => _DiscoverVenuePickerSheet(
+        venues: kMockVenues,
+        selected: widget.selectedVenue,
+        onSelect: (v) {
+          HapticFeedback.lightImpact();
+          widget.onVenueSelected(v);
+          Navigator.pop(context);
+        },
+      ),
+    );
   }
 
   @override
@@ -116,7 +140,9 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
             _buildTopBar(),
             Expanded(child: Padding(
               padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
-              child: _empty ? _buildEmpty() : CardSwiper(
+              child: widget.selectedVenue == null
+                  ? _buildVenueSelection()
+                  : _empty ? _buildEmpty() : CardSwiper(
                 controller: _ctrl,
                 cardsCount: _profiles.length,
                 numberOfCardsDisplayed: 1,
@@ -171,12 +197,107 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
       child: Row(children: [
         const NeonLogoSmall(),
         const Spacer(),
-        const VibeWidget(activeUsers: 312),
+        if (widget.selectedVenue != null)
+          GestureDetector(
+            onTap: _showVenuePicker,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+              decoration: BoxDecoration(
+                color: AppColors.cyan.withValues(alpha: 0.08),
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(
+                  color: AppColors.cyan.withValues(alpha: 0.35), width: 1.2),
+              ),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                Text(widget.selectedVenue!.name,
+                  style: GoogleFonts.nunito(
+                    fontSize: 12, fontWeight: FontWeight.w700,
+                    color: Colors.white)),
+                const SizedBox(width: 3),
+                Icon(Icons.keyboard_arrow_down_rounded,
+                    size: 16, color: Colors.white.withValues(alpha: 0.6)),
+              ]),
+            ),
+          ),
         const SizedBox(width: 8),
         MicroTapScale(
           onTap: widget.onOpenStore,
           child: PingCountBadge(count: widget.pingCount)),
       ]));
+  }
+
+  Widget _buildVenueSelection() {
+    return Column(children: [
+      const SizedBox(height: 24),
+      Text('Where are you tonight?',
+        style: GoogleFonts.nunito(
+          fontSize: 22, fontWeight: FontWeight.w800,
+          color: Colors.white)),
+      const SizedBox(height: 6),
+      Text('Choose a club to see who\'s there',
+        style: GoogleFonts.nunito(
+          fontSize: 14, color: Colors.white.withValues(alpha: 0.50))),
+      const SizedBox(height: 24),
+      Expanded(
+        child: ListView.separated(
+          padding: const EdgeInsets.only(bottom: 24),
+          itemCount: kMockVenues.length,
+          separatorBuilder: (_, __) => const SizedBox(height: 10),
+          itemBuilder: (_, i) {
+            final v = kMockVenues[i];
+            return GestureDetector(
+              onTap: () {
+                HapticFeedback.lightImpact();
+                widget.onVenueSelected(v);
+              },
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 16),
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.05),
+                  borderRadius: BorderRadius.circular(50),
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.10), width: 1),
+                ),
+                child: Row(children: [
+                  Container(
+                    width: 8, height: 8,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: AppColors.green,
+                      boxShadow: [BoxShadow(
+                        color: AppColors.green.withValues(alpha: 0.7),
+                        blurRadius: 6)],
+                    ),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(v.name,
+                        style: GoogleFonts.nunito(
+                          fontSize: 16, fontWeight: FontWeight.w700,
+                          color: Colors.white)),
+                      Text(v.neighborhood,
+                        style: GoogleFonts.nunito(
+                          fontSize: 12, color: Colors.white.withValues(alpha: 0.40),
+                          fontWeight: FontWeight.w500)),
+                    ]),
+                  ),
+                  Row(children: [
+                    Icon(Icons.people_rounded,
+                      color: Colors.white.withValues(alpha: 0.50), size: 16),
+                    const SizedBox(width: 5),
+                    Text('${v.liveCount}',
+                      style: GoogleFonts.nunito(
+                        fontSize: 15, fontWeight: FontWeight.w700,
+                        color: Colors.white.withValues(alpha: 0.70))),
+                  ]),
+                ]),
+              ),
+            );
+          },
+        ),
+      ),
+    ]);
   }
 
   Widget _buildEmpty() {
@@ -188,11 +309,11 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
           color: AppColors.cyan.withOpacity(0.05)),
         child: const Icon(Icons.people_outline_rounded, size: 48, color: AppColors.t3)),
       const SizedBox(height: 20),
-      Text("You've scanned everyone!", style: GoogleFonts.spaceGrotesk(
+      Text("You've scanned everyone!", style: GoogleFonts.nunito(
         fontSize: 20, fontWeight: FontWeight.w700, color: AppColors.t1,
         letterSpacing: jitteredTracking(11, -0.2))),
       const SizedBox(height: 8),
-      Text('New people arrive constantly.', style: GoogleFonts.spaceGrotesk(
+      Text('New people arrive constantly.', style: GoogleFonts.nunito(
         fontSize: 14, color: AppColors.t2)),
       const SizedBox(height: 28),
       GradientButton(label: 'Scan Again', height: 50,
@@ -303,7 +424,7 @@ class _ActiveSessionBlockerState extends State<_ActiveSessionBlocker>
           Text(
             'Why are you\nstill here?',
             textAlign: TextAlign.center,
-            style: GoogleFonts.spaceGrotesk(
+            style: GoogleFonts.nunito(
               fontSize: 30,
               fontWeight: FontWeight.w800,
               color: AppColors.t1,
@@ -318,7 +439,7 @@ class _ActiveSessionBlockerState extends State<_ActiveSessionBlocker>
           Text(
             'Your Ping is waiting for you.\nEnd your current session to\nresume swiping.',
             textAlign: TextAlign.center,
-            style: GoogleFonts.spaceGrotesk(
+            style: GoogleFonts.nunito(
               fontSize: 15,
               color: AppColors.t2,
               height: 1.5,
@@ -373,7 +494,7 @@ class _SpinningRingPainter extends CustomPainter {
 
     for (var i = 0; i < dashes; i++) {
       final startAngle = i * dashAngle;
-      final sweepAngle = dashAngle - gap;
+      const sweepAngle = dashAngle - gap;
       final t = i / dashes;
       paint.color = Color.lerp(AppColors.cyan, AppColors.magenta, t)!.withOpacity(opacity);
       canvas.drawArc(
@@ -385,4 +506,139 @@ class _SpinningRingPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_SpinningRingPainter old) => old.opacity != opacity;
+}
+
+// ─────────────────────────────────────────────────────────
+//  VENUE PICKER BOTTOM SHEET (Discover tab)
+// ─────────────────────────────────────────────────────────
+class _DiscoverVenuePickerSheet extends StatelessWidget {
+  final List<Venue> venues;
+  final Venue? selected;
+  final void Function(Venue) onSelect;
+  const _DiscoverVenuePickerSheet({
+    required this.venues,
+    required this.selected,
+    required this.onSelect,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return ClipRRect(
+      borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+      child: BackdropFilter(
+        filter: ui.ImageFilter.blur(sigmaX: 24, sigmaY: 24),
+        child: Container(
+          decoration: BoxDecoration(
+            color: const Color(0xFF180030).withValues(alpha: 0.92),
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+            border: Border(
+              top: BorderSide(
+                  color: Colors.white.withValues(alpha: 0.12), width: 1),
+            ),
+          ),
+          padding: EdgeInsets.fromLTRB(
+              20, 12, 20, MediaQuery.of(context).padding.bottom + 24),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Container(
+              width: 36, height: 4,
+              margin: const EdgeInsets.only(bottom: 20),
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.20),
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+            Row(children: [
+              Text('SELECT VENUE',
+                style: GoogleFonts.nunito(
+                  fontSize: 11, fontWeight: FontWeight.w700,
+                  letterSpacing: 3.0,
+                  color: AppColors.cyan.withValues(alpha: 0.80))),
+            ]),
+            const SizedBox(height: 14),
+            ...venues.map((v) => _DiscoverVenueRow(
+                  venue: v,
+                  isSelected: v.id == selected?.id,
+                  onTap: () => onSelect(v),
+                )),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+class _DiscoverVenueRow extends StatelessWidget {
+  final Venue venue;
+  final bool isSelected;
+  final VoidCallback onTap;
+  const _DiscoverVenueRow(
+      {required this.venue, required this.isSelected, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        margin: const EdgeInsets.only(bottom: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 14),
+        decoration: BoxDecoration(
+          color: isSelected
+              ? AppColors.cyan.withValues(alpha: 0.10)
+              : Colors.white.withValues(alpha: 0.04),
+          borderRadius: BorderRadius.circular(50),
+          border: Border.all(
+            color: isSelected
+                ? AppColors.cyan.withValues(alpha: 0.45)
+                : Colors.white.withValues(alpha: 0.08),
+            width: isSelected ? 1.3 : 1.0,
+          ),
+          boxShadow: isSelected
+              ? [BoxShadow(
+                  color: AppColors.cyan.withValues(alpha: 0.12),
+                  blurRadius: 14)]
+              : null,
+        ),
+        child: Row(children: [
+          Container(
+            width: 7, height: 7,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: isSelected ? AppColors.cyan : AppColors.green,
+              boxShadow: [BoxShadow(
+                  color: (isSelected ? AppColors.cyan : AppColors.green)
+                      .withValues(alpha: 0.7),
+                  blurRadius: 6)],
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(venue.name,
+                style: GoogleFonts.nunito(
+                  fontSize: 15, fontWeight: FontWeight.w700,
+                  color: isSelected ? Colors.white : Colors.white.withValues(alpha: 0.80))),
+              Text(venue.neighborhood,
+                style: GoogleFonts.nunito(
+                  fontSize: 12, color: Colors.white.withValues(alpha: 0.38),
+                  fontWeight: FontWeight.w500)),
+            ]),
+          ),
+          Row(children: [
+            Icon(Icons.people_rounded,
+                color: Colors.white.withValues(alpha: 0.50), size: 15),
+            const SizedBox(width: 4),
+            Text('${venue.liveCount}',
+              style: GoogleFonts.nunito(
+                fontSize: 14, fontWeight: FontWeight.w700,
+                color: isSelected ? AppColors.cyan : Colors.white.withValues(alpha: 0.60))),
+          ]),
+          if (isSelected) ...[
+            const SizedBox(width: 10),
+            const Icon(Icons.check_circle_rounded, color: AppColors.cyan, size: 18),
+          ],
+        ]),
+      ),
+    );
+  }
 }

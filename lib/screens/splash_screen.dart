@@ -22,8 +22,6 @@ class _SplashScreenState extends State<SplashScreen>
   late AnimationController _uiCtrl;
   late Animation<double> _logoFade, _btnFade, _logoScale;
   late Animation<Offset> _logoSlide;
-  Venue _selectedVenue = kMockVenues.first;
-
   @override
   void initState() {
     super.initState();
@@ -55,25 +53,6 @@ class _SplashScreenState extends State<SplashScreen>
   void dispose() {
     _uiCtrl.dispose();
     super.dispose();
-  }
-
-  void _showVenuePicker() {
-    HapticFeedback.selectionClick();
-    showModalBottomSheet<void>(
-      context: context,
-      backgroundColor: Colors.transparent,
-      barrierColor: Colors.black.withValues(alpha: 0.55),
-      isScrollControlled: true,
-      builder: (_) => _VenuePickerSheet(
-        venues: kMockVenues,
-        selected: _selectedVenue,
-        onSelect: (v) {
-          HapticFeedback.lightImpact();
-          setState(() => _selectedVenue = v);
-          Navigator.pop(context);
-        },
-      ),
-    );
   }
 
   void _goSignup() {
@@ -136,19 +115,6 @@ class _SplashScreenState extends State<SplashScreen>
                               label: 'ClubPing',
                               child: const _ScriptNeonLogo(),
                             ),
-                            const SizedBox(height: 0),
-                            Transform.translate(
-                              offset: const Offset(0, -40),
-                              child: Semantics(
-                              label:
-                                  '${_selectedVenue.name}, ${_selectedVenue.liveCount} people live. Tap to change venue.',
-                              excludeSemantics: true,
-                              child: _LightningVenuePill(
-                                venue: _selectedVenue,
-                                onTap: _showVenuePicker,
-                              ),
-                            ),
-                            ),
                           ],
                         ),
                         ),
@@ -206,7 +172,7 @@ class _SplashScreenState extends State<SplashScreen>
                               child: RichText(
                                 textAlign: TextAlign.center,
                                 text: TextSpan(
-                                  style: GoogleFonts.spaceGrotesk(
+                                  style: GoogleFonts.nunito(
                                     fontSize: 11.5,
                                     color: Colors.white.withValues(alpha: 0.42),
                                   ),
@@ -215,7 +181,7 @@ class _SplashScreenState extends State<SplashScreen>
                                         text: 'By continuing you agree to our '),
                                     TextSpan(
                                       text: 'Terms & Privacy',
-                                      style: GoogleFonts.spaceGrotesk(
+                                      style: GoogleFonts.nunito(
                                         fontSize: 11.5,
                                         color: AppColors.cyan
                                             .withValues(alpha: 0.80),
@@ -261,32 +227,22 @@ class _ScriptNeonLogo extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         Transform.translate(
-          offset: const Offset(40, 0),
-          child: SizedBox(
-          width: 320,
-          height: 20,
-          child: OverflowBox(
-            maxWidth: 200,
-            maxHeight: 200,
-            alignment: Alignment.bottomCenter,
-            child: Image.asset(
-              'assets/images/logo.png',
-              width: 200,
-              height: 200,
-              fit: BoxFit.contain,
-            ),
+          offset: const Offset(5, 0),
+          child: Image.asset(
+            'assets/images/logo.png',
+            width: 400,
+            height: 400,
+            fit: BoxFit.contain,
           ),
         ),
-        ),
-        const SizedBox(height: 0),
         Transform.translate(
-          offset: const Offset(0, -25),
+          offset: const Offset(0, -140),
           child: RichText(
           textWidthBasis: TextWidthBasis.longestLine,
           textAlign: TextAlign.center,
           text: TextSpan(children: [
             TextSpan(
-              text: 'Club',
+              text: 'club',
               style: GoogleFonts.badScript(
                 fontSize: 85,
                 color: Colors.white,
@@ -303,7 +259,7 @@ class _ScriptNeonLogo extends StatelessWidget {
               ),
             ),
             TextSpan(
-              text: 'Ping',
+              text: 'ping',
               style: GoogleFonts.badScript(
                 fontSize: 85,
                 color: Colors.white,
@@ -394,7 +350,7 @@ class _LightningVenuePillState extends State<_LightningVenuePill>
                 const SizedBox(width: 8),
                 Text(
                   widget.venue.name,
-                  style: GoogleFonts.spaceGrotesk(
+                  style: GoogleFonts.nunito(
                     fontSize: 15,
                     fontWeight: FontWeight.w600,
                     color: Colors.white,
@@ -407,7 +363,7 @@ class _LightningVenuePillState extends State<_LightningVenuePill>
                 const SizedBox(width: 4),
                 Text(
                   '${widget.venue.liveCount}',
-                  style: GoogleFonts.spaceGrotesk(
+                  style: GoogleFonts.nunito(
                     fontSize: 15,
                     fontWeight: FontWeight.w600,
                     color: Colors.white,
@@ -523,7 +479,7 @@ class _VenuePickerSheet extends StatelessWidget {
             Row(children: [
               Text(
                 'SELECT VENUE',
-                style: GoogleFonts.spaceGrotesk(
+                style: GoogleFonts.nunito(
                   fontSize: 11,
                   fontWeight: FontWeight.w700,
                   letterSpacing: 3.0,
@@ -560,12 +516,12 @@ class _VenueRow extends StatelessWidget {
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 200),
         margin: const EdgeInsets.only(bottom: 8),
-        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+        padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 14),
         decoration: BoxDecoration(
           color: isSelected
               ? AppColors.cyan.withValues(alpha: 0.10)
               : Colors.white.withValues(alpha: 0.04),
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(50),
           border: Border.all(
             color: isSelected
                 ? AppColors.cyan.withValues(alpha: 0.45)
@@ -602,7 +558,7 @@ class _VenueRow extends StatelessWidget {
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(
                 venue.name,
-                style: GoogleFonts.spaceGrotesk(
+                style: GoogleFonts.nunito(
                   fontSize: 15,
                   fontWeight: FontWeight.w700,
                   color: isSelected ? Colors.white : Colors.white.withValues(alpha: 0.80),
@@ -610,7 +566,7 @@ class _VenueRow extends StatelessWidget {
               ),
               Text(
                 venue.neighborhood,
-                style: GoogleFonts.spaceGrotesk(
+                style: GoogleFonts.nunito(
                   fontSize: 12,
                   color: Colors.white.withValues(alpha: 0.38),
                   fontWeight: FontWeight.w500,
@@ -625,7 +581,7 @@ class _VenueRow extends StatelessWidget {
             const SizedBox(width: 4),
             Text(
               '${venue.liveCount}',
-              style: GoogleFonts.spaceGrotesk(
+              style: GoogleFonts.nunito(
                 fontSize: 14,
                 fontWeight: FontWeight.w700,
                 color: isSelected

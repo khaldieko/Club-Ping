@@ -124,25 +124,25 @@ class AppTheme {
         onSecondary: Colors.white,
         error: AppColors.nope,
       ),
-      textTheme: GoogleFonts.outfitTextTheme(base.textTheme).copyWith(
-        displayLarge: GoogleFonts.outfit(fontSize: 36, fontWeight: FontWeight.w800, color: AppColors.t1),
-        displayMedium: GoogleFonts.outfit(fontSize: 28, fontWeight: FontWeight.w700, color: AppColors.t1),
-        headlineLarge: GoogleFonts.outfit(fontSize: 24, fontWeight: FontWeight.w700, color: AppColors.t1),
-        headlineMedium: GoogleFonts.outfit(fontSize: 20, fontWeight: FontWeight.w600, color: AppColors.t1),
-        headlineSmall: GoogleFonts.outfit(fontSize: 17, fontWeight: FontWeight.w600, color: AppColors.t1),
-        bodyLarge: GoogleFonts.dmSans(fontSize: 16, color: AppColors.t1, height: 1.5),
-        bodyMedium: GoogleFonts.dmSans(fontSize: 14, color: AppColors.t2, height: 1.5),
-        bodySmall: GoogleFonts.dmSans(fontSize: 12, color: AppColors.t3),
-        labelLarge: GoogleFonts.outfit(fontSize: 15, fontWeight: FontWeight.w600, color: AppColors.t1),
-        labelMedium: GoogleFonts.dmSans(fontSize: 13, fontWeight: FontWeight.w500, color: AppColors.t2),
-        labelSmall: GoogleFonts.dmSans(fontSize: 11, fontWeight: FontWeight.w500, color: AppColors.t3),
+      textTheme: GoogleFonts.nunitoTextTheme(base.textTheme).copyWith(
+        displayLarge: GoogleFonts.nunito(fontSize: 36, fontWeight: FontWeight.w800, color: AppColors.t1),
+        displayMedium: GoogleFonts.nunito(fontSize: 28, fontWeight: FontWeight.w700, color: AppColors.t1),
+        headlineLarge: GoogleFonts.nunito(fontSize: 24, fontWeight: FontWeight.w700, color: AppColors.t1),
+        headlineMedium: GoogleFonts.nunito(fontSize: 20, fontWeight: FontWeight.w600, color: AppColors.t1),
+        headlineSmall: GoogleFonts.nunito(fontSize: 17, fontWeight: FontWeight.w600, color: AppColors.t1),
+        bodyLarge: GoogleFonts.nunito(fontSize: 16, color: AppColors.t1, height: 1.5),
+        bodyMedium: GoogleFonts.nunito(fontSize: 14, color: AppColors.t2, height: 1.5),
+        bodySmall: GoogleFonts.nunito(fontSize: 12, color: AppColors.t3),
+        labelLarge: GoogleFonts.nunito(fontSize: 15, fontWeight: FontWeight.w600, color: AppColors.t1),
+        labelMedium: GoogleFonts.nunito(fontSize: 13, fontWeight: FontWeight.w500, color: AppColors.t2),
+        labelSmall: GoogleFonts.nunito(fontSize: 11, fontWeight: FontWeight.w500, color: AppColors.t3),
       ),
       appBarTheme: AppBarTheme(
         backgroundColor: Colors.transparent,
         elevation: 0,
         scrolledUnderElevation: 0,
         centerTitle: false,
-        titleTextStyle: GoogleFonts.outfit(fontSize: 20, fontWeight: FontWeight.w700, color: AppColors.t1),
+        titleTextStyle: GoogleFonts.nunito(fontSize: 20, fontWeight: FontWeight.w700, color: AppColors.t1),
         iconTheme: const IconThemeData(color: AppColors.t2),
         systemOverlayStyle: const SystemUiOverlayStyle(
           statusBarColor: Colors.transparent,
@@ -157,8 +157,8 @@ class AppTheme {
         enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: AppColors.border)),
         focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: AppColors.primary, width: 2)),
         contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-        hintStyle: GoogleFonts.dmSans(color: AppColors.t3, fontSize: 15),
-        labelStyle: GoogleFonts.dmSans(color: AppColors.t2, fontSize: 14),
+        hintStyle: GoogleFonts.nunito(color: AppColors.t3, fontSize: 15),
+        labelStyle: GoogleFonts.nunito(color: AppColors.t2, fontSize: 14),
       ),
       cardTheme: CardThemeData(
         color: AppColors.card,
@@ -175,7 +175,7 @@ class AppTheme {
           elevation: 0,
           padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 18),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
-          textStyle: GoogleFonts.outfit(fontSize: 16, fontWeight: FontWeight.w700),
+          textStyle: GoogleFonts.nunito(fontSize: 16, fontWeight: FontWeight.w700),
         ),
       ),
       navigationBarTheme: NavigationBarThemeData(
@@ -184,7 +184,7 @@ class AppTheme {
         indicatorColor: AppColors.primary.withValues(alpha: 0.18),
         labelTextStyle: WidgetStateProperty.resolveWith((s) {
           final on = s.contains(WidgetState.selected);
-          return GoogleFonts.outfit(
+          return GoogleFonts.nunito(
             fontSize: 11,
             fontWeight: on ? FontWeight.w600 : FontWeight.w400,
             color: on ? AppColors.primary : AppColors.t3,
@@ -198,7 +198,7 @@ class AppTheme {
       dividerTheme: const DividerThemeData(color: AppColors.border, thickness: 1, space: 1),
       chipTheme: ChipThemeData(
         backgroundColor: AppColors.card,
-        labelStyle: GoogleFonts.dmSans(fontSize: 12, color: AppColors.t2),
+        labelStyle: GoogleFonts.nunito(fontSize: 12, color: AppColors.t2),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(20),
           side: const BorderSide(color: AppColors.border),

@@ -179,11 +179,11 @@ class _ToastWidgetState extends State<_ToastWidget>
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(widget.toast.title, style: GoogleFonts.outfit(
+                    Text(widget.toast.title, style: GoogleFonts.nunito(
                         fontSize: 14, fontWeight: FontWeight.w700,
                         color: AppColors.t1)),
                     if (widget.toast.subtitle != null)
-                      Text(widget.toast.subtitle!, style: GoogleFonts.dmSans(
+                      Text(widget.toast.subtitle!, style: GoogleFonts.nunito(
                           fontSize: 12, color: AppColors.t2)),
                   ],
                 )),
@@ -216,7 +216,7 @@ class AppToasts {
     } catch (_) {
       // Overlay not found — show snackbar fallback
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(title, style: GoogleFonts.dmSans(color: Colors.white)),
+        SnackBar(content: Text(title, style: GoogleFonts.nunito(color: Colors.white)),
             backgroundColor: AppColors.surface,
             duration: const Duration(seconds: 3)),
       );

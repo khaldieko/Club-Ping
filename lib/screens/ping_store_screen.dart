@@ -71,7 +71,7 @@ class _PingStoreScreenState extends State<PingStoreScreen> {
         const SizedBox(width: 8),
         Text(isUnlimited ? '⚡ Unlimited pings active for 24h!'
             : '⚡ $label added to your balance!',
-          style: GoogleFonts.spaceGrotesk(
+          style: GoogleFonts.nunito(
               color: Colors.white, fontWeight: FontWeight.w600)),
       ]),
       backgroundColor: const Color(0xFF1A0035),
@@ -102,7 +102,7 @@ class _PingStoreScreenState extends State<PingStoreScreen> {
                 ).createShader(b),
                 child: Text('Ping Store',
                   textAlign: TextAlign.center,
-                  style: GoogleFonts.spaceGrotesk(
+                  style: GoogleFonts.nunito(
                       fontSize: 20, fontWeight: FontWeight.w800,
                       color: Colors.white)),
               )),
@@ -141,14 +141,14 @@ class _PingStoreScreenState extends State<PingStoreScreen> {
                     children: [
                       Text(
                         _unlimitedActive ? '∞  Unlimited active' : '$_balance pings',
-                        style: GoogleFonts.spaceGrotesk(
+                        style: GoogleFonts.nunito(
                             fontSize: 22, fontWeight: FontWeight.w800,
                             color: AppColors.t1)),
                       Text(
                         _unlimitedActive
                             ? 'Expires ${_fmtExpiry(_unlimitedUntil!)}'
                             : 'Your current balance',
-                        style: GoogleFonts.spaceGrotesk(
+                        style: GoogleFonts.nunito(
                             fontSize: 12, color: AppColors.t3)),
                     ],
                   )),
@@ -159,40 +159,40 @@ class _PingStoreScreenState extends State<PingStoreScreen> {
               // ── Section label ─────────────────────────────
               Align(alignment: Alignment.centerLeft,
                 child: Text('BUY PINGS',
-                  style: GoogleFonts.spaceGrotesk(
+                  style: GoogleFonts.nunito(
                       fontSize: 11, fontWeight: FontWeight.w700,
                       color: AppColors.t3, letterSpacing: 1.5))),
               const SizedBox(height: 12),
 
-              // ── $1 — 10 pings ─────────────────────────────
+              // ── $2 — 10 pings ─────────────────────────────
               _StoreCard(
                 icon: Icons.bolt_rounded,
                 title: '10 Pings',
                 subtitle: 'A handful to keep the night going',
-                price: '\$1',
+                price: '\$2',
                 accentColor: AppColors.cyan,
                 onTap: () => _purchase(10, '10 pings', false),
               ),
               const SizedBox(height: 12),
 
-              // ── $5 — 60 pings ─────────────────────────────
+              // ── $10 — 60 pings ────────────────────────────
               _StoreCard(
                 icon: Icons.bolt_rounded,
                 title: '60 Pings',
                 subtitle: 'Best value — ping all night',
-                price: '\$5',
+                price: '\$10',
                 accentColor: AppColors.magenta,
                 badge: 'BEST VALUE',
                 onTap: () => _purchase(60, '60 pings', false),
               ),
               const SizedBox(height: 12),
 
-              // ── $10 — unlimited 24h ───────────────────────
+              // ── $15 — unlimited for the night ─────────────
               _StoreCard(
                 icon: Icons.all_inclusive_rounded,
                 title: 'Unlimited 24h',
                 subtitle: 'Ping without limits — tonight and beyond',
-                price: '\$10',
+                price: '\$15',
                 accentColor: AppColors.violet,
                 badge: 'TONIGHT SPECIAL',
                 isUnlimited: true,
@@ -206,7 +206,7 @@ class _PingStoreScreenState extends State<PingStoreScreen> {
               // ── How pings work ────────────────────────────
               Align(alignment: Alignment.centerLeft,
                 child: Text('HOW PINGS WORK',
-                  style: GoogleFonts.spaceGrotesk(
+                  style: GoogleFonts.nunito(
                       fontSize: 11, fontWeight: FontWeight.w700,
                       color: AppColors.t3, letterSpacing: 1.5))),
               const SizedBox(height: 12),
@@ -250,7 +250,7 @@ class _PingStoreScreenState extends State<PingStoreScreen> {
       child: Icon(icon, color: color, size: 18)),
     const SizedBox(width: 12),
     Expanded(child: Text(text,
-      style: GoogleFonts.spaceGrotesk(
+      style: GoogleFonts.nunito(
           fontSize: 13, color: AppColors.t2, height: 1.4))),
   ]);
 
@@ -311,7 +311,7 @@ class _StoreCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(children: [
-                  Text(title, style: GoogleFonts.spaceGrotesk(
+                  Text(title, style: GoogleFonts.nunito(
                       fontSize: 15, fontWeight: FontWeight.w700,
                       color: AppColors.t1)),
                   if (badge != null) ...[
@@ -325,13 +325,13 @@ class _StoreCard extends StatelessWidget {
                           border: Border.all(
                               color: accentColor.withValues(alpha: 0.5))),
                       child: Text(badge!,
-                        style: GoogleFonts.spaceGrotesk(
+                        style: GoogleFonts.nunito(
                             fontSize: 9, fontWeight: FontWeight.w800,
                             color: accentColor, letterSpacing: 0.5))),
                   ],
                 ]),
                 const SizedBox(height: 2),
-                Text(subtitle, style: GoogleFonts.spaceGrotesk(
+                Text(subtitle, style: GoogleFonts.nunito(
                     fontSize: 12, color: AppColors.t3)),
               ],
             )),
@@ -344,7 +344,7 @@ class _StoreCard extends StatelessWidget {
                       Color.lerp(accentColor, AppColors.violet, 0.4)!]),
                 borderRadius: BorderRadius.circular(12),
                 boxShadow: neonGlow(accentColor, intensity: 0.4)),
-              child: Text(price, style: GoogleFonts.spaceGrotesk(
+              child: Text(price, style: GoogleFonts.nunito(
                   fontSize: 15, fontWeight: FontWeight.w800,
                   color: Colors.white))),
           ]),
@@ -384,7 +384,7 @@ class _ConfirmDialog extends StatelessWidget {
               color: Colors.white, size: 28)),
           const SizedBox(height: 16),
           Text('Confirm purchase',
-            style: GoogleFonts.spaceGrotesk(
+            style: GoogleFonts.nunito(
                 fontSize: 18, fontWeight: FontWeight.w800,
                 color: AppColors.t1)),
           const SizedBox(height: 8),
@@ -393,12 +393,12 @@ class _ConfirmDialog extends StatelessWidget {
                 ? 'Activate Unlimited Pings for 24 hours?'
                 : 'Add $label to your balance?',
             textAlign: TextAlign.center,
-            style: GoogleFonts.spaceGrotesk(
+            style: GoogleFonts.nunito(
                 fontSize: 14, color: AppColors.t2, height: 1.4)),
           const SizedBox(height: 8),
           Text('This would charge your payment method.',
             textAlign: TextAlign.center,
-            style: GoogleFonts.spaceGrotesk(
+            style: GoogleFonts.nunito(
                 fontSize: 12, color: AppColors.t3)),
           const SizedBox(height: 24),
           Row(children: [

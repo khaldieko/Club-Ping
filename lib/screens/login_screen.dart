@@ -195,14 +195,14 @@ class _LoginScreenState extends State<LoginScreen> {
                 SizedBox(height: 32 * scale),
 
                 Text('Welcome\nback',
-                    style: GoogleFonts.outfit(
+                    style: GoogleFonts.nunito(
                         color: AppColors.t1,
                         fontSize: 34 * scale,
                         fontWeight: FontWeight.w800,
                         height: 1.2)),
                 SizedBox(height: 8 * scale),
                 Text('How do you want to log in?',
-                    style: GoogleFonts.dmSans(
+                    style: GoogleFonts.nunito(
                         color: AppColors.t2, fontSize: 15, height: 1.5)),
                 SizedBox(height: 32 * scale),
 
@@ -218,7 +218,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           color: AppColors.nope.withValues(alpha: 0.25)),
                     ),
                     child: Text(_error!,
-                        style: GoogleFonts.dmSans(
+                        style: GoogleFonts.nunito(
                             color: AppColors.nope, fontSize: 13)),
                   ),
                   const SizedBox(height: 20),
@@ -272,7 +272,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             builder: (_) => const SignupFlow())),
                     child: Text(
                       "Don't have an account? Create one",
-                      style: GoogleFonts.dmSans(
+                      style: GoogleFonts.nunito(
                         color: AppColors.primary,
                         fontSize: 13,
                         fontWeight: FontWeight.w500,
@@ -345,13 +345,13 @@ class _MethodCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(label,
-                      style: GoogleFonts.outfit(
+                      style: GoogleFonts.nunito(
                           color: AppColors.t1,
                           fontSize: 15,
                           fontWeight: FontWeight.w600)),
                   const SizedBox(height: 2),
                   Text(subtitle,
-                      style: GoogleFonts.dmSans(
+                      style: GoogleFonts.nunito(
                           color: AppColors.t3, fontSize: 12)),
                 ],
               ),
@@ -430,13 +430,13 @@ class _EmailCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text('Continue with Email',
-                          style: GoogleFonts.outfit(
+                          style: GoogleFonts.nunito(
                               color: AppColors.t1,
                               fontSize: 15,
                               fontWeight: FontWeight.w600)),
                       const SizedBox(height: 2),
                       Text('Use email and password',
-                          style: GoogleFonts.dmSans(
+                          style: GoogleFonts.nunito(
                               color: AppColors.t3, fontSize: 12)),
                     ],
                   ),

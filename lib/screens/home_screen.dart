@@ -68,7 +68,7 @@ class _ModeSelectionView extends StatelessWidget {
               const SizedBox(height: 8),
               Text(
                 'CHOOSE YOUR VIBE TONIGHT',
-                style: GoogleFonts.dmSans(
+                style: GoogleFonts.nunito(
                   color: AppColors.textMuted,
                   fontSize: 11,
                   letterSpacing: 3,
@@ -151,7 +151,7 @@ class _ModeCard extends StatelessWidget {
                 children: [
                   Text(
                     title,
-                    style: GoogleFonts.dmSans(
+                    style: GoogleFonts.nunito(
                       color: Colors.white,
                       fontSize: 26,
                       fontWeight: FontWeight.w800,
@@ -161,7 +161,7 @@ class _ModeCard extends StatelessWidget {
                   const SizedBox(height: 4),
                   Text(
                     subtitle,
-                    style: GoogleFonts.dmSans(
+                    style: GoogleFonts.nunito(
                       color: Colors.white.withValues(alpha: 0.3),
                       fontSize: 13,
                       height: 1.4,
@@ -360,7 +360,7 @@ class _MainShellState extends State<_MainShell> {
             const SizedBox(height: 16),
             Text(
               'Out of pings',
-              style: GoogleFonts.dmSans(
+              style: GoogleFonts.nunito(
                 color: AppColors.textPrimary,
                 fontSize: 20,
                 fontWeight: FontWeight.w800,
@@ -369,7 +369,7 @@ class _MainShellState extends State<_MainShell> {
             const SizedBox(height: 6),
             Text(
               'Free refill in ${h}h ${m}m',
-              style: GoogleFonts.dmSans(
+              style: GoogleFonts.nunito(
                 color: AppColors.textSecondary,
                 fontSize: 14,
               ),
@@ -549,7 +549,7 @@ class _NavItem extends StatelessWidget {
                         alignment: Alignment.center,
                         child: Text(
                           '$badge',
-                          style: GoogleFonts.dmSans(
+                          style: GoogleFonts.nunito(
                             fontSize: 10,
                             fontWeight: FontWeight.w700,
                             color: Colors.white,
@@ -562,7 +562,7 @@ class _NavItem extends StatelessWidget {
               const SizedBox(height: 4),
               AnimatedDefaultTextStyle(
                 duration: const Duration(milliseconds: 250),
-                style: GoogleFonts.dmSans(
+                style: GoogleFonts.nunito(
                   fontSize: 11,
                   fontWeight: active ? FontWeight.w700 : FontWeight.w400,
                   color: active ? activeColor : AppColors.navUnselected,
@@ -756,7 +756,7 @@ class _DiscoverTabState extends State<_DiscoverTab> {
                         children: [
                           Text(
                             widget.mode.toUpperCase(),
-                            style: GoogleFonts.dmSans(
+                            style: GoogleFonts.nunito(
                               color: modeColor,
                               fontSize: 10,
                               fontWeight: FontWeight.w700,
@@ -796,7 +796,7 @@ class _DiscoverTabState extends State<_DiscoverTab> {
                         const SizedBox(width: 6),
                         Text(
                           '312',
-                          style: GoogleFonts.dmSans(
+                          style: GoogleFonts.nunito(
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
                             color: AppColors.textSecondary,
@@ -825,7 +825,7 @@ class _DiscoverTabState extends State<_DiscoverTab> {
                           const SizedBox(width: 4),
                           Text(
                             '${widget.pingsRemaining}',
-                            style: GoogleFonts.dmSans(
+                            style: GoogleFonts.nunito(
                               color: Colors.white,
                               fontWeight: FontWeight.w700,
                               fontSize: 13,
@@ -968,7 +968,7 @@ class _ProfileCard extends StatelessWidget {
                   ),
                   child: Text(
                     'NEW HERE',
-                    style: GoogleFonts.dmSans(
+                    style: GoogleFonts.nunito(
                       fontSize: 11,
                       fontWeight: FontWeight.w700,
                       color: Colors.white,
@@ -997,7 +997,7 @@ class _ProfileCard extends StatelessWidget {
                       ),
                       child: Text(
                         'PING',
-                        style: GoogleFonts.dmSans(
+                        style: GoogleFonts.nunito(
                           fontSize: 32,
                           fontWeight: FontWeight.w800,
                           color: AppColors.like,
@@ -1028,7 +1028,7 @@ class _ProfileCard extends StatelessWidget {
                       ),
                       child: Text(
                         'SKIP',
-                        style: GoogleFonts.dmSans(
+                        style: GoogleFonts.nunito(
                           fontSize: 32,
                           fontWeight: FontWeight.w800,
                           color: AppColors.nope,
@@ -1061,7 +1061,7 @@ class _ProfileCard extends StatelessWidget {
                         Expanded(
                           child: Text(
                             '${profile.name}, ${profile.age}',
-                            style: GoogleFonts.dmSans(
+                            style: GoogleFonts.nunito(
                               fontSize: 22,
                               fontWeight: FontWeight.w800,
                               color: Colors.white,
@@ -1078,7 +1078,7 @@ class _ProfileCard extends StatelessWidget {
                           ),
                           child: Text(
                             profile.distance,
-                            style: GoogleFonts.dmSans(
+                            style: GoogleFonts.nunito(
                               fontSize: 12,
                               color: Colors.white,
                               fontWeight: FontWeight.w600,
@@ -1095,7 +1095,7 @@ class _ProfileCard extends StatelessWidget {
                         const SizedBox(width: 4),
                         Text(
                           profile.location,
-                          style: GoogleFonts.dmSans(
+                          style: GoogleFonts.nunito(
                             fontSize: 12,
                             color: Colors.white70,
                           ),
@@ -1105,7 +1105,7 @@ class _ProfileCard extends StatelessWidget {
                     const SizedBox(height: 7),
                     Text(
                       profile.bio,
-                      style: GoogleFonts.dmSans(
+                      style: GoogleFonts.nunito(
                         fontSize: 13,
                         color: Colors.white.withValues(alpha: 0.3),
                         height: 1.4,
@@ -1131,7 +1131,7 @@ class _ProfileCard extends StatelessWidget {
                                 ),
                                 child: Text(
                                   t,
-                                  style: GoogleFonts.dmSans(
+                                  style: GoogleFonts.nunito(
                                     fontSize: 11,
                                     color: Colors.white,
                                     fontWeight: FontWeight.w500,
@@ -1193,7 +1193,7 @@ class _ProfilePhoto extends StatelessWidget {
         errorBuilder: (_, __, ___) => Center(
           child: Text(
             url.isNotEmpty ? url[0].toUpperCase() : '?',
-            style: GoogleFonts.dmSans(
+            style: GoogleFonts.nunito(
               fontSize: 72,
               fontWeight: FontWeight.w800,
               color: Colors.white.withValues(alpha: 0.3),
@@ -1281,7 +1281,7 @@ class _PingActionButton extends StatelessWidget {
             const SizedBox(width: 6),
             Text(
               'Ping!',
-              style: GoogleFonts.outfit(
+              style: GoogleFonts.nunito(
                 color: Colors.white,
                 fontSize: 20,
                 fontWeight: FontWeight.w800,
@@ -1319,7 +1319,7 @@ class _EmptyDeck extends StatelessWidget {
             const SizedBox(height: 24),
             Text(
               "You've seen everyone!",
-              style: GoogleFonts.dmSans(
+              style: GoogleFonts.nunito(
                 fontSize: 20,
                 fontWeight: FontWeight.w700,
                 color: AppColors.textPrimary,
@@ -1328,7 +1328,7 @@ class _EmptyDeck extends StatelessWidget {
             const SizedBox(height: 8),
             Text(
               'New people arrive every few minutes. Check back soon.',
-              style: GoogleFonts.dmSans(
+              style: GoogleFonts.nunito(
                 fontSize: 14,
                 color: AppColors.textSecondary,
                 height: 1.5,
@@ -1391,7 +1391,7 @@ class _MatchToast extends StatelessWidget {
               children: [
                 Text(
                   "It's a Ping! 🎉",
-                  style: GoogleFonts.dmSans(
+                  style: GoogleFonts.nunito(
                     fontSize: 14,
                     fontWeight: FontWeight.w700,
                     color: Colors.white,
@@ -1399,7 +1399,7 @@ class _MatchToast extends StatelessWidget {
                 ),
                 Text(
                   '${profile.name} is here — say hi!',
-                  style: GoogleFonts.dmSans(
+                  style: GoogleFonts.nunito(
                     fontSize: 12,
                     color: Colors.white.withValues(alpha: 0.3),
                   ),
@@ -1524,7 +1524,7 @@ class _MatchList extends StatelessWidget {
               children: [
                 Text(
                   'Pings',
-                  style: GoogleFonts.dmSans(
+                  style: GoogleFonts.nunito(
                     fontSize: 28,
                     fontWeight: FontWeight.w800,
                     color: AppColors.textPrimary,
@@ -1533,7 +1533,7 @@ class _MatchList extends StatelessWidget {
                 const SizedBox(height: 4),
                 Text(
                   '${matches.length} mutual matches tonight',
-                  style: GoogleFonts.dmSans(
+                  style: GoogleFonts.nunito(
                     fontSize: 14,
                     color: AppColors.textSecondary,
                   ),
@@ -1551,7 +1551,7 @@ class _MatchList extends StatelessWidget {
                   padding: const EdgeInsets.fromLTRB(24, 24, 24, 12),
                   child: Text(
                     'NEW MATCHES',
-                    style: GoogleFonts.dmSans(
+                    style: GoogleFonts.nunito(
                       fontSize: 12,
                       fontWeight: FontWeight.w700,
                       color: AppColors.textMuted,
@@ -1588,7 +1588,7 @@ class _MatchList extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(24, 16, 24, 8),
               child: Text(
                 'MESSAGES',
-                style: GoogleFonts.dmSans(
+                style: GoogleFonts.nunito(
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
                   color: AppColors.textMuted,
@@ -1628,7 +1628,7 @@ class _MatchList extends StatelessWidget {
                     const SizedBox(height: 16),
                     Text(
                       'No pings yet',
-                      style: GoogleFonts.dmSans(
+                      style: GoogleFonts.nunito(
                         fontSize: 18,
                         fontWeight: FontWeight.w700,
                         color: AppColors.textPrimary,
@@ -1637,7 +1637,7 @@ class _MatchList extends StatelessWidget {
                     const SizedBox(height: 8),
                     Text(
                       'Start swiping to connect with people here tonight.',
-                      style: GoogleFonts.dmSans(
+                      style: GoogleFonts.nunito(
                         fontSize: 14,
                         color: AppColors.textSecondary,
                         height: 1.5,
@@ -1697,7 +1697,7 @@ class _NewMatchBubble extends StatelessWidget {
                       alignment: Alignment.center,
                       child: Text(
                         match.profile.name[0],
-                        style: GoogleFonts.dmSans(
+                        style: GoogleFonts.nunito(
                           fontSize: 22,
                           fontWeight: FontWeight.w700,
                           color: accent,
@@ -1726,7 +1726,7 @@ class _NewMatchBubble extends StatelessWidget {
           const SizedBox(height: 6),
           Text(
             match.profile.name,
-            style: GoogleFonts.dmSans(
+            style: GoogleFonts.nunito(
               fontSize: 12,
               fontWeight: FontWeight.w600,
               color: AppColors.textPrimary,
@@ -1800,7 +1800,7 @@ class _ThreadRow extends StatelessWidget {
                           alignment: Alignment.center,
                           child: Text(
                             match.profile.name[0],
-                            style: GoogleFonts.dmSans(
+                            style: GoogleFonts.nunito(
                               fontSize: 18,
                               fontWeight: FontWeight.w700,
                               color: AppColors.primary,
@@ -1827,7 +1827,7 @@ class _ThreadRow extends StatelessWidget {
                         alignment: Alignment.center,
                         child: Text(
                           '${match.unreadCount}',
-                          style: GoogleFonts.dmSans(
+                          style: GoogleFonts.nunito(
                             fontSize: 10,
                             fontWeight: FontWeight.w700,
                             color: Colors.white,
@@ -1846,7 +1846,7 @@ class _ThreadRow extends StatelessWidget {
                       children: [
                         Text(
                           match.profile.name,
-                          style: GoogleFonts.dmSans(
+                          style: GoogleFonts.nunito(
                             fontSize: 15,
                             fontWeight: FontWeight.w700,
                             color: AppColors.textPrimary,
@@ -1856,7 +1856,7 @@ class _ThreadRow extends StatelessWidget {
                         if (last != null)
                           Text(
                             _formatTime(last.timestamp),
-                            style: GoogleFonts.dmSans(
+                            style: GoogleFonts.nunito(
                               fontSize: 12,
                               color: hasUnread
                                   ? AppColors.primary
@@ -1875,7 +1875,7 @@ class _ThreadRow extends StatelessWidget {
                               ? 'You: ${last.text}'
                               : last.text)
                           : 'Say hello! 👋',
-                      style: GoogleFonts.dmSans(
+                      style: GoogleFonts.nunito(
                         fontSize: 13,
                         color: hasUnread
                             ? AppColors.textPrimary
@@ -2023,7 +2023,7 @@ class _ChatViewState extends State<_ChatView> {
                     color: AppColors.surfaceVariant,
                     alignment: Alignment.center,
                     child: Text(p.name[0],
-                        style: GoogleFonts.dmSans(
+                        style: GoogleFonts.nunito(
                             fontSize: 28,
                             fontWeight: FontWeight.w700,
                             color: accentColor)),
@@ -2035,7 +2035,7 @@ class _ChatViewState extends State<_ChatView> {
             // Name + age
             Text(
               '${p.name}, ${p.age}',
-              style: GoogleFonts.outfit(
+              style: GoogleFonts.nunito(
                   color: AppColors.t1,
                   fontSize: 22,
                   fontWeight: FontWeight.w800),
@@ -2043,7 +2043,7 @@ class _ChatViewState extends State<_ChatView> {
             const SizedBox(height: 4),
             Text(
               p.location,
-              style: GoogleFonts.dmSans(
+              style: GoogleFonts.nunito(
                   color: AppColors.t3, fontSize: 13),
             ),
             const SizedBox(height: 18),
@@ -2062,7 +2062,7 @@ class _ChatViewState extends State<_ChatView> {
                     border: Border.all(color: tagBorder),
                   ),
                   child: Text(tag,
-                      style: GoogleFonts.dmSans(
+                      style: GoogleFonts.nunito(
                           color: accentColor,
                           fontSize: 12,
                           fontWeight: FontWeight.w600)),
@@ -2132,7 +2132,7 @@ class _ChatViewState extends State<_ChatView> {
                         color: AppColors.surfaceVariant,
                         alignment: Alignment.center,
                         child: Text(p.name[0],
-                            style: GoogleFonts.dmSans(
+                            style: GoogleFonts.nunito(
                                 fontSize: 16,
                                 fontWeight: FontWeight.w700,
                                 color: accentColor)),
@@ -2148,7 +2148,7 @@ class _ChatViewState extends State<_ChatView> {
                   children: [
                     Text(
                       p.name,
-                      style: GoogleFonts.dmSans(
+                      style: GoogleFonts.nunito(
                         fontSize: 16,
                         fontWeight: FontWeight.w700,
                         color: AppColors.textPrimary,
@@ -2167,7 +2167,7 @@ class _ChatViewState extends State<_ChatView> {
                         ),
                         Text(
                           'At ${p.location}',
-                          style: GoogleFonts.dmSans(
+                          style: GoogleFonts.nunito(
                             fontSize: 12,
                             color: AppColors.textMuted,
                           ),
@@ -2193,7 +2193,7 @@ class _ChatViewState extends State<_ChatView> {
                     const SizedBox(width: 3),
                     Text(
                       p.distance,
-                      style: GoogleFonts.dmSans(
+                      style: GoogleFonts.nunito(
                         fontSize: 11,
                         fontWeight: FontWeight.w600,
                         color: accentColor,
@@ -2250,7 +2250,7 @@ class _ChatViewState extends State<_ChatView> {
                 ),
                 child: Text(
                   _quickReplies[i],
-                  style: GoogleFonts.dmSans(
+                  style: GoogleFonts.nunito(
                     fontSize: 13,
                     fontWeight: FontWeight.w500,
                     color: accentColor,
@@ -2291,13 +2291,13 @@ class _ChatViewState extends State<_ChatView> {
                   ),
                   child: TextField(
                     controller: _inputCtrl,
-                    style: GoogleFonts.dmSans(
+                    style: GoogleFonts.nunito(
                       fontSize: 15,
                       color: AppColors.textPrimary,
                     ),
                     decoration: InputDecoration(
                       hintText: 'Say something…',
-                      hintStyle: GoogleFonts.dmSans(
+                      hintStyle: GoogleFonts.nunito(
                         color: AppColors.textMuted,
                         fontSize: 15,
                       ),
@@ -2390,7 +2390,7 @@ class _MessageBubble extends StatelessWidget {
               ),
               child: Text(
                 message.text,
-                style: GoogleFonts.dmSans(
+                style: GoogleFonts.nunito(
                   fontSize: 15,
                   color: isMe ? Colors.white : AppColors.textPrimary,
                   height: 1.4,
@@ -2400,7 +2400,7 @@ class _MessageBubble extends StatelessWidget {
             const SizedBox(height: 3),
             Text(
               _formatTime(message.timestamp),
-              style: GoogleFonts.dmSans(
+              style: GoogleFonts.nunito(
                 fontSize: 11,
                 color: AppColors.textMuted,
               ),
@@ -2682,7 +2682,7 @@ class _ProfileTabState extends State<_ProfileTab> {
   @override
   Widget build(BuildContext context) {
     final isHeat = widget.mode == 'heat';
-    final sectionTitle = GoogleFonts.dmSans(
+    final sectionTitle = GoogleFonts.nunito(
       fontSize: 16,
       fontWeight: FontWeight.w700,
       color: AppColors.textPrimary,
@@ -2736,7 +2736,7 @@ class _ProfileTabState extends State<_ProfileTab> {
                             ),
                             child: Text(
                               _editing ? 'Save' : 'Edit',
-                              style: GoogleFonts.dmSans(
+                              style: GoogleFonts.nunito(
                                 fontSize: 13,
                                 fontWeight: FontWeight.w600,
                                 color: _editing
@@ -2753,11 +2753,11 @@ class _ProfileTabState extends State<_ProfileTab> {
                       TextField(
                         controller: _bioCtrl,
                         maxLines: 3,
-                        style: GoogleFonts.dmSans(
+                        style: GoogleFonts.nunito(
                             fontSize: 14, color: AppColors.textPrimary),
                         decoration: InputDecoration(
                           hintText: 'Tell people who you are tonight...',
-                          hintStyle: GoogleFonts.dmSans(
+                          hintStyle: GoogleFonts.nunito(
                               fontSize: 14, color: AppColors.textMuted),
                           filled: true,
                           fillColor: AppColors.surfaceVariant,
@@ -2785,7 +2785,7 @@ class _ProfileTabState extends State<_ProfileTab> {
                         _bioCtrl.text.isEmpty
                             ? 'Tap Edit to add a bio...'
                             : _bioCtrl.text,
-                        style: GoogleFonts.dmSans(
+                        style: GoogleFonts.nunito(
                           fontSize: 14,
                           color: _bioCtrl.text.isEmpty
                               ? AppColors.textMuted
@@ -2815,7 +2815,7 @@ class _ProfileTabState extends State<_ProfileTab> {
                         const Spacer(),
                         Text(
                           '${_tags.length}/3',
-                          style: GoogleFonts.dmSans(
+                          style: GoogleFonts.nunito(
                             fontSize: 13,
                             color: AppColors.textMuted,
                           ),
@@ -2935,7 +2935,7 @@ class _ProfileTabState extends State<_ProfileTab> {
                         children: [
                           Text(
                             'VOID Nightclub',
-                            style: GoogleFonts.dmSans(
+                            style: GoogleFonts.nunito(
                               fontSize: 15,
                               fontWeight: FontWeight.w700,
                               color: Colors.white,
@@ -2944,7 +2944,7 @@ class _ProfileTabState extends State<_ProfileTab> {
                           const SizedBox(height: 2),
                           Text(
                             'Floor 2 · Zone B · 312 people inside',
-                            style: GoogleFonts.dmSans(
+                            style: GoogleFonts.nunito(
                               fontSize: 12,
                               color: Colors.white.withValues(alpha: 0.3),
                             ),
@@ -2973,7 +2973,7 @@ class _ProfileTabState extends State<_ProfileTab> {
                           const SizedBox(width: 5),
                           Text(
                             'LIVE',
-                            style: GoogleFonts.dmSans(
+                            style: GoogleFonts.nunito(
                               fontSize: 11,
                               fontWeight: FontWeight.w700,
                               color: AppColors.like,
@@ -3027,7 +3027,7 @@ class _ProfileTabState extends State<_ProfileTab> {
     alignment: Alignment.center,
     child: Text(
       _name.isNotEmpty ? _name[0].toUpperCase() : 'U',
-      style: GoogleFonts.dmSans(
+      style: GoogleFonts.nunito(
         fontSize: 36,
         fontWeight: FontWeight.w800,
         color: AppColors.primary,
@@ -3115,7 +3115,7 @@ class _ProfileTabState extends State<_ProfileTab> {
                 _age > 0
                     ? '${_name.isNotEmpty ? _name : '…'}, $_age'
                     : (_name.isNotEmpty ? _name : '…'),
-                style: GoogleFonts.dmSans(
+                style: GoogleFonts.nunito(
                   fontSize: 22,
                   fontWeight: FontWeight.w800,
                   color: Colors.white,
@@ -3137,7 +3137,7 @@ class _ProfileTabState extends State<_ProfileTab> {
                   const SizedBox(width: 6),
                   Text(
                     'Active now · VOID Nightclub',
-                    style: GoogleFonts.dmSans(
+                    style: GoogleFonts.nunito(
                       fontSize: 13,
                       color: Colors.white.withValues(alpha: 0.3),
                     ),
@@ -3226,7 +3226,7 @@ class _StatItem extends StatelessWidget {
                 (isHeat ? heatGrad : brandGradient).createShader(b),
             child: Text(
               value,
-              style: GoogleFonts.dmSans(
+              style: GoogleFonts.nunito(
                 fontSize: 22,
                 fontWeight: FontWeight.w800,
                 color: Colors.white,
@@ -3236,7 +3236,7 @@ class _StatItem extends StatelessWidget {
           const SizedBox(height: 3),
           Text(
             label,
-            style: GoogleFonts.dmSans(
+            style: GoogleFonts.nunito(
               fontSize: 12,
               color: AppColors.textMuted,
             ),
@@ -3272,14 +3272,14 @@ class _ToggleRow extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(label,
-                  style: GoogleFonts.dmSans(
+                  style: GoogleFonts.nunito(
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
                     color: AppColors.textPrimary,
                   )),
               const SizedBox(height: 2),
               Text(subtitle,
-                  style: GoogleFonts.dmSans(
+                  style: GoogleFonts.nunito(
                     fontSize: 12,
                     color: AppColors.textMuted,
                   )),

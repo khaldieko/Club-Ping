@@ -37,7 +37,7 @@ class _BlockedUsersScreenState extends State<BlockedUsersScreen> {
                       color: AppColors.t2, size: 20)),
                 Expanded(child: Text('Blocked Users',
                   textAlign: TextAlign.center,
-                  style: GoogleFonts.spaceGrotesk(
+                  style: GoogleFonts.nunito(
                       fontSize: 20, fontWeight: FontWeight.w800,
                       color: AppColors.t1))),
                 const SizedBox(width: 44),
@@ -68,12 +68,12 @@ class _BlockedUsersScreenState extends State<BlockedUsersScreen> {
           color: AppColors.t3, size: 32)),
     const SizedBox(height: 16),
     Text('No blocked users',
-      style: GoogleFonts.spaceGrotesk(
+      style: GoogleFonts.nunito(
           fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.t2)),
     const SizedBox(height: 6),
     Text('People you block won\'t appear\non your Discover feed.',
       textAlign: TextAlign.center,
-      style: GoogleFonts.spaceGrotesk(
+      style: GoogleFonts.nunito(
           fontSize: 13, color: AppColors.t3, height: 1.5)),
   ]));
 
@@ -93,16 +93,16 @@ class _BlockedUsersScreenState extends State<BlockedUsersScreen> {
           border: Border.all(color: Colors.white.withValues(alpha: 0.1))),
         alignment: Alignment.center,
         child: Text(profile.initial,
-          style: GoogleFonts.spaceGrotesk(
+          style: GoogleFonts.nunito(
               fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.t2))),
       const SizedBox(width: 12),
       // Info
       Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(profile.name,
-          style: GoogleFonts.spaceGrotesk(
+          style: GoogleFonts.nunito(
               fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.t1)),
         Text('${profile.age} · ${profile.location}',
-          style: GoogleFonts.spaceGrotesk(fontSize: 12, color: AppColors.t3)),
+          style: GoogleFonts.nunito(fontSize: 12, color: AppColors.t3)),
       ])),
       // Unblock button
       MicroTapScale(
@@ -114,7 +114,7 @@ class _BlockedUsersScreenState extends State<BlockedUsersScreen> {
             borderRadius: BorderRadius.circular(20),
             border: Border.all(color: AppColors.cyan.withValues(alpha: 0.4))),
           child: Text('Unblock',
-            style: GoogleFonts.spaceGrotesk(
+            style: GoogleFonts.nunito(
                 fontSize: 12, fontWeight: FontWeight.w700,
                 color: AppColors.cyan)))),
     ]));
@@ -129,12 +129,12 @@ class _BlockedUsersScreenState extends State<BlockedUsersScreen> {
           padding: const EdgeInsets.all(24),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             Text('Unblock ${profile.name}?',
-              style: GoogleFonts.spaceGrotesk(
+              style: GoogleFonts.nunito(
                   fontSize: 18, fontWeight: FontWeight.w800, color: AppColors.t1)),
             const SizedBox(height: 10),
             Text('They\'ll be able to appear on your Discover again.',
               textAlign: TextAlign.center,
-              style: GoogleFonts.spaceGrotesk(
+              style: GoogleFonts.nunito(
                   fontSize: 13, color: AppColors.t2, height: 1.5)),
             const SizedBox(height: 20),
             Row(children: [

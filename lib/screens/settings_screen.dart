@@ -115,7 +115,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ),
                 const SizedBox(width: 14),
                 Text('Settings',
-                    style: GoogleFonts.outfit(
+                    style: GoogleFonts.nunito(
                         fontSize: 24,
                         fontWeight: FontWeight.w800,
                         color: AppColors.t1)),
@@ -301,7 +301,7 @@ class _Section extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.only(left: 4, bottom: 10),
             child: Text(title.toUpperCase(),
-                style: GoogleFonts.outfit(
+                style: GoogleFonts.nunito(
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
                     color: titleColor,
@@ -346,10 +346,10 @@ class _Toggle extends StatelessWidget {
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(label,
-                style: GoogleFonts.outfit(
+                style: GoogleFonts.nunito(
                     fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.t1)),
             Text(sub,
-                style: GoogleFonts.dmSans(fontSize: 12, color: AppColors.t3)),
+                style: GoogleFonts.nunito(fontSize: 12, color: AppColors.t3)),
           ]),
         ),
         GestureDetector(
@@ -410,11 +410,11 @@ class _SliderTile extends StatelessWidget {
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
           Text(label,
-              style: GoogleFonts.outfit(
+              style: GoogleFonts.nunito(
                   fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.t1)),
           const Spacer(),
           Text(display,
-              style: GoogleFonts.dmSans(
+              style: GoogleFonts.nunito(
                   fontSize: 13, fontWeight: FontWeight.w600, color: accent)),
         ]),
         SliderTheme(
@@ -454,11 +454,11 @@ class _RangeTile extends StatelessWidget {
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
           Text(label,
-              style: GoogleFonts.outfit(
+              style: GoogleFonts.nunito(
                   fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.t1)),
           const Spacer(),
           Text(display,
-              style: GoogleFonts.dmSans(
+              style: GoogleFonts.nunito(
                   fontSize: 13, fontWeight: FontWeight.w600, color: accent)),
         ]),
         SliderTheme(
@@ -504,7 +504,7 @@ class _ActionTile extends StatelessWidget {
           ),
           const SizedBox(width: 12),
           Text(label,
-              style: GoogleFonts.outfit(
+              style: GoogleFonts.nunito(
                   fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.t1)),
           const Spacer(),
           const Icon(Icons.chevron_right_rounded, color: AppColors.t3, size: 18),
@@ -563,7 +563,7 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
         ),
         const SizedBox(width: 12),
         Text('Delete Account',
-            style: GoogleFonts.outfit(
+            style: GoogleFonts.nunito(
                 color: AppColors.t1,
                 fontSize: 18,
                 fontWeight: FontWeight.w700)),
@@ -574,12 +574,12 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
         children: [
           Text(
             'This will permanently delete your account and all your data. This cannot be undone.',
-            style: GoogleFonts.dmSans(
+            style: GoogleFonts.nunito(
                 color: AppColors.t2, fontSize: 14, height: 1.5),
           ),
           const SizedBox(height: 16),
           Text('Type CONFIRM to proceed:',
-              style: GoogleFonts.dmSans(
+              style: GoogleFonts.nunito(
                   color: AppColors.t3,
                   fontSize: 13,
                   fontWeight: FontWeight.w600)),
@@ -587,10 +587,10 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
           TextField(
             controller: _ctrl,
             autofocus: true,
-            style: GoogleFonts.dmSans(color: AppColors.t1, fontSize: 15),
+            style: GoogleFonts.nunito(color: AppColors.t1, fontSize: 15),
             decoration: InputDecoration(
               hintText: 'CONFIRM',
-              hintStyle: GoogleFonts.dmSans(color: AppColors.t3, fontSize: 15),
+              hintStyle: GoogleFonts.nunito(color: AppColors.t3, fontSize: 15),
               filled: true,
               fillColor: AppColors.cardHigh,
               border: OutlineInputBorder(
@@ -616,7 +616,7 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
         TextButton(
           onPressed: _deleting ? null : () => Navigator.of(context).pop(),
           child: Text('Cancel',
-              style: GoogleFonts.dmSans(
+              style: GoogleFonts.nunito(
                   color: AppColors.t3, fontWeight: FontWeight.w600)),
         ),
         TextButton(
@@ -627,7 +627,7 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
                   child: CircularProgressIndicator(
                       color: AppColors.nope, strokeWidth: 2))
               : Text('Delete',
-                  style: GoogleFonts.dmSans(
+                  style: GoogleFonts.nunito(
                       color: _canDelete ? AppColors.nope : AppColors.t3,
                       fontWeight: FontWeight.w700)),
         ),
@@ -670,7 +670,7 @@ class _ProLockedToggle extends StatelessWidget {
               children: [
                 Row(children: [
                   Text(label,
-                      style: GoogleFonts.dmSans(
+                      style: GoogleFonts.nunito(
                           fontSize: 14,
                           fontWeight: FontWeight.w600,
                           color: AppColors.t1)),
@@ -684,7 +684,7 @@ class _ProLockedToggle extends StatelessWidget {
                       borderRadius: BorderRadius.circular(6),
                     ),
                     child: Text('PRO',
-                        style: GoogleFonts.dmSans(
+                        style: GoogleFonts.nunito(
                             color: Colors.white,
                             fontSize: 9,
                             fontWeight: FontWeight.w800,
@@ -693,7 +693,7 @@ class _ProLockedToggle extends StatelessWidget {
                 ]),
                 const SizedBox(height: 2),
                 Text(subtitle,
-                    style: GoogleFonts.dmSans(
+                    style: GoogleFonts.nunito(
                         fontSize: 12, color: AppColors.t3)),
               ],
             ),

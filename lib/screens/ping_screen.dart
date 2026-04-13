@@ -74,103 +74,116 @@ class _NoMatchView extends StatefulWidget {
   State<_NoMatchView> createState() => _NoMatchViewState();
 }
 
-class _NoMatchViewState extends State<_NoMatchView>
-    with SingleTickerProviderStateMixin {
-  late AnimationController _pulse;
+class _NoMatchViewState extends State<_NoMatchView> {
 
-  @override
-  void initState() {
-    super.initState();
-    _pulse = AnimationController(
-        vsync: this, duration: const Duration(milliseconds: 1800))
-      ..repeat(reverse: true);
-  }
+  static const _cyan    = Color(0xFF44DDFF);
+  static const _pink    = Color(0xFFFF44BB);
+  static const _purple  = Color(0xFFBB44FF);
+  static const _gold    = Color(0xFFFFDD44);
 
-  @override
-  void dispose() {
-    _pulse.dispose();
-    super.dispose();
-  }
+  Widget _pos(double fx, double fy, Widget child) => Positioned(
+    left: fx, top: fy, child: child);
+
+  Widget _glowIcon(IconData icon, Color color, double size) => Container(
+    decoration: BoxDecoration(
+      shape: BoxShape.circle,
+      boxShadow: [BoxShadow(color: color.withOpacity(0.7), blurRadius: 14)]),
+    child: Icon(icon, color: color, size: size));
+
+  Widget _glowText(String char, Color color, double size) => Text(char,
+    style: TextStyle(fontSize: size, color: color, shadows: [
+      Shadow(color: color, blurRadius: 10),
+      Shadow(color: color.withOpacity(0.5), blurRadius: 22),
+    ]));
 
   @override
   Widget build(BuildContext context) {
-    return Column(children: [
-      // ── Header ──────────────────────────────────────────
-      Padding(
-        padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
-        child: Row(children: [
-          Text('Ping', style: GoogleFonts.spaceGrotesk(
-            fontSize: 28, fontWeight: FontWeight.w800, color: Colors.white,
-            shadows: neonTextGlow(AppColors.magenta))),
-        ]),
-      ),
+    final sz = MediaQuery.of(context).size;
+    final w = sz.width;
+    final h = sz.height;
 
-      // ── Centered empty state ─────────────────────────────
-      Expanded(child: Center(child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 36),
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
+    return Stack(children: [
+      // ── Scattered floating decorations ──────────────────
+      _pos(w*0.12, h*0.19, _glowIcon(Icons.favorite_border, _pink,   24)),
+      _pos(w*0.38, h*0.24, _glowIcon(Icons.favorite_border, _cyan,   16)),
+      _pos(w*0.78, h*0.36, _glowIcon(Icons.favorite_border, _pink,   20)),
+      _pos(w*0.78, h*0.70, _glowIcon(Icons.favorite_border, _purple, 16)),
+      _pos(w*0.70, h*0.14, _glowIcon(Icons.bolt_rounded,    _cyan,   30)),
+      _pos(w*0.08, h*0.70, _glowIcon(Icons.bolt_rounded,    _pink,   26)),
+      _pos(w*0.10, h*0.43, _glowIcon(Icons.local_bar,       _cyan,   22)),
+      _pos(w*0.72, h*0.43, _glowIcon(Icons.local_bar,       _cyan,   20)),
+      _pos(w*0.25, h*0.37, _glowText('✦', _gold, 14)),
+      _pos(w*0.66, h*0.29, _glowText('✦', _gold, 12)),
+      _pos(w*0.57, h*0.21, _glowText('✦', _gold, 10)),
+      _pos(w*0.82, h*0.52, _glowText('✦', _gold, 10)),
 
-          // Pulsing bolt
-          AnimatedBuilder(
-            animation: _pulse,
-            builder: (_, __) => Container(
-              width: 130, height: 130,
+      // ── Main content ────────────────────────────────────
+      Column(children: [
+        // Header
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
+          child: Row(children: [
+            Text('ping', style: GoogleFonts.badScript(
+              fontSize: 28, color: Colors.white,
+              shadows: const [
+                Shadow(color: Color(0xFF003EAA), blurRadius: 140),
+                Shadow(color: Color(0xFF0066DD), blurRadius: 100),
+                Shadow(color: Color(0xFF0099FF), blurRadius: 70),
+                Shadow(color: Color(0xFF33BBFF), blurRadius: 40),
+                Shadow(color: Color(0xFF77DDFF), blurRadius: 18),
+                Shadow(color: Color(0xFFBBEEFF), blurRadius: 7),
+                Shadow(color: Color(0xFFAAEEFF), blurRadius: 4),
+                Shadow(color: Colors.white,      blurRadius: 1),
+              ])),
+          ]),
+        ),
+
+        Expanded(child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const SizedBox(height: 20),
+
+            // ── Big centered pink bolt ───────────────────────
+            Container(
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 boxShadow: [
-                  BoxShadow(
-                    color: AppColors.magenta
-                        .withOpacity(0.18 + 0.18 * _pulse.value),
-                    blurRadius: 55 + 25 * _pulse.value,
-                    spreadRadius: 8 + 12 * _pulse.value),
-                  BoxShadow(
-                    color: AppColors.violet
-                        .withOpacity(0.10 + 0.10 * _pulse.value),
-                    blurRadius: 40,
-                    spreadRadius: 4),
+                  BoxShadow(color: _pink.withOpacity(0.7), blurRadius: 40),
+                  BoxShadow(color: _pink.withOpacity(0.4), blurRadius: 80),
                 ]),
-              child: ShaderMask(
-                shaderCallback: (b) => const LinearGradient(
-                  colors: [AppColors.cyan, AppColors.magenta, AppColors.violet],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ).createShader(b),
-                child: const Icon(
-                    Icons.bolt_rounded, size: 100, color: Colors.white)),
+              child: const Icon(Icons.bolt_rounded, color: _pink, size: 110)),
+
+            const SizedBox(height: 24),
+
+            Text('No Ping Yet',
+              style: GoogleFonts.nunito(
+                fontSize: 28, fontWeight: FontWeight.w900,
+                color: Colors.white, letterSpacing: -0.3)),
+
+            const SizedBox(height: 12),
+
+            Text(
+              'Head to Discover to find\nyour ping for tonight',
+              textAlign: TextAlign.center,
+              style: GoogleFonts.nunito(
+                fontSize: 15, color: AppColors.t2, height: 1.6)),
+
+            const SizedBox(height: 40),
+
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 36),
+              child: GradientButton(
+                label: "Find Tonight's Ping  ⚡",
+                onPressed: widget.onGoToDiscover ?? () {},
+                gradient: const LinearGradient(
+                  colors: [AppColors.magenta, AppColors.violet],
+                  begin: Alignment.centerLeft,
+                  end: Alignment.centerRight),
+                glowColor: AppColors.magenta),
             ),
-          ),
-
-          const SizedBox(height: 36),
-
-          // Title
-          Text('No Ping Yet',
-            style: GoogleFonts.spaceGrotesk(
-              fontSize: 26, fontWeight: FontWeight.w800, color: AppColors.t1,
-              letterSpacing: -0.3,
-              shadows: neonTextGlow(AppColors.magenta, intensity: 0.35))),
-
-          const SizedBox(height: 12),
-
-          // Subtitle
-          Text(
-            'Head to Discover to find\nyour ping for tonight',
-            textAlign: TextAlign.center,
-            style: GoogleFonts.spaceGrotesk(
-              fontSize: 15, color: AppColors.t2, height: 1.6)),
-
-          const SizedBox(height: 40),
-
-          // CTA button
-          GradientButton(
-            label: 'Find Tonight\'s Ping  ⚡',
-            onPressed: widget.onGoToDiscover ?? () {},
-            gradient: const LinearGradient(
-              colors: [AppColors.magenta, AppColors.violet],
-              begin: Alignment.centerLeft,
-              end: Alignment.centerRight),
-            glowColor: AppColors.magenta),
-        ]),
-      ))),
+          ],
+        )),
+      ]),
     ]);
   }
 }
@@ -282,7 +295,7 @@ class _ActiveSessionViewState extends State<_ActiveSessionView> {
             decoration: BoxDecoration(
               color: Colors.white.withValues(alpha: 0.18),
               borderRadius: BorderRadius.circular(2))),
-          Text('Share Media', style: GoogleFonts.spaceGrotesk(
+          Text('Share Media', style: GoogleFonts.nunito(
             fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.t1)),
           const SizedBox(height: 16),
           Row(children: [
@@ -369,17 +382,17 @@ class _ActiveSessionViewState extends State<_ActiveSessionView> {
                 shape: BoxShape.circle,
                 color: AppColors.nope.withOpacity(0.12),
                 border: Border.all(color: AppColors.nope.withOpacity(0.35))),
-              child: Icon(Icons.cancel_outlined,
+              child: const Icon(Icons.cancel_outlined,
                   color: AppColors.nope, size: 26)),
             const SizedBox(height: 16),
             Text('End this ping?',
-              style: GoogleFonts.spaceGrotesk(
+              style: GoogleFonts.nunito(
                 fontSize: 20, fontWeight: FontWeight.w800, color: AppColors.t1)),
             const SizedBox(height: 10),
             Text(
               'Your session with ${widget.match.profile.name} will end and you won\'t be able to message them after.',
               textAlign: TextAlign.center,
-              style: GoogleFonts.spaceGrotesk(
+              style: GoogleFonts.nunito(
                 fontSize: 13, color: AppColors.t2, height: 1.5)),
             const SizedBox(height: 24),
             Row(children: [
@@ -392,7 +405,7 @@ class _ActiveSessionViewState extends State<_ActiveSessionView> {
                     border: Border.all(color: Colors.white.withOpacity(0.15)),
                     color: Colors.white.withOpacity(0.06)),
                   child: Center(child: Text('Cancel',
-                    style: GoogleFonts.spaceGrotesk(
+                    style: GoogleFonts.nunito(
                       fontSize: 14, fontWeight: FontWeight.w600,
                       color: AppColors.t2)))))),
               const SizedBox(width: 12),
@@ -406,7 +419,7 @@ class _ActiveSessionViewState extends State<_ActiveSessionView> {
                     border: Border.all(color: AppColors.nope.withOpacity(0.6)),
                     boxShadow: neonGlow(AppColors.nope, intensity: 0.3)),
                   child: Center(child: Text('End Session',
-                    style: GoogleFonts.spaceGrotesk(
+                    style: GoogleFonts.nunito(
                       fontSize: 14, fontWeight: FontWeight.w800,
                       color: AppColors.nope)))))),
             ]),
@@ -464,7 +477,7 @@ class _ActiveSessionViewState extends State<_ActiveSessionView> {
                 color: AppColors.cyan.withOpacity(0.07),
                 border: Border.all(color: AppColors.cyan.withOpacity(0.28)),
                 borderRadius: BorderRadius.circular(20)),
-              child: Text(_quickReplies[i], style: GoogleFonts.spaceGrotesk(
+              child: Text(_quickReplies[i], style: GoogleFonts.nunito(
                 fontSize: 12, fontWeight: FontWeight.w600,
                 color: AppColors.cyan))))))),
 
@@ -496,11 +509,11 @@ class _ActiveSessionViewState extends State<_ActiveSessionView> {
               border: Border.all(color: Colors.white.withOpacity(0.10))),
             child: TextField(
               controller: _msgCtrl,
-              style: GoogleFonts.spaceGrotesk(
+              style: GoogleFonts.nunito(
                   fontSize: 14, color: AppColors.t1),
               decoration: InputDecoration(
                 hintText: 'Transmit a message…',
-                hintStyle: GoogleFonts.spaceGrotesk(
+                hintStyle: GoogleFonts.nunito(
                     fontSize: 14, color: AppColors.t3),
                 border: InputBorder.none,
                 contentPadding: const EdgeInsets.symmetric(
@@ -557,9 +570,9 @@ class _ActiveSessionViewState extends State<_ActiveSessionView> {
             onTap: () => _showProfileCard(context),
             child: Container(
               width: 46, height: 46,
-              decoration: BoxDecoration(
+              decoration: const BoxDecoration(
                 shape: BoxShape.circle,
-                gradient: const LinearGradient(
+                gradient: LinearGradient(
                   colors: [AppColors.cyan, AppColors.violet],
                   begin: Alignment.topLeft, end: Alignment.bottomRight)),
               padding: const EdgeInsets.all(2),
@@ -571,20 +584,20 @@ class _ActiveSessionViewState extends State<_ActiveSessionView> {
                     color: AppColors.surface,
                     alignment: Alignment.center,
                     child: Text(profile.initial,
-                      style: GoogleFonts.spaceGrotesk(
+                      style: GoogleFonts.nunito(
                         fontSize: 16, fontWeight: FontWeight.w700,
                         color: AppColors.cyan))),
                   errorWidget: (_, __, ___) => Container(
                     color: AppColors.surface,
                     alignment: Alignment.center,
                     child: Text(profile.initial,
-                      style: GoogleFonts.spaceGrotesk(
+                      style: GoogleFonts.nunito(
                         fontSize: 16, fontWeight: FontWeight.w700,
                         color: AppColors.cyan))))))),
           const SizedBox(width: 10),
           Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(profile.name,
-              style: GoogleFonts.spaceGrotesk(
+              style: GoogleFonts.nunito(
                 fontSize: 16, fontWeight: FontWeight.w700,
                 color: AppColors.t1)),
             Row(children: [
@@ -597,7 +610,7 @@ class _ActiveSessionViewState extends State<_ActiveSessionView> {
                     color: AppColors.green.withOpacity(0.8),
                     blurRadius: 5)])),
               Text('In venue now',
-                style: GoogleFonts.spaceGrotesk(
+                style: GoogleFonts.nunito(
                   fontSize: 11, color: AppColors.green)),
             ]),
           ]),
@@ -611,18 +624,18 @@ class _ActiveSessionViewState extends State<_ActiveSessionView> {
           // Timer ring
           _TimerRing(
             remaining: widget.remaining,
-            total: const Duration(minutes: 30),
+            total: const Duration(minutes: 20),
             color: _timerColor,
             size: 52),
           const SizedBox(width: 12),
           Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(_timeLabel,
-              style: GoogleFonts.spaceGrotesk(
+              style: GoogleFonts.nunito(
                 fontSize: 22, fontWeight: FontWeight.w800,
                 color: _timerColor,
                 shadows: neonTextGlow(_timerColor, intensity: 0.5))),
             Text('session remaining',
-              style: GoogleFonts.spaceGrotesk(
+              style: GoogleFonts.nunito(
                 fontSize: 11, color: AppColors.t3)),
           ]),
           const Spacer(),
@@ -651,8 +664,8 @@ class _ActiveSessionViewState extends State<_ActiveSessionView> {
                   const Icon(Icons.bolt_rounded,
                       size: 14, color: AppColors.cyan),
                   const SizedBox(width: 3),
-                  Text('+15 min',
-                    style: GoogleFonts.spaceGrotesk(
+                  Text('+10 min',
+                    style: GoogleFonts.nunito(
                       fontSize: 12, fontWeight: FontWeight.w700,
                       color: AppColors.cyan)),
                   const SizedBox(width: 6),
@@ -663,7 +676,7 @@ class _ActiveSessionViewState extends State<_ActiveSessionView> {
                       color: AppColors.magenta.withOpacity(0.18),
                       borderRadius: BorderRadius.circular(8)),
                     child: Text('1 ping',
-                      style: GoogleFonts.spaceGrotesk(
+                      style: GoogleFonts.nunito(
                         fontSize: 10, fontWeight: FontWeight.w700,
                         color: AppColors.magenta))),
                 ]))),
@@ -681,7 +694,7 @@ class _ActiveSessionViewState extends State<_ActiveSessionView> {
                 border: Border.all(color: AppColors.nope.withOpacity(0.4)),
                 borderRadius: BorderRadius.circular(20)),
               child: Text('End',
-                style: GoogleFonts.spaceGrotesk(
+                style: GoogleFonts.nunito(
                   fontSize: 12, fontWeight: FontWeight.w700,
                   color: AppColors.nope)))),
         ]),
@@ -713,7 +726,7 @@ class _ActiveSessionViewState extends State<_ActiveSessionView> {
           border: isMe ? null : Border.all(color: Colors.white.withValues(alpha: 0.08)),
           boxShadow: isMe ? neonGlow(AppColors.magenta, intensity: 0.3) : null),
         child: Text(m.text,
-          style: GoogleFonts.spaceGrotesk(
+          style: GoogleFonts.nunito(
             fontSize: 14, color: Colors.white, height: 1.4)));
     }
 
@@ -730,7 +743,7 @@ class _ActiveSessionViewState extends State<_ActiveSessionView> {
                   shape: BoxShape.circle, color: AppColors.surface),
               alignment: Alignment.center,
               child: Text(widget.match.profile.initial,
-                style: GoogleFonts.spaceGrotesk(
+                style: GoogleFonts.nunito(
                   fontSize: 11, fontWeight: FontWeight.w700,
                   color: AppColors.cyan))),
             const SizedBox(width: 8),
@@ -796,7 +809,7 @@ class _ActiveSessionViewState extends State<_ActiveSessionView> {
             shape: BoxShape.circle, color: AppColors.surface),
         alignment: Alignment.center,
         child: Text(widget.match.profile.initial,
-          style: GoogleFonts.spaceGrotesk(
+          style: GoogleFonts.nunito(
             fontSize: 11, fontWeight: FontWeight.w700,
             color: AppColors.cyan))),
       const SizedBox(width: 8),
@@ -851,7 +864,7 @@ class _MediaOption extends StatelessWidget {
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           Icon(icon, color: color, size: 26),
           const SizedBox(height: 6),
-          Text(label, style: GoogleFonts.spaceGrotesk(
+          Text(label, style: GoogleFonts.nunito(
             fontSize: 11, fontWeight: FontWeight.w600, color: color)),
         ]),
       ),
@@ -1093,13 +1106,13 @@ class _ProfileCardSheet extends StatelessWidget {
                   color: AppColors.nope, size: 26)),
             const SizedBox(height: 16),
             Text('Block ${profile.name}?',
-              style: GoogleFonts.spaceGrotesk(
+              style: GoogleFonts.nunito(
                 fontSize: 20, fontWeight: FontWeight.w800, color: AppColors.t1)),
             const SizedBox(height: 10),
             Text(
               '${profile.name} won\'t appear on your Discover again. Your session will end immediately.',
               textAlign: TextAlign.center,
-              style: GoogleFonts.spaceGrotesk(
+              style: GoogleFonts.nunito(
                 fontSize: 13, color: AppColors.t2, height: 1.5)),
             const SizedBox(height: 24),
             Row(children: [
@@ -1113,7 +1126,7 @@ class _ProfileCardSheet extends StatelessWidget {
                         color: Colors.white.withValues(alpha: 0.15)),
                     color: Colors.white.withValues(alpha: 0.06)),
                   child: Center(child: Text('Cancel',
-                    style: GoogleFonts.spaceGrotesk(
+                    style: GoogleFonts.nunito(
                       fontSize: 14, fontWeight: FontWeight.w600,
                       color: AppColors.t2)))))),
               const SizedBox(width: 12),
@@ -1127,7 +1140,7 @@ class _ProfileCardSheet extends StatelessWidget {
                     border: Border.all(
                         color: AppColors.nope.withValues(alpha: 0.6))),
                   child: Center(child: Text('Block',
-                    style: GoogleFonts.spaceGrotesk(
+                    style: GoogleFonts.nunito(
                       fontSize: 14, fontWeight: FontWeight.w800,
                       color: AppColors.nope)))))),
             ]),
@@ -1171,13 +1184,13 @@ class _ProfileCardSheet extends StatelessWidget {
               placeholder: (_, __) => Container(
                 color: const Color(0xFF1A0035),
                 child: Center(child: Text(profile.initial,
-                  style: GoogleFonts.spaceGrotesk(
+                  style: GoogleFonts.nunito(
                     fontSize: 72, fontWeight: FontWeight.w800,
                     color: AppColors.cyan)))),
               errorWidget: (_, __, ___) => Container(
                 color: const Color(0xFF1A0035),
                 child: Center(child: Text(profile.initial,
-                  style: GoogleFonts.spaceGrotesk(
+                  style: GoogleFonts.nunito(
                     fontSize: 72, fontWeight: FontWeight.w800,
                     color: AppColors.cyan))))),
 
@@ -1204,7 +1217,7 @@ class _ProfileCardSheet extends StatelessWidget {
                 children: [
                   // Name + age
                   Text('${profile.name}, ${profile.age}',
-                    style: GoogleFonts.spaceGrotesk(
+                    style: GoogleFonts.nunito(
                       fontSize: 34, fontWeight: FontWeight.w900,
                       color: Colors.white,
                       shadows: neonTextGlow(AppColors.magenta, intensity: 0.5))),
@@ -1212,7 +1225,7 @@ class _ProfileCardSheet extends StatelessWidget {
                   // Pronouns + location
                   Row(children: [
                     Text(profile.pronouns,
-                      style: GoogleFonts.spaceGrotesk(
+                      style: GoogleFonts.nunito(
                         fontSize: 13, color: Colors.white70)),
                     const SizedBox(width: 10),
                     Container(
@@ -1225,7 +1238,7 @@ class _ProfileCardSheet extends StatelessWidget {
                       size: 13, color: AppColors.cyan),
                     const SizedBox(width: 3),
                     Text(profile.location,
-                      style: GoogleFonts.spaceGrotesk(
+                      style: GoogleFonts.nunito(
                         fontSize: 13, color: AppColors.cyan)),
                   ]),
 
@@ -1233,7 +1246,7 @@ class _ProfileCardSheet extends StatelessWidget {
 
                   // Bio
                   Text(profile.bio,
-                    style: GoogleFonts.spaceGrotesk(
+                    style: GoogleFonts.nunito(
                       fontSize: 14, color: Colors.white70, height: 1.45)),
 
                   const SizedBox(height: 14),
@@ -1248,7 +1261,7 @@ class _ProfileCardSheet extends StatelessWidget {
                         borderRadius: BorderRadius.circular(20),
                         border: Border.all(
                             color: AppColors.magenta.withValues(alpha: 0.55))),
-                      child: Text(t, style: GoogleFonts.spaceGrotesk(
+                      child: Text(t, style: GoogleFonts.nunito(
                         fontSize: 12, fontWeight: FontWeight.w600,
                         color: AppColors.magenta)))).toList()),
 
@@ -1277,7 +1290,7 @@ class _ProfileCardSheet extends StatelessWidget {
                                     color: AppColors.t2, size: 15),
                                 const SizedBox(width: 7),
                                 Text('End Session',
-                                  style: GoogleFonts.spaceGrotesk(
+                                  style: GoogleFonts.nunito(
                                     fontSize: 12, fontWeight: FontWeight.w700,
                                     color: AppColors.t2)),
                               ]),
@@ -1303,7 +1316,7 @@ class _ProfileCardSheet extends StatelessWidget {
                                     color: AppColors.nope, size: 15),
                                 const SizedBox(width: 7),
                                 Text('Block & End',
-                                  style: GoogleFonts.spaceGrotesk(
+                                  style: GoogleFonts.nunito(
                                     fontSize: 12, fontWeight: FontWeight.w700,
                                     color: AppColors.nope)),
                               ]),

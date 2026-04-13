@@ -21,7 +21,8 @@
       "Bash(find:*)",
       "Bash(pkill:*)",
       "Bash(dart analyze:*)",
-      "Bash(pip3 install:*)"
+      "Bash(pip3 install:*)",
+      "Bash(for f:*)"
     ]
   },
   "enabledPlugins": {

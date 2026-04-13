@@ -22,7 +22,7 @@ class TermsScreen extends StatelessWidget {
           ),
           title: Text(
             'Terms & Privacy',
-            style: GoogleFonts.spaceGrotesk(
+            style: GoogleFonts.nunito(
               fontSize: 17,
               fontWeight: FontWeight.w700,
               color: Colors.white,
@@ -303,7 +303,7 @@ class _SectionHeader extends StatelessWidget {
         padding: const EdgeInsets.only(top: 24, bottom: 6),
         child: Text(
           text,
-          style: GoogleFonts.spaceGrotesk(
+          style: GoogleFonts.nunito(
             fontSize: 11,
             fontWeight: FontWeight.w800,
             letterSpacing: 4.0,
@@ -321,7 +321,7 @@ class _LastUpdated extends StatelessWidget {
         padding: const EdgeInsets.only(bottom: 12),
         child: Text(
           text,
-          style: GoogleFonts.spaceGrotesk(
+          style: GoogleFonts.nunito(
             fontSize: 11,
             color: Colors.white.withValues(alpha: 0.35),
           ),
@@ -337,7 +337,7 @@ class _SectionTitle extends StatelessWidget {
         padding: const EdgeInsets.only(top: 20, bottom: 6),
         child: Text(
           text,
-          style: GoogleFonts.spaceGrotesk(
+          style: GoogleFonts.nunito(
             fontSize: 14,
             fontWeight: FontWeight.w700,
             color: Colors.white,
@@ -354,7 +354,7 @@ class _Body extends StatelessWidget {
         padding: const EdgeInsets.only(bottom: 4),
         child: Text(
           text,
-          style: GoogleFonts.spaceGrotesk(
+          style: GoogleFonts.nunito(
             fontSize: 13,
             color: Colors.white.withValues(alpha: 0.68),
             height: 1.65,

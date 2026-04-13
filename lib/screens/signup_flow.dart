@@ -218,7 +218,7 @@ class _SignupFlowState extends State<SignupFlow> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
           content: Text('Verification email resent!',
-              style: GoogleFonts.dmSans()),
+              style: GoogleFonts.nunito()),
           backgroundColor: AppColors.primary,
         ));
       }
@@ -519,12 +519,12 @@ class _MethodPicker extends StatelessWidget {
           ),
           SizedBox(height: 24 * scale),
           Text('Join\nClubPing',
-              style: GoogleFonts.outfit(
+              style: GoogleFonts.nunito(
                   fontSize: 32 * scale, fontWeight: FontWeight.w800,
                   color: AppColors.t1, height: 1.2)),
           SizedBox(height: 8 * scale),
           Text('Choose how to create your account.',
-              style: GoogleFonts.dmSans(
+              style: GoogleFonts.nunito(
                   fontSize: 15, color: AppColors.t2, height: 1.5)),
           const SizedBox(height: 32),
 
@@ -586,13 +586,13 @@ class _MethodPicker extends StatelessWidget {
               ),
               child: RichText(
                 text: TextSpan(
-                  style: GoogleFonts.dmSans(
+                  style: GoogleFonts.nunito(
                       fontSize: 14, color: AppColors.t2),
                   children: [
                     const TextSpan(text: 'Already have an account? '),
                     TextSpan(
                       text: 'Log in',
-                      style: GoogleFonts.dmSans(
+                      style: GoogleFonts.nunito(
                         color: AppColors.primary,
                         fontWeight: FontWeight.w600,
                         decoration: TextDecoration.underline,
@@ -607,7 +607,7 @@ class _MethodPicker extends StatelessWidget {
           const SizedBox(height: 16),
           Center(
             child: Text('By continuing you agree to our Terms & Privacy',
-                style: GoogleFonts.dmSans(
+                style: GoogleFonts.nunito(
                     fontSize: 11, color: AppColors.t3),
                 textAlign: TextAlign.center),
           ),
@@ -660,12 +660,12 @@ class _MethodCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(label,
-                      style: GoogleFonts.dmSans(
+                      style: GoogleFonts.nunito(
                           fontSize: 15, fontWeight: FontWeight.w700,
                           color: AppColors.textPrimary)),
                   const SizedBox(height: 2),
                   Text(subtitle,
-                      style: GoogleFonts.dmSans(
+                      style: GoogleFonts.nunito(
                           fontSize: 12, color: AppColors.textMuted)),
                 ],
               ),
@@ -782,13 +782,13 @@ class _PhoneOtpStep extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text('Enter the\ncode',
-              style: GoogleFonts.dmSans(
+              style: GoogleFonts.nunito(
                   fontSize: 28, fontWeight: FontWeight.w800,
                   color: AppColors.textPrimary, height: 1.2)),
           const SizedBox(height: 8),
           Text(
             'Sent to ${state._phoneCtrl.text.trim()}',
-            style: GoogleFonts.dmSans(
+            style: GoogleFonts.nunito(
                 fontSize: 14, color: AppColors.textSecondary),
           ),
           const SizedBox(height: 32),
@@ -821,7 +821,7 @@ class _PhoneOtpStep extends StatelessWidget {
                 state._goTo(_FlowStep.credEntry);
               },
               child: Text('Resend code',
-                  style: GoogleFonts.dmSans(
+                  style: GoogleFonts.nunito(
                       fontSize: 13,
                       color: AppColors.primary,
                       fontWeight: FontWeight.w600,
@@ -860,20 +860,20 @@ class _EmailVerifyStep extends StatelessWidget {
           const SizedBox(height: 28),
 
           Text('Check your inbox',
-              style: GoogleFonts.dmSans(
+              style: GoogleFonts.nunito(
                   fontSize: 26, fontWeight: FontWeight.w800,
                   color: AppColors.textPrimary),
               textAlign: TextAlign.center),
           const SizedBox(height: 10),
           Text(
             'We sent a verification link to\n${state._emailCtrl.text.trim()}',
-            style: GoogleFonts.dmSans(
+            style: GoogleFonts.nunito(
                 fontSize: 14, color: AppColors.textSecondary, height: 1.6),
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: 8),
           Text('Tap the link in the email, then come back here.',
-              style: GoogleFonts.dmSans(
+              style: GoogleFonts.nunito(
                   fontSize: 13, color: AppColors.textMuted, height: 1.5),
               textAlign: TextAlign.center),
 
@@ -897,7 +897,7 @@ class _EmailVerifyStep extends StatelessWidget {
             child: GestureDetector(
               onTap: state._resendVerificationEmail,
               child: Text('Resend email',
-                  style: GoogleFonts.dmSans(
+                  style: GoogleFonts.nunito(
                       fontSize: 13,
                       color: AppColors.primary,
                       fontWeight: FontWeight.w600,
@@ -947,7 +947,7 @@ class _Step2 extends StatelessWidget {
           ),
           const SizedBox(height: 20),
           Text('Gender',
-              style: GoogleFonts.dmSans(
+              style: GoogleFonts.nunito(
                   fontSize: 13, fontWeight: FontWeight.w600,
                   color: AppColors.textSecondary)),
           const SizedBox(height: 10),
@@ -1021,12 +1021,12 @@ class _Step3 extends StatelessWidget {
                     ),
                     const SizedBox(height: 14),
                     Text('Tap to add photo',
-                        style: GoogleFonts.dmSans(
+                        style: GoogleFonts.nunito(
                             fontSize: 15, fontWeight: FontWeight.w600,
                             color: AppColors.textPrimary)),
                     const SizedBox(height: 6),
                     Text('JPG or PNG · Max 10MB',
-                        style: GoogleFonts.dmSans(
+                        style: GoogleFonts.nunito(
                             fontSize: 13, color: AppColors.textMuted)),
                   ],
                 ),
@@ -1108,7 +1108,7 @@ class _GenderPrefStep extends StatelessWidget {
                     ),
                     const SizedBox(width: 16),
                     Text(label,
-                        style: GoogleFonts.dmSans(
+                        style: GoogleFonts.nunito(
                           fontSize: 16,
                           fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
                           color: selected ? AppColors.t1 : AppColors.textSecondary,
@@ -1164,7 +1164,7 @@ class _Step4 extends StatelessWidget {
               borderRadius: BorderRadius.circular(20),
             ),
             child: Text('${state._tags.length} / 5 selected',
-                style: GoogleFonts.dmSans(
+                style: GoogleFonts.nunito(
                     fontSize: 13, fontWeight: FontWeight.w600,
                     color: state._tags.isNotEmpty
                         ? Colors.white
@@ -1217,13 +1217,13 @@ class _Step5 extends StatelessWidget {
           ),
           const SizedBox(height: 32),
           Text("You're in.",
-              style: GoogleFonts.dmSans(
+              style: GoogleFonts.nunito(
                   fontSize: 32, fontWeight: FontWeight.w800,
                   color: AppColors.textPrimary, height: 1.1)),
           const SizedBox(height: 12),
           Text(
             'Your profile is live.\nStart discovering who\'s here tonight.',
-            style: GoogleFonts.dmSans(
+            style: GoogleFonts.nunito(
                 fontSize: 16, color: AppColors.textSecondary, height: 1.6),
             textAlign: TextAlign.center,
           ),
@@ -1283,12 +1283,12 @@ class _StepScaffold extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(title,
-              style: GoogleFonts.outfit(
+              style: GoogleFonts.nunito(
                   fontSize: 28 * scale, fontWeight: FontWeight.w800,
                   color: AppColors.t1, height: 1.2)),
           SizedBox(height: 7 * scale),
           Text(subtitle,
-              style: GoogleFonts.dmSans(
+              style: GoogleFonts.nunito(
                   fontSize: 14, color: AppColors.t2, height: 1.55)),
           SizedBox(height: 28 * scale),
           child,
@@ -1332,12 +1332,12 @@ class _LoginPromptBanner extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(message,
-              style: GoogleFonts.dmSans(color: AppColors.t1, fontSize: 13)),
+              style: GoogleFonts.nunito(color: AppColors.t1, fontSize: 13)),
           const SizedBox(height: 8),
           GestureDetector(
             onTap: onLoginTap,
             child: Text('Log in instead  →',
-                style: GoogleFonts.dmSans(
+                style: GoogleFonts.nunito(
                     fontSize: 13,
                     fontWeight: FontWeight.w700,
                     color: AppColors.primary,
@@ -1366,7 +1366,7 @@ class _ErrorBanner extends StatelessWidget {
         border: Border.all(color: AppColors.nope.withValues(alpha: 0.2)),
       ),
       child: Text(message,
-          style: GoogleFonts.dmSans(color: AppColors.nope, fontSize: 13)),
+          style: GoogleFonts.nunito(color: AppColors.nope, fontSize: 13)),
     );
   }
 }
@@ -1461,7 +1461,7 @@ class _OtpInputState extends State<_OtpInput> {
           textAlign: TextAlign.center,
           maxLength: 1,
           inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-          style: GoogleFonts.dmSans(
+          style: GoogleFonts.nunito(
               fontSize: 22, fontWeight: FontWeight.w700,
               color: AppColors.textPrimary),
           decoration: InputDecoration(

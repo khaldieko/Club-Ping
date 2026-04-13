@@ -29,7 +29,6 @@ class _ProfileScreenState extends State<ProfileScreen>
   static const int _weeklyMax = 9;
 
   late final AnimationController _holoCtrl;
-  late final AnimationController _eqCtrl;
   late final AnimationController _ringCtrl;
   late final AnimationController _lightningCtrl;
 
@@ -38,10 +37,8 @@ class _ProfileScreenState extends State<ProfileScreen>
     super.initState();
     _holoCtrl = AnimationController(vsync: this,
         duration: const Duration(seconds: 4))..repeat();
-    _eqCtrl   = AnimationController(vsync: this,
-        duration: const Duration(milliseconds: 1400))..repeat();
     _ringCtrl = AnimationController(vsync: this,
-        duration: const Duration(seconds: 6))..repeat();
+        duration: const Duration(seconds: 3))..repeat();
     _lightningCtrl = AnimationController(vsync: this,
         duration: const Duration(milliseconds: 2800))..repeat();
     _loadSavedPhoto();
@@ -60,7 +57,7 @@ class _ProfileScreenState extends State<ProfileScreen>
 
   @override
   void dispose() {
-    _holoCtrl.dispose(); _eqCtrl.dispose();
+    _holoCtrl.dispose();
     _ringCtrl.dispose(); _lightningCtrl.dispose();
     super.dispose();
   }
@@ -104,7 +101,7 @@ class _ProfileScreenState extends State<ProfileScreen>
               colors: [AppColors.cyan, AppColors.magenta]).createShader(b),
             child: const Icon(Icons.bolt_rounded, size: 36)),
           const SizedBox(height: 12),
-          Text('How Referrals Work', style: GoogleFonts.spaceGrotesk(
+          Text('How Referrals Work', style: GoogleFonts.nunito(
               fontSize: 17, fontWeight: FontWeight.w800, color: AppColors.t1)),
           const SizedBox(height: 14),
           _infoRow('⚡', 'Share your link with a friend'),
@@ -125,7 +122,7 @@ class _ProfileScreenState extends State<ProfileScreen>
     child: Row(children: [
       Text(emoji, style: const TextStyle(fontSize: 15)),
       const SizedBox(width: 10),
-      Expanded(child: Text(text, style: GoogleFonts.spaceGrotesk(
+      Expanded(child: Text(text, style: GoogleFonts.nunito(
           fontSize: 13, color: AppColors.t2, height: 1.4))),
     ]),
   );
@@ -141,7 +138,7 @@ class _ProfileScreenState extends State<ProfileScreen>
               colors: [Color(0xFF0D0828), Color(0xFF0A0025), Color(0xFF05001A)],
               begin: Alignment.topLeft, end: Alignment.bottomRight)),
           child: Center(child: Text('A',
-            style: GoogleFonts.spaceGrotesk(
+            style: GoogleFonts.nunito(
               fontSize: size * 0.55, fontWeight: FontWeight.w800,
               foreground: Paint()..shader = LinearGradient(colors: [
                 Color.lerp(AppColors.cyan, Colors.white, 0.3 + 0.1 * pulse)!,
@@ -218,41 +215,27 @@ class _ProfileScreenState extends State<ProfileScreen>
                       child: SizedBox(
                         width: eqD + 12, height: eqD + 12,
                         child: Stack(alignment: Alignment.center, children: [
+                          // Neon ring glow
                           AnimatedBuilder(
-                            animation: _eqCtrl,
+                            animation: _ringCtrl,
                             builder: (_, __) => CustomPaint(
-                              painter: _CircularEQPainter(
-                                t: _eqCtrl.value, avatarRadius: avatarD / 2)),
+                              painter: _NeonRingPainter(
+                                t: _ringCtrl.value, avatarRadius: avatarD / 2)),
                           ),
-                          Container(
-                            width: avatarD + 10, height: avatarD + 10,
-                            decoration: BoxDecoration(shape: BoxShape.circle,
-                              boxShadow: [
-                                BoxShadow(
-                                  color: AppColors.magenta.withValues(alpha: 0.7),
-                                  blurRadius: 24, spreadRadius: 2),
-                                BoxShadow(
-                                  color: AppColors.cyan.withValues(alpha: 0.3),
-                                  blurRadius: 40, spreadRadius: 0),
-                              ])),
-                          Container(
-                            width: avatarD, height: avatarD,
-                            decoration: const BoxDecoration(
-                              shape: BoxShape.circle,
-                              gradient: LinearGradient(
-                                colors: [AppColors.cyan, AppColors.magenta, AppColors.violet],
-                                begin: Alignment.topLeft,
-                                end: Alignment.bottomRight)),
-                            padding: const EdgeInsets.all(2.5),
-                            child: ClipOval(child: _localPhoto != null
+                          // Avatar fills right up to the inner edge of the ring
+                          // ring center = avatarRadius+16, ring half-stroke = 3 → inner = avatarRadius+13
+                          ClipOval(
+                            child: SizedBox(
+                              width: avatarD + 26, height: avatarD + 26,
+                              child: _localPhoto != null
                                 ? Image.file(_localPhoto!, fit: BoxFit.cover)
                                 : CachedNetworkImage(
                                     imageUrl: '',
                                     fit: BoxFit.cover,
                                     errorWidget: (_, __, ___) =>
-                                        _buildHoloFallback(avatarD),
+                                        _buildHoloFallback(avatarD + 26),
                                     placeholder: (_, __) =>
-                                        _buildHoloFallback(avatarD)))),
+                                        _buildHoloFallback(avatarD + 26)))),
                         ]),
                       ),
                     )),
@@ -267,16 +250,16 @@ class _ProfileScreenState extends State<ProfileScreen>
                         text: TextSpan(children: [
                           TextSpan(
                             text: _displayName.isEmpty ? 'Your Name' : _displayName,
-                            style: GoogleFonts.spaceGrotesk(
+                            style: GoogleFonts.nunito(
                               fontSize: (h * 0.048).clamp(28.0, 40.0),
                               fontWeight: FontWeight.w900,
-                              foreground: Paint()..shader = LinearGradient(
+                              foreground: Paint()..shader = const LinearGradient(
                                 colors: [Colors.white, AppColors.magenta],
                               ).createShader(
-                                  Rect.fromLTWH(0, 0, 220, 50)))),
+                                  const Rect.fromLTWH(0, 0, 220, 50)))),
                           TextSpan(
                             text: '  24',
-                            style: GoogleFonts.spaceGrotesk(
+                            style: GoogleFonts.nunito(
                               fontSize: (h * 0.030).clamp(18.0, 26.0),
                               fontWeight: FontWeight.w500,
                               color: AppColors.t2)),
@@ -287,7 +270,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                         textAlign: TextAlign.center,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: GoogleFonts.spaceGrotesk(
+                        style: GoogleFonts.nunito(
                           fontSize: (h * 0.016).clamp(11.0, 14.0),
                           color: AppColors.t2.withValues(alpha: 0.85))),
                     ]),
@@ -351,7 +334,7 @@ class _ProfileScreenState extends State<ProfileScreen>
         AppColors.violet.withValues(alpha: 0.08),
       ]),
       border: Border.all(color: AppColors.magenta.withValues(alpha: 0.5))),
-    child: Text(label, style: GoogleFonts.spaceGrotesk(
+    child: Text(label, style: GoogleFonts.nunito(
       fontSize: 11, fontWeight: FontWeight.w600,
       color: AppColors.magenta)));
 
@@ -367,17 +350,23 @@ class _ProfileScreenState extends State<ProfileScreen>
             colors: [AppColors.magenta, AppColors.violet],
             begin: Alignment.centerLeft,
             end: Alignment.centerRight) : null,
-          color: primary ? null : Colors.white.withValues(alpha: 0.06),
+          color: primary ? null : Colors.white.withValues(alpha: 0.05),
           border: Border.all(
             color: primary
-              ? AppColors.magenta.withValues(alpha: 0.6)
-              : Colors.white.withValues(alpha: 0.12)),
-          boxShadow: primary ? neonGlow(AppColors.magenta, intensity: 0.45) : null),
+              ? AppColors.magenta.withValues(alpha: 0.8)
+              : AppColors.violet.withValues(alpha: 0.7),
+            width: 1.5),
+          boxShadow: primary
+            ? neonGlow(AppColors.magenta, intensity: 0.6)
+            : [
+                BoxShadow(color: AppColors.violet.withValues(alpha: 0.35), blurRadius: 12, spreadRadius: 0),
+                BoxShadow(color: AppColors.violet.withValues(alpha: 0.15), blurRadius: 24, spreadRadius: 0),
+              ]),
         child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
           Icon(icon, size: 16,
               color: primary ? Colors.white : AppColors.t2),
           const SizedBox(width: 7),
-          Text(label, style: GoogleFonts.spaceGrotesk(
+          Text(label, style: GoogleFonts.nunito(
             fontSize: 13, fontWeight: FontWeight.w700,
             color: primary ? Colors.white : AppColors.t1)),
         ]),
@@ -390,11 +379,15 @@ class _ProfileScreenState extends State<ProfileScreen>
     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
     decoration: BoxDecoration(
       gradient: LinearGradient(colors: [
-        AppColors.cyan.withValues(alpha: 0.1),
+        AppColors.cyan.withValues(alpha: 0.08),
         AppColors.violet.withValues(alpha: 0.06),
       ], begin: Alignment.topLeft, end: Alignment.bottomRight),
       borderRadius: BorderRadius.circular(18),
-      border: Border.all(color: AppColors.cyan.withValues(alpha: 0.25))),
+      border: Border.all(color: AppColors.cyan.withValues(alpha: 0.7), width: 1.5),
+      boxShadow: [
+        BoxShadow(color: AppColors.cyan.withValues(alpha: 0.25), blurRadius: 12, spreadRadius: 0),
+        BoxShadow(color: AppColors.cyan.withValues(alpha: 0.1), blurRadius: 24, spreadRadius: 0),
+      ]),
     child: Row(children: [
       Container(
         width: 44, height: 44,
@@ -409,14 +402,14 @@ class _ProfileScreenState extends State<ProfileScreen>
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(children: [
-            Text('VOID Nightclub', style: GoogleFonts.spaceGrotesk(
+            Text('VOID Nightclub', style: GoogleFonts.nunito(
               fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.t1)),
             const SizedBox(width: 8),
             _liveBadge(),
           ]),
           const SizedBox(height: 2),
           Text('You are here · 312 inside',
-            style: GoogleFonts.spaceGrotesk(fontSize: 11, color: AppColors.t2)),
+            style: GoogleFonts.nunito(fontSize: 11, color: AppColors.t2)),
         ],
       )),
       Container(
@@ -441,7 +434,7 @@ class _ProfileScreenState extends State<ProfileScreen>
         decoration: const BoxDecoration(
           shape: BoxShape.circle, color: AppColors.green)),
       const SizedBox(width: 4),
-      Text('LIVE', style: GoogleFonts.spaceGrotesk(
+      Text('LIVE', style: GoogleFonts.nunito(
         fontSize: 9, fontWeight: FontWeight.w800, color: AppColors.green)),
     ]));
 
@@ -450,12 +443,16 @@ class _ProfileScreenState extends State<ProfileScreen>
     padding: const EdgeInsets.all(14),
     decoration: BoxDecoration(
       gradient: LinearGradient(colors: [
-        AppColors.magenta.withValues(alpha: 0.12),
+        AppColors.magenta.withValues(alpha: 0.10),
         AppColors.violet.withValues(alpha: 0.07),
-        AppColors.cyan.withValues(alpha: 0.06),
+        AppColors.cyan.withValues(alpha: 0.05),
       ], begin: Alignment.topLeft, end: Alignment.bottomRight),
       borderRadius: BorderRadius.circular(18),
-      border: Border.all(color: AppColors.magenta.withValues(alpha: 0.3))),
+      border: Border.all(color: AppColors.magenta.withValues(alpha: 0.7), width: 1.5),
+      boxShadow: [
+        BoxShadow(color: AppColors.magenta.withValues(alpha: 0.25), blurRadius: 12, spreadRadius: 0),
+        BoxShadow(color: AppColors.magenta.withValues(alpha: 0.10), blurRadius: 24, spreadRadius: 0),
+      ]),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
@@ -463,9 +460,9 @@ class _ProfileScreenState extends State<ProfileScreen>
         Row(children: [
           Container(
             width: 28, height: 28,
-            decoration: BoxDecoration(
+            decoration: const BoxDecoration(
               shape: BoxShape.circle,
-              gradient: const LinearGradient(
+              gradient: LinearGradient(
                 colors: [AppColors.magenta, AppColors.violet])),
             child: const Icon(Icons.bolt_rounded, color: Colors.white, size: 15)),
           const SizedBox(width: 10),
@@ -473,13 +470,13 @@ class _ProfileScreenState extends State<ProfileScreen>
             blendMode: BlendMode.srcIn,
             shaderCallback: (b) => const LinearGradient(
               colors: [AppColors.cyan, AppColors.magenta]).createShader(b),
-            child: Text('Refer & Earn Pings', style: GoogleFonts.spaceGrotesk(
+            child: Text('Refer & Earn Pings', style: GoogleFonts.nunito(
               fontSize: 13, fontWeight: FontWeight.w800,
               color: Colors.white))),
           const Spacer(),
           MicroTapScale(
             onTap: _showReferralInfo,
-            child: Icon(Icons.info_outline_rounded,
+            child: const Icon(Icons.info_outline_rounded,
                 size: 15, color: AppColors.t3)),
         ]),
         const SizedBox(height: 10),
@@ -490,7 +487,7 @@ class _ProfileScreenState extends State<ProfileScreen>
             borderRadius: BorderRadius.circular(11),
             border: Border.all(color: Colors.white.withValues(alpha: 0.08))),
           child: Row(children: [
-            Expanded(child: Text(link, style: GoogleFonts.spaceGrotesk(
+            Expanded(child: Text(link, style: GoogleFonts.nunito(
               fontSize: 12, color: AppColors.t2))),
             const SizedBox(width: 10),
             MicroTapScale(
@@ -499,7 +496,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                 HapticFeedback.lightImpact();
                 ScaffoldMessenger.of(context).showSnackBar(SnackBar(
                   content: Text('Link copied!',
-                      style: GoogleFonts.spaceGrotesk(color: Colors.white)),
+                      style: GoogleFonts.nunito(color: Colors.white)),
                   backgroundColor: const Color(0xFF1A0035),
                   duration: const Duration(seconds: 2),
                   behavior: SnackBarBehavior.floating,
@@ -513,7 +510,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                       colors: [AppColors.cyan, AppColors.violet]),
                   borderRadius: BorderRadius.circular(9),
                   boxShadow: neonGlow(AppColors.cyan, intensity: 0.28)),
-                child: Text('Copy', style: GoogleFonts.spaceGrotesk(
+                child: Text('Copy', style: GoogleFonts.nunito(
                   fontSize: 12, fontWeight: FontWeight.w700,
                   color: Colors.white))),
             ),
@@ -521,62 +518,65 @@ class _ProfileScreenState extends State<ProfileScreen>
         ),
         const SizedBox(height: 6),
         Text('${_weeklyMax - _weeklyPingsEarned} referral pings available this week',
-          style: GoogleFonts.spaceGrotesk(fontSize: 10, color: AppColors.t3)),
+          style: GoogleFonts.nunito(fontSize: 10, color: AppColors.t3)),
       ],
     ),
   );
 }
 
 // ─────────────────────────────────────────────────────────
-//  CIRCULAR EQ PAINTER — bars radiate outward from avatar
+//  NEON RING PAINTER — glowing dual ring around avatar
 // ─────────────────────────────────────────────────────────
-class _CircularEQPainter extends CustomPainter {
+class _NeonRingPainter extends CustomPainter {
   final double t;
   final double avatarRadius;
 
-  static const _barCount = 64;
-  // Pre-seeded phases and speeds per bar
-  static final _phases = List.generate(
-      _barCount, (i) => i * (math.pi * 2.3 / _barCount) + i * 0.18);
-  static final _speeds = List.generate(
-      _barCount, (i) => 0.6 + (i % 7) * 0.12);
-
-  const _CircularEQPainter({required this.t, required this.avatarRadius});
+  const _NeonRingPainter({required this.t, required this.avatarRadius});
 
   @override
   void paint(Canvas canvas, Size size) {
-    final cx = size.width / 2;
-    final cy = size.height / 2;
-    final innerR = avatarRadius + 5;
+    final cx   = size.width / 2;
+    final cy   = size.height / 2;
+    // photo radius = avatarRadius + 13  (avatarD+26 / 2)
+    final photoR = avatarRadius + 13;
+    final rect   = Rect.fromCircle(center: Offset(cx, cy), radius: photoR);
+    final angle  = t * math.pi * 2; // full rotation per loop
 
-    final paint = Paint()
-      ..strokeCap = StrokeCap.round
-      ..strokeWidth = 2.2
-      ..style = PaintingStyle.stroke;
+    final gradient = SweepGradient(
+      colors: const [
+        AppColors.cyan,
+        Color(0xFF00FFFF),
+        Color(0xFF8800FF),
+        AppColors.magenta,
+        Color(0xFFFF44AA),
+        AppColors.cyan,
+      ],
+      stops: const [0.0, 0.2, 0.45, 0.65, 0.85, 1.0],
+      transform: GradientRotation(angle),
+    );
 
-    for (var i = 0; i < _barCount; i++) {
-      final angle = (i / _barCount) * math.pi * 2 - math.pi / 2;
-      final wave  = math.sin(t * math.pi * 2 * _speeds[i] + _phases[i]);
-      final h     = 5.0 + ((wave + 1) / 2) * 22;
+    // Soft outer glow
+    canvas.drawCircle(
+      Offset(cx, cy), photoR,
+      Paint()
+        ..shader = gradient.createShader(rect)
+        ..strokeWidth = 14
+        ..style = PaintingStyle.stroke
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 10),
+    );
 
-      final x1 = cx + math.cos(angle) * innerR;
-      final y1 = cy + math.sin(angle) * innerR;
-      final x2 = cx + math.cos(angle) * (innerR + h);
-      final y2 = cy + math.sin(angle) * (innerR + h);
-
-      // Color: cyan at top, magenta at sides, violet at bottom
-      final colorT = (i / _barCount);
-      final alpha  = 0.35 + ((wave + 1) / 2) * 0.55;
-      paint.color  = Color.lerp(AppColors.cyan, AppColors.magenta,
-          math.sin(colorT * math.pi))!
-          .withValues(alpha: alpha);
-
-      canvas.drawLine(Offset(x1, y1), Offset(x2, y2), paint);
-    }
+    // Thin crisp ring on top
+    canvas.drawCircle(
+      Offset(cx, cy), photoR,
+      Paint()
+        ..shader = gradient.createShader(rect)
+        ..strokeWidth = 2.5
+        ..style = PaintingStyle.stroke,
+    );
   }
 
   @override
-  bool shouldRepaint(_CircularEQPainter old) =>
+  bool shouldRepaint(_NeonRingPainter old) =>
       old.t != t || old.avatarRadius != avatarRadius;
 }
 
@@ -798,7 +798,7 @@ class _EditProfilePageState extends State<_EditProfilePage> {
                     color: AppColors.t2, size: 20)),
               Expanded(child: Text('Edit Profile',
                 textAlign: TextAlign.center,
-                style: GoogleFonts.spaceGrotesk(fontSize: 18,
+                style: GoogleFonts.nunito(fontSize: 18,
                     fontWeight: FontWeight.w700, color: AppColors.t1))),
               const SizedBox(width: 44),
             ]),
@@ -820,7 +820,7 @@ class _EditProfilePageState extends State<_EditProfilePage> {
                         ? Image.file(_photo!, fit: BoxFit.cover)
                         : Container(color: const Color(0xFF0A0025),
                             child: Center(child: Text('A',
-                              style: GoogleFonts.spaceGrotesk(
+                              style: GoogleFonts.nunito(
                                 fontSize: 48, fontWeight: FontWeight.w800,
                                 foreground: Paint()..shader = const LinearGradient(
                                   colors: [AppColors.cyan, AppColors.magenta],
@@ -840,7 +840,7 @@ class _EditProfilePageState extends State<_EditProfilePage> {
               )),
               const SizedBox(height: 6),
               Center(child: Text('Tap to change photo',
-                style: GoogleFonts.spaceGrotesk(fontSize: 11, color: AppColors.t3))),
+                style: GoogleFonts.nunito(fontSize: 11, color: AppColors.t3))),
               const SizedBox(height: 22),
               _label('DISPLAY NAME'), const SizedBox(height: 6), _field(_nameCtrl),
               const SizedBox(height: 16),
@@ -850,7 +850,7 @@ class _EditProfilePageState extends State<_EditProfilePage> {
               const SizedBox(height: 20),
               Row(children: [
                 _label('VIBE TAGS'), const Spacer(),
-                Text('${_tags.length}/3', style: GoogleFonts.spaceGrotesk(
+                Text('${_tags.length}/3', style: GoogleFonts.nunito(
                     fontSize: 12, color: AppColors.t3)),
               ]),
               const SizedBox(height: 10),
@@ -878,16 +878,16 @@ class _EditProfilePageState extends State<_EditProfilePage> {
     );
   }
 
-  Widget _label(String t) => Text(t, style: GoogleFonts.spaceGrotesk(
+  Widget _label(String t) => Text(t, style: GoogleFonts.nunito(
       fontSize: 10, fontWeight: FontWeight.w700,
       color: AppColors.t3, letterSpacing: 1.2));
 
   Widget _field(TextEditingController c, {int maxLines = 1, String? hint}) =>
     TextField(controller: c, maxLines: maxLines,
-      style: GoogleFonts.spaceGrotesk(fontSize: 14, color: AppColors.t1),
+      style: GoogleFonts.nunito(fontSize: 14, color: AppColors.t1),
       decoration: InputDecoration(
         hintText: hint,
-        hintStyle: GoogleFonts.spaceGrotesk(fontSize: 13, color: AppColors.t3),
+        hintStyle: GoogleFonts.nunito(fontSize: 13, color: AppColors.t3),
         filled: true,
         fillColor: Colors.white.withValues(alpha: 0.05),
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(13),
