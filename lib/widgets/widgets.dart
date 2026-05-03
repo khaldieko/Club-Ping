@@ -202,8 +202,8 @@ class NeonLogoSmall extends StatelessWidget {
           heightFactor: 0.6,
           child: Image.asset(
             'assets/images/logo.png',
-            width: 80,
-            height: 80,
+            width: 60,
+            height: 60,
             fit: BoxFit.contain,
           ),
         ),

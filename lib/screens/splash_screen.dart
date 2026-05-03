@@ -230,8 +230,8 @@ class _ScriptNeonLogo extends StatelessWidget {
           offset: const Offset(5, 0),
           child: Image.asset(
             'assets/images/logo.png',
-            width: 400,
-            height: 400,
+            width: 180,
+            height: 350,
             fit: BoxFit.contain,
           ),
         ),

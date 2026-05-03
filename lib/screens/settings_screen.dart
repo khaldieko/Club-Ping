@@ -4,8 +4,8 @@ import '../painters/club_painters.dart';
 import '../theme/app_theme.dart';
 import '../widgets/widgets.dart';
 import 'blocked_users_screen.dart';
+import 'data_privacy_screen.dart';
 import 'splash_screen.dart';
-import 'ping_store_screen.dart';
 
 // ─────────────────────────────────────────────────────────
 //  SETTINGS SCREEN — app preferences with toggle animations
@@ -24,17 +24,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
   bool _notifMatches  = true;
   bool _notifMessages = true;
   bool _notifNearby   = false;
-  bool _notifVibe     = true;
 
   // Privacy prefs
-  bool _showOnRadar   = true;
-  bool _showLastSeen  = false;
-  bool _incognitoMode = false;
+  bool _showOnRadar  = true;
+  bool _showLastSeen = false;
 
   // Discovery prefs
-  RangeValues _ageRange  = const RangeValues(21, 35);
-
-  final bool _isPro = false; // set true when user has Club Ping Pro
+  RangeValues _ageRange = const RangeValues(21, 35);
 
   bool get _isHeat => widget.mode == 'heat';
 
@@ -78,6 +74,47 @@ class _SettingsScreenState extends State<SettingsScreen> {
       ),
       (route) => false,
     );
+  }
+
+  Future<void> _onRadarToggle(bool newValue) async {
+    if (newValue) {
+      setState(() => _showOnRadar = true);
+      return;
+    }
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (_) => AlertDialog(
+        backgroundColor: _isHeat ? const Color(0xFF3D0018) : AppColors.card,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: Text('Turn off radar?',
+            style: GoogleFonts.nunito(
+                color: AppColors.t1,
+                fontSize: 18,
+                fontWeight: FontWeight.w700)),
+        content: Text(
+          'Other users won\'t be able to discover you in the Discover tab. '
+          'You also won\'t see other users there unless you turn this back on.\n\n'
+          'Any active Ping sessions you already have will continue as normal.',
+          style: GoogleFonts.nunito(
+              color: AppColors.t2, fontSize: 14, height: 1.5),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text('Keep on',
+                style: GoogleFonts.nunito(
+                    color: AppColors.t3, fontWeight: FontWeight.w600)),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text('Turn off',
+                style: GoogleFonts.nunito(
+                    color: AppColors.nope, fontWeight: FontWeight.w700)),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true) setState(() => _showOnRadar = false);
   }
 
   @override
@@ -128,10 +165,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
             title: 'Notifications',
             isHeat: isHeat,
             children: [
-              _Toggle('New matches',   'When someone pings you back',   _notifMatches,  (v) => setState(() => _notifMatches  = v), accent: accent),
-              _Toggle('New messages',  'Chat notifications',             _notifMessages, (v) => setState(() => _notifMessages = v), accent: accent),
-              _Toggle('Nearby alerts', 'People matching your type',      _notifNearby,   (v) => setState(() => _notifNearby   = v), accent: accent),
-              _Toggle('Vibe updates',  'Changes to your matches',        _notifVibe,     (v) => setState(() => _notifVibe     = v), accent: accent),
+              _Toggle('New matches',   'When someone pings you back', _notifMatches,  (v) => setState(() => _notifMatches  = v), accent: accent),
+              _Toggle('New messages',  'Chat notifications',          _notifMessages, (v) => setState(() => _notifMessages = v), accent: accent),
+              _Toggle('Nearby alerts', 'People matching your type',   _notifNearby,   (v) => setState(() => _notifNearby   = v), accent: accent),
             ],
           ),
 
@@ -140,18 +176,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
             title: 'Privacy',
             isHeat: isHeat,
             children: [
-              _Toggle('Show on radar',  'Appear on the venue map',   _showOnRadar,   (v) => setState(() => _showOnRadar   = v), accent: accent),
-              _Toggle('Last seen',      'Show when you were active', _showLastSeen,  (v) => setState(() => _showLastSeen  = v), accent: accent),
-              _ProLockedToggle(
-                label: 'Incognito mode',
-                subtitle: 'Browse without being seen',
-                value: _incognitoMode,
-                isPro: _isPro,
-                accent: _incognitoMode ? AppColors.secondary : accent,
-                onChanged: (v) => setState(() => _incognitoMode = v),
-                onProTap: () => Navigator.push(context,
-                    MaterialPageRoute(builder: (_) => const PingStoreScreen())),
-              ),
+              _Toggle('Show on radar',  'Appear in Discover & on the venue map', _showOnRadar,  _onRadarToggle,                                   accent: accent),
+              _Toggle('Last seen',      'Show when you were active',              _showLastSeen, (v) => setState(() => _showLastSeen = v), accent: accent),
             ],
           ),
 
@@ -176,13 +202,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
             title: 'Account',
             isHeat: isHeat,
             children: [
-              _ActionTile('Ping Store',     Icons.bolt_rounded,           AppColors.cyan,   widget.onOpenStore ?? () {}),
-              _ActionTile('Edit profile',   Icons.edit_rounded,           accent,           () {}),
+              _ActionTile('Ping Store',     Icons.bolt_rounded,           AppColors.cyan,  widget.onOpenStore ?? () {}),
               _ActionTile('Blocked users',  Icons.block_rounded,          AppColors.t3,
                   () => Navigator.push(context, MaterialPageRoute(
                       builder: (_) => const BlockedUsersScreen()))),
-              _ActionTile('Data & privacy', Icons.shield_outlined,        AppColors.t3,     () {}),
-              _ActionTile('Delete account', Icons.delete_outline_rounded, AppColors.nope,   _showDeleteAccountDialog),
+              _ActionTile('Data & privacy', Icons.shield_outlined,        AppColors.t3,
+                  () => Navigator.push(context, MaterialPageRoute(
+                      builder: (_) => DataPrivacyScreen(isHeat: isHeat)))),
+              _ActionTile('Delete account', Icons.delete_outline_rounded, AppColors.nope,  _showDeleteAccountDialog),
             ],
           ),
 
@@ -538,7 +565,10 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
 
   Future<void> _delete() async {
     setState(() => _deleting = true);
-    await Future.delayed(const Duration(milliseconds: 600)); // simulate async
+    // TODO: call backend — e.g. await AuthService.deleteAccount();
+    // This will remove the user record, profile, messages, and all associated
+    // data from the database. On success, navigate to splash.
+    await Future.delayed(const Duration(milliseconds: 800)); // replace with real call
     if (!mounted) return;
     Navigator.of(context).pop();
     widget.onDeleted();
@@ -636,114 +666,3 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
   }
 }
 
-// ── Pro-locked toggle ──────────────────────────────────────
-class _ProLockedToggle extends StatelessWidget {
-  final String label;
-  final String subtitle;
-  final bool value;
-  final bool isPro;
-  final Color accent;
-  final ValueChanged<bool> onChanged;
-  final VoidCallback onProTap;
-
-  const _ProLockedToggle({
-    required this.label,
-    required this.subtitle,
-    required this.value,
-    required this.isPro,
-    required this.accent,
-    required this.onChanged,
-    required this.onProTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: isPro ? null : onProTap,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-        child: Row(children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(children: [
-                  Text(label,
-                      style: GoogleFonts.nunito(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.t1)),
-                  const SizedBox(width: 8),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 7, vertical: 2),
-                    decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                          colors: [Color(0xFFFFB700), Color(0xFFFF8C00)]),
-                      borderRadius: BorderRadius.circular(6),
-                    ),
-                    child: Text('PRO',
-                        style: GoogleFonts.nunito(
-                            color: Colors.white,
-                            fontSize: 9,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: 0.5)),
-                  ),
-                ]),
-                const SizedBox(height: 2),
-                Text(subtitle,
-                    style: GoogleFonts.nunito(
-                        fontSize: 12, color: AppColors.t3)),
-              ],
-            ),
-          ),
-          if (!isPro)
-            const Icon(Icons.lock_rounded, color: AppColors.t3, size: 18)
-          else
-            _ToggleSwitch(value: value, accent: accent, onChanged: onChanged),
-        ]),
-      ),
-    );
-  }
-}
-
-// minimal inline toggle used by _ProLockedToggle
-class _ToggleSwitch extends StatelessWidget {
-  final bool value;
-  final Color accent;
-  final ValueChanged<bool> onChanged;
-  const _ToggleSwitch(
-      {required this.value,
-      required this.accent,
-      required this.onChanged});
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: () => onChanged(!value),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 220),
-        curve: Curves.easeOutCubic,
-        width: 46, height: 26,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(13),
-          color: value ? accent : AppColors.cardHigh,
-        ),
-        child: AnimatedAlign(
-          duration: const Duration(milliseconds: 220),
-          curve: Curves.easeOutCubic,
-          alignment: value ? Alignment.centerRight : Alignment.centerLeft,
-          child: Container(
-            width: 20, height: 20,
-            margin: const EdgeInsets.symmetric(horizontal: 3),
-            decoration: const BoxDecoration(
-              shape: BoxShape.circle,
-              color: Colors.white,
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
