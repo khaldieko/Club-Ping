@@ -286,7 +286,30 @@ class DataPrivacyScreen extends StatelessWidget {
             'laws of England and Wales. Any disputes arising from this Policy '
             'shall be subject to the exclusive jurisdiction of the courts of '
             'England and Wales, without prejudice to any mandatory consumer '
-            'protection rights under applicable local law.',
+            'protection rights under applicable local law.\n\n'
+            'For users located in the United States, the following additional '
+            'terms apply:\n\n'
+            'Arbitration — Any dispute, claim, or controversy arising out of or '
+            'relating to this Policy or your use of ClubPing shall be resolved '
+            'by binding individual arbitration under the rules of the American '
+            'Arbitration Association (AAA), and not in a court of law. You '
+            'waive any right to a jury trial and any right to participate in a '
+            'class action lawsuit or class-wide arbitration.\n\n'
+            'Governing state law — To the extent that arbitration does not '
+            'apply or a court action is permitted, such claims shall be governed '
+            'by the laws of the State of Delaware, without regard to its '
+            'conflict of law principles.\n\n'
+            'CCPA (California users) — If you are a California resident, you '
+            'have additional rights under the California Consumer Privacy Act '
+            '(CCPA), including the right to know what personal information we '
+            'collect, the right to delete it, the right to opt out of any sale '
+            'of personal information (we do not sell personal information), and '
+            'the right to non-discrimination for exercising these rights. To '
+            'submit a CCPA request, contact privacy@clubping.app.\n\n'
+            'COPPA — ClubPing does not knowingly collect personal information '
+            'from children under 13. If you believe we have inadvertently '
+            'collected such information, contact us immediately at '
+            'privacy@clubping.app and we will delete it promptly.',
           ),
 
           const _SectionTitle('18. Contact Us'),
