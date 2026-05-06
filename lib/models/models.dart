@@ -18,15 +18,44 @@ class Profile {
   final List<String> tags;
   final bool isNew;
 
+  // Gender & orientation — set during signup, displayed only when user opts in
+  final String gender;       // 'Man' | 'Woman' | 'Beyond Binary' | ''
+  final bool showGender;
+  final String orientation;  // e.g. 'Straight', 'Gay', 'Bisexual', ...
+  final bool showOrientation;
+
   const Profile({
     required this.id, required this.name, required this.age,
     required this.location, required this.bio, required this.tags,
     required this.photoUrl, required this.distance,
     this.pronouns = 'they/them',
     this.isNew = false,
+    this.gender = '',
+    this.showGender = false,
+    this.orientation = '',
+    this.showOrientation = false,
   });
 
   String get initial => name.isNotEmpty ? name[0] : '?';
+
+  /// Human-readable gender label shown on the card.
+  String get genderDisplay {
+    switch (gender) {
+      case 'Man':           return 'Male';
+      case 'Woman':         return 'Female';
+      case 'Beyond Binary': return 'Beyond Binary';
+      default:              return gender;
+    }
+  }
+
+  /// Combined identity line shown under name/age on the Discover card.
+  /// Only includes what the user has chosen to display.
+  String get identityLine {
+    final parts = <String>[];
+    if (showGender && gender.isNotEmpty) parts.add(genderDisplay);
+    if (showOrientation && orientation.isNotEmpty) parts.add(orientation);
+    return parts.join(', ');
+  }
 }
 
 enum MessageMediaType { image, video }
@@ -87,42 +116,50 @@ final List<Profile> kMockProfiles = [
     bio:'Third espresso martini deep. Ask me about the terrace 🌙',
     tags:['House music','Night owl','Deep talker'],
     photoUrl:'https://images.unsplash.com/photo-1529626455594-4ff0802cfb7e?w=400&q=80',
-    distance:'12m away',isNew:true),
+    distance:'12m away',isNew:true,
+    gender:'Woman',showGender:true,orientation:'Straight',showOrientation:true),
   const Profile(id:'2',name:'Kai',age:28,location:'Main floor',pronouns:'they/them',
     bio:'Every Friday since opening. I know the best corners here 🎶',
     tags:['Regulars','Techno','Laid-back'],
     photoUrl:'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=400&q=80',
-    distance:'5m away'),
+    distance:'5m away',
+    gender:'Beyond Binary',showGender:true,orientation:'Queer',showOrientation:true),
   const Profile(id:'3',name:'Sasha',age:24,location:'Dance floor',pronouns:'she/her',
     bio:'Berlin mode activated. Show me the afterparty ✨',
     tags:['Dancer','Adventurous','Spontaneous'],
     photoUrl:'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=400&q=80',
-    distance:'3m away',isNew:true),
+    distance:'3m away',isNew:true,
+    gender:'Woman',showGender:true,orientation:'Bisexual',showOrientation:false),
   const Profile(id:'4',name:'River',age:30,location:'Rooftop',pronouns:'they/them',
     bio:'Whiskey sour on the rooftop. Come find me 🥃',
     tags:['Chill vibes','Music lover','Romantic'],
     photoUrl:'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=400&q=80',
-    distance:'20m away'),
+    distance:'20m away',
+    gender:'Man',showGender:false,orientation:'Gay',showOrientation:true),
   const Profile(id:'5',name:'Maya',age:25,location:'Entrance',pronouns:'she/her',
-    bio:"First time here — someone explain this place 👀",
+    bio:'First time here, someone explain this place 👀',
     tags:['Funny','Outgoing','Social butterfly'],
     photoUrl:'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?w=400&q=80',
-    distance:'8m away'),
+    distance:'8m away',
+    gender:'Woman',showGender:true,orientation:'Straight',showOrientation:false),
   const Profile(id:'6',name:'Leo',age:27,location:'DJ booth area',pronouns:'he/him',
     bio:'DJ peaks at 02:00. Trust the data 📊',
     tags:['Techno','Ambitious','Night owl'],
     photoUrl:'https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?w=400&q=80',
-    distance:'15m away'),
+    distance:'15m away',
+    gender:'Man',showGender:true,orientation:'Straight',showOrientation:true),
   const Profile(id:'7',name:'Luna',age:23,location:'DJ booth',pronouns:'she/her',
     bio:'Requesting songs all night — I know the DJ 🎵',
     tags:['Music lover','Flirty','Outgoing'],
     photoUrl:'https://images.unsplash.com/photo-1488426862026-3ee34a7d66df?w=400&q=80',
-    distance:'6m away',isNew:true),
+    distance:'6m away',isNew:true,
+    gender:'Woman',showGender:true,orientation:'Pansexual',showOrientation:true),
   const Profile(id:'8',name:'Jake',age:29,location:'Smoking area',pronouns:'he/him',
     bio:'Came for one drink. Now I\'m here. No regrets.',
     tags:['Spontaneous','Chill vibes','Funny'],
     photoUrl:'https://images.unsplash.com/photo-1463453091185-61582044d556?w=400&q=80',
-    distance:'22m away'),
+    distance:'22m away',
+    gender:'Man',showGender:true,orientation:'Straight',showOrientation:true),
   const Profile(id:'9',name:'Mia',age:27,location:'VIP section',pronouns:'she/her',
     bio:'VIP pass for tonight\'s show — come say hi 💜',
     tags:['Social butterfly','Passionate','Night owl'],

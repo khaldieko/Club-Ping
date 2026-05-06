@@ -762,13 +762,15 @@ class HolographicProfileCard extends StatelessWidget {
                             boxShadow: [BoxShadow(color: AppColors.cyan.withOpacity(0.7),
                               blurRadius: 6, spreadRadius: 1)])),
                       ]),
-                      const SizedBox(height: 7),
-                      Row(children: [
-                        const Icon(Icons.person_outline_rounded, size: 15, color: Colors.white70),
-                        const SizedBox(width: 5),
-                        Text(profile.pronouns, style: GoogleFonts.nunito(
-                          fontSize: 14, color: Colors.white70, fontWeight: FontWeight.w500)),
-                      ]),
+                      if (profile.identityLine.isNotEmpty) ...[
+                        const SizedBox(height: 7),
+                        Row(children: [
+                          const Icon(Icons.person_outline_rounded, size: 15, color: Colors.white70),
+                          const SizedBox(width: 5),
+                          Text(profile.identityLine, style: GoogleFonts.nunito(
+                            fontSize: 14, color: Colors.white70, fontWeight: FontWeight.w500)),
+                        ]),
+                      ],
                       if (profile.bio.trim().isNotEmpty) ...[
                         const SizedBox(height: 6),
                         Text(profile.bio,
@@ -1241,7 +1243,7 @@ class _VenuePillState extends State<VenuePill> with SingleTickerProviderStateMix
 
 class GradientButton extends StatefulWidget {
   final String label;
-  final VoidCallback onPressed;
+  final VoidCallback? onPressed;
   final double height;
   final Gradient? gradient;
   final Color? glowColor;
@@ -1262,25 +1264,28 @@ class _GradientButtonState extends State<GradientButton> with SingleTickerProvid
   @override void dispose() { _ctrl.dispose(); super.dispose(); }
   @override
   Widget build(BuildContext context) {
+    final enabled = widget.onPressed != null;
     final g = widget.gradient ?? const LinearGradient(
       colors: [Color(0xFF00F0FF), Color(0xFF9D00FF)],
       begin: Alignment.centerLeft, end: Alignment.centerRight);
     final glow = widget.glowColor ?? AppColors.cyan;
     return GestureDetector(
-      onTapDown: (_) { HapticFeedback.mediumImpact(); _ctrl.forward(); },
-      onTapUp: (_) { _ctrl.reverse(); widget.onPressed(); },
-      onTapCancel: () => _ctrl.reverse(),
+      onTapDown: enabled ? (_) { HapticFeedback.mediumImpact(); _ctrl.forward(); } : null,
+      onTapUp: enabled ? (_) { _ctrl.reverse(); widget.onPressed!(); } : null,
+      onTapCancel: enabled ? () => _ctrl.reverse() : null,
       child: AnimatedBuilder(
         animation: _scale,
         builder: (_, child) => Transform.scale(scale: _scale.value, child: child),
-        child: Container(
-          height: widget.height, width: double.infinity,
-          decoration: BoxDecoration(
-            gradient: g, borderRadius: BorderRadius.circular(widget.height / 2),
-            boxShadow: neonGlow(glow, intensity: 0.6)),
-          child: Center(child: Text(widget.label, style: GoogleFonts.nunito(
-            fontSize: 16, fontWeight: FontWeight.w800, color: Colors.white,
-            letterSpacing: 0.3))))));
+        child: Opacity(
+          opacity: enabled ? 1.0 : 0.4,
+          child: Container(
+            height: widget.height, width: double.infinity,
+            decoration: BoxDecoration(
+              gradient: g, borderRadius: BorderRadius.circular(widget.height / 2),
+              boxShadow: enabled ? neonGlow(glow, intensity: 0.6) : null),
+            child: Center(child: Text(widget.label, style: GoogleFonts.nunito(
+              fontSize: 16, fontWeight: FontWeight.w800, color: Colors.white,
+              letterSpacing: 0.3)))))));
   }
 }
 

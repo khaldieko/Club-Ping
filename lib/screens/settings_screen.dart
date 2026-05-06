@@ -31,6 +31,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   // Discovery prefs
   RangeValues _ageRange = const RangeValues(21, 35);
+  final Set<String> _showMe = {'Everyone'};
 
   bool get _isHeat => widget.mode == 'heat';
 
@@ -186,6 +187,54 @@ class _SettingsScreenState extends State<SettingsScreen> {
             title: 'Discovery',
             isHeat: isHeat,
             children: [
+              GestureDetector(
+                onTap: () async {
+                  final result = await Navigator.push<Set<String>>(
+                    context,
+                    PageRouteBuilder(
+                      pageBuilder: (_, a, __) =>
+                          _DatePreferencesPage(selected: Set.from(_showMe)),
+                      transitionsBuilder: (_, a, __, child) => SlideTransition(
+                        position: Tween<Offset>(
+                          begin: const Offset(1, 0), end: Offset.zero,
+                        ).animate(CurvedAnimation(
+                            parent: a, curve: Curves.easeOutCubic)),
+                        child: child),
+                      transitionDuration: const Duration(milliseconds: 320),
+                    ),
+                  );
+                  if (result != null) setState(() { _showMe..clear()..addAll(result); });
+                },
+                behavior: HitTestBehavior.opaque,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+                  child: Row(children: [
+                    Container(
+                      width: 32, height: 32,
+                      decoration: BoxDecoration(
+                        color: accent.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(9),
+                      ),
+                      child: Icon(Icons.favorite_outline_rounded, size: 17, color: accent),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('Date preferences',
+                            style: GoogleFonts.nunito(
+                                fontSize: 14, fontWeight: FontWeight.w600,
+                                color: AppColors.t1)),
+                        Text(_showMe.join(', '),
+                            style: GoogleFonts.nunito(
+                                fontSize: 12, color: AppColors.t3)),
+                      ],
+                    )),
+                    const Icon(Icons.chevron_right_rounded,
+                        color: AppColors.t3, size: 18),
+                  ]),
+                ),
+              ),
               _RangeTile(
                 label: 'Age range',
                 range: _ageRange,
@@ -415,6 +464,176 @@ class _Toggle extends StatelessWidget {
       ]),
     );
   }
+}
+
+// ── Date Preferences Page ────────────────────────────────────
+class _DatePreferencesPage extends StatefulWidget {
+  final Set<String> selected;
+  const _DatePreferencesPage({required this.selected});
+
+  @override
+  State<_DatePreferencesPage> createState() => _DatePreferencesPageState();
+}
+
+class _DatePreferencesPageState extends State<_DatePreferencesPage> {
+  late final Set<String> _selected;
+
+  static const _options = <_PrefOption>[
+    _PrefOption('Men',          Icons.male_rounded,        'Show men on your Discover tab'),
+    _PrefOption('Women',        Icons.female_rounded,      'Show women on your Discover tab'),
+    _PrefOption('Beyond Binary', Icons.transgender_rounded, 'Show non-binary and gender-diverse people'),
+    _PrefOption('Everyone',     Icons.people_alt_rounded,  'Show everyone regardless of gender'),
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    _selected = Set.from(widget.selected);
+  }
+
+  void _toggle(String option) {
+    setState(() {
+      if (option == 'Everyone') {
+        _selected..clear()..add('Everyone');
+      } else {
+        _selected.remove('Everyone');
+        if (_selected.contains(option)) {
+          if (_selected.length > 1) _selected.remove(option);
+        } else {
+          _selected.add(option);
+        }
+        // Auto-select Everyone when all three specific options are chosen
+        const specific = {'Men', 'Women', 'Beyond Binary'};
+        if (specific.every(_selected.contains)) {
+          _selected..clear()..add('Everyone');
+        }
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedClubBackground(
+      showFullScene: false,
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        body: SafeArea(
+          child: Column(children: [
+            // Header
+            Padding(
+              padding: const EdgeInsets.fromLTRB(8, 8, 20, 0),
+              child: Row(children: [
+                IconButton(
+                  onPressed: () => Navigator.pop(context, _selected),
+                  icon: const Icon(Icons.arrow_back_ios_new_rounded,
+                      color: AppColors.t2, size: 20)),
+                Expanded(child: Text('Date Preferences',
+                  textAlign: TextAlign.center,
+                  style: GoogleFonts.nunito(fontSize: 18,
+                      fontWeight: FontWeight.w700, color: AppColors.t1))),
+                const SizedBox(width: 44),
+              ]),
+            ),
+            Expanded(child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(22, 28, 22, 40),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                Text('Who do you want to see?',
+                  style: GoogleFonts.nunito(
+                    fontSize: 22, fontWeight: FontWeight.w800,
+                    color: AppColors.t1,
+                    shadows: neonTextGlow(AppColors.cyan, intensity: 0.2))),
+                const SizedBox(height: 8),
+                Text('Choose who shows up on your Discover tab. You can select more than one.',
+                  style: GoogleFonts.nunito(
+                    fontSize: 14, color: AppColors.t2, height: 1.55)),
+                const SizedBox(height: 32),
+                for (final opt in _options) ...[
+                  _optionTile(opt),
+                  const SizedBox(height: 12),
+                ],
+              ]),
+            )),
+          ]),
+        ),
+      ),
+    );
+  }
+
+  Widget _optionTile(_PrefOption opt) {
+    final sel = _selected.contains(opt.label);
+    return GestureDetector(
+      onTap: () => _toggle(opt.label),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(18),
+          color: sel
+              ? AppColors.cyan.withValues(alpha: 0.10)
+              : Colors.white.withValues(alpha: 0.04),
+          border: Border.all(
+            color: sel
+                ? AppColors.cyan.withValues(alpha: 0.75)
+                : Colors.white.withValues(alpha: 0.07),
+            width: sel ? 1.5 : 1,
+          ),
+          boxShadow: sel ? neonGlow(AppColors.cyan, intensity: 0.22) : null,
+        ),
+        child: Row(children: [
+          Container(
+            width: 44, height: 44,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(13),
+              color: sel
+                  ? AppColors.cyan.withValues(alpha: 0.18)
+                  : Colors.white.withValues(alpha: 0.06),
+            ),
+            child: Icon(opt.icon, size: 22,
+                color: sel ? AppColors.cyan : AppColors.t3)),
+          const SizedBox(width: 16),
+          Expanded(child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(opt.label,
+                  style: GoogleFonts.nunito(
+                    fontSize: 15, fontWeight: FontWeight.w700,
+                    color: sel ? AppColors.cyan : AppColors.t1)),
+              const SizedBox(height: 2),
+              Text(opt.description,
+                  style: GoogleFonts.nunito(
+                    fontSize: 13, color: AppColors.t3, height: 1.4)),
+            ],
+          )),
+          const SizedBox(width: 12),
+          AnimatedContainer(
+            duration: const Duration(milliseconds: 180),
+            width: 22, height: 22,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: sel
+                  ? AppColors.cyan.withValues(alpha: 0.2)
+                  : Colors.transparent,
+              border: Border.all(
+                color: sel ? AppColors.cyan : AppColors.t3,
+                width: 1.5,
+              ),
+            ),
+            child: sel
+                ? const Icon(Icons.check_rounded,
+                    color: AppColors.cyan, size: 13)
+                : null,
+          ),
+        ]),
+      ),
+    );
+  }
+}
+
+class _PrefOption {
+  final String label, description;
+  final IconData icon;
+  const _PrefOption(this.label, this.icon, this.description);
 }
 
 // ── Slider row ─────────────────────────────────────────────

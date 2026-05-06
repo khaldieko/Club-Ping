@@ -139,7 +139,7 @@ class _SplashScreenState extends State<SplashScreen>
                         crossAxisAlignment: CrossAxisAlignment.center,
                         children: [
                           GradientButton(
-                            label: 'Enter the Club',
+                            label: 'Create Account',
                             height: 56,
                             onPressed: _goSignup,
                             gradient: const LinearGradient(

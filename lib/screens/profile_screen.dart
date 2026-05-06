@@ -24,6 +24,10 @@ class _ProfileScreenState extends State<ProfileScreen>
   String _bio = 'Here for the music and whoever it leads me to 🎶';
   final Set<String> _tags = {'Night owl', 'Music lover', 'Adventurous'};
   File? _localPhoto;
+  String _gender = '';
+  bool _showGender = false;
+  String _orientation = '';
+  bool _showOrientation = false;
   final String _referralCode = 'alex';
   final int _weeklyPingsEarned = 3;
   static const int _weeklyMax = 9;
@@ -75,10 +79,15 @@ class _ProfileScreenState extends State<ProfileScreen>
     pageBuilder: (_, a, __) => _EditProfilePage(
       initialName: _displayName, initialBio: _bio,
       initialTags: Set.from(_tags), initialPhoto: _localPhoto,
-      onSave: (name, bio, tags, photo) => setState(() {
-        _displayName = name; _bio = bio; _localPhoto = photo;
-        _tags..clear()..addAll(tags);
-      })),
+      initialGender: _gender, initialShowGender: _showGender,
+      initialOrientation: _orientation, initialShowOrientation: _showOrientation,
+      onSave: (name, bio, tags, photo, gender, showGender, orientation, showOrientation) =>
+          setState(() {
+            _displayName = name; _bio = bio; _localPhoto = photo;
+            _tags..clear()..addAll(tags);
+            _gender = gender; _showGender = showGender;
+            _orientation = orientation; _showOrientation = showOrientation;
+          })),
     transitionsBuilder: (_, a, __, child) => SlideTransition(
       position: Tween<Offset>(begin: const Offset(1, 0), end: Offset.zero)
           .animate(CurvedAnimation(parent: a, curve: Curves.easeOutCubic)),
@@ -737,15 +746,27 @@ class _SpotlightPainter extends CustomPainter {
 // ─────────────────────────────────────────────────────────
 //  EDIT PROFILE PAGE
 // ─────────────────────────────────────────────────────────
+const _kOrientations = [
+  'Straight', 'Gay', 'Lesbian', 'Bisexual',
+  'Pansexual', 'Asexual', 'Queer', 'Fluid', 'Not sure yet',
+];
+
 class _EditProfilePage extends StatefulWidget {
   final String initialName, initialBio;
   final Set<String> initialTags;
   final File? initialPhoto;
-  final void Function(String, String, Set<String>, File?) onSave;
+  final String initialGender;
+  final bool initialShowGender;
+  final String initialOrientation;
+  final bool initialShowOrientation;
+  final void Function(
+    String, String, Set<String>, File?, String, bool, String, bool) onSave;
 
   const _EditProfilePage({
     required this.initialName, required this.initialBio,
     required this.initialTags, required this.initialPhoto,
+    required this.initialGender, required this.initialShowGender,
+    required this.initialOrientation, required this.initialShowOrientation,
     required this.onSave});
 
   @override State<_EditProfilePage> createState() => _EditProfilePageState();
@@ -756,14 +777,22 @@ class _EditProfilePageState extends State<_EditProfilePage> {
   late final TextEditingController _bioCtrl;
   late final Set<String> _tags;
   File? _photo;
+  late String _gender;
+  late bool _showGender;
+  late String _orientation;
+  late bool _showOrientation;
 
   @override
   void initState() {
     super.initState();
-    _nameCtrl = TextEditingController(text: widget.initialName);
-    _bioCtrl  = TextEditingController(text: widget.initialBio);
-    _tags     = Set.from(widget.initialTags);
-    _photo    = widget.initialPhoto;
+    _nameCtrl      = TextEditingController(text: widget.initialName);
+    _bioCtrl       = TextEditingController(text: widget.initialBio);
+    _tags          = Set.from(widget.initialTags);
+    _photo         = widget.initialPhoto;
+    _gender        = widget.initialGender;
+    _showGender    = widget.initialShowGender;
+    _orientation   = widget.initialOrientation;
+    _showOrientation = widget.initialShowOrientation;
   }
 
   @override
@@ -864,11 +893,53 @@ class _EditProfilePageState extends State<_EditProfilePage> {
                       onTap: dis ? null : () => setState(() =>
                           sel ? _tags.remove(t) : _tags.add(t))));
                 }).toList()),
+              const SizedBox(height: 28),
+              _label('GENDER'),
+              const SizedBox(height: 10),
+              Row(children: [
+                for (final g in ['Man', 'Woman', 'Beyond Binary']) ...[
+                  Expanded(child: _genderTile(g)),
+                  if (g != 'Beyond Binary') const SizedBox(width: 8),
+                ],
+              ]),
+              const SizedBox(height: 10),
+              _cpCheckbox(
+                'Show gender on profile',
+                _showGender,
+                (v) => setState(() => _showGender = v),
+              ),
+              const SizedBox(height: 24),
+              _label('SEXUALITY'),
+              const SizedBox(height: 10),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: _kOrientations.map((o) {
+                  final sel = _orientation == o;
+                  return TagChip(
+                    label: o,
+                    selected: sel,
+                    color: sel ? AppColors.cyan : null,
+                    onTap: () => setState(
+                        () => _orientation = sel ? '' : o),
+                  );
+                }).toList(),
+              ),
+              const SizedBox(height: 10),
+              _cpCheckbox(
+                'Show sexuality on profile',
+                _showOrientation,
+                (v) => setState(() => _showOrientation = v),
+              ),
               const SizedBox(height: 30),
               GradientButton(label: 'Save Changes', height: 52,
                 onPressed: () {
-                  widget.onSave(_nameCtrl.text.trim(), _bioCtrl.text.trim(),
-                      Set.from(_tags), _photo);
+                  widget.onSave(
+                    _nameCtrl.text.trim(), _bioCtrl.text.trim(),
+                    Set.from(_tags), _photo,
+                    _gender, _showGender,
+                    _orientation, _showOrientation,
+                  );
                   Navigator.pop(context);
                 }),
             ]),
@@ -881,6 +952,74 @@ class _EditProfilePageState extends State<_EditProfilePage> {
   Widget _label(String t) => Text(t, style: GoogleFonts.nunito(
       fontSize: 10, fontWeight: FontWeight.w700,
       color: AppColors.t3, letterSpacing: 1.2));
+
+  Widget _genderTile(String value) {
+    final sel = _gender == value;
+    return GestureDetector(
+      onTap: () => setState(() => _gender = sel ? '' : value),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        padding: const EdgeInsets.symmetric(vertical: 11),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(13),
+          color: sel
+              ? AppColors.cyan.withValues(alpha: 0.15)
+              : Colors.white.withValues(alpha: 0.04),
+          border: Border.all(
+            color: sel
+                ? AppColors.cyan.withValues(alpha: 0.75)
+                : Colors.white.withValues(alpha: 0.08),
+            width: sel ? 1.5 : 1,
+          ),
+          boxShadow: sel ? neonGlow(AppColors.cyan, intensity: 0.25) : null,
+        ),
+        child: Center(
+          child: Text(value,
+              style: GoogleFonts.nunito(
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
+                color: sel ? AppColors.cyan : AppColors.t2,
+              )),
+        ),
+      ),
+    );
+  }
+
+  Widget _cpCheckbox(String label, bool value, ValueChanged<bool> onChanged) {
+    return GestureDetector(
+      onTap: () => onChanged(!value),
+      behavior: HitTestBehavior.opaque,
+      child: Row(children: [
+        AnimatedContainer(
+          duration: const Duration(milliseconds: 160),
+          width: 20, height: 20,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(5),
+            color: value
+                ? AppColors.cyan.withValues(alpha: 0.2)
+                : Colors.white.withValues(alpha: 0.05),
+            border: Border.all(
+              color: value
+                  ? AppColors.cyan
+                  : Colors.white.withValues(alpha: 0.2),
+              width: 1.5,
+            ),
+          ),
+          child: value
+              ? const Icon(Icons.check_rounded,
+                  color: AppColors.cyan, size: 13)
+              : null,
+        ),
+        const SizedBox(width: 10),
+        Text(label,
+            style: GoogleFonts.nunito(
+              fontSize: 13,
+              color: AppColors.t2,
+              fontWeight: FontWeight.w500,
+            )),
+      ]),
+    );
+  }
 
   Widget _field(TextEditingController c, {int maxLines = 1, String? hint}) =>
     TextField(controller: c, maxLines: maxLines,
