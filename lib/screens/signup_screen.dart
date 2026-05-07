@@ -82,8 +82,12 @@ class _SignupScreenState extends State<SignupScreen> {
     _monthFocus.dispose();
     _dayFocus.dispose();
     _yearFocus.dispose();
-    for (final c in _otpCtrl) c.dispose();
-    for (final f in _otpFocus) f.dispose();
+    for (final c in _otpCtrl) {
+      c.dispose();
+    }
+    for (final f in _otpFocus) {
+      f.dispose();
+    }
     super.dispose();
   }
 

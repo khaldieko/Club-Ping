@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:google_fonts/google_fonts.dart';
 import '../models/models.dart';
 import '../theme/app_theme.dart';
 import '../widgets/widgets.dart';
@@ -33,6 +34,9 @@ class _MainShellState extends State<MainShell> {
   Timer?         _refillTimer;
   List<Message>  _chatMessages = [];
   Venue?         _selectedVenue;
+
+  // ── Radar / discoverability ──────────────────────────────
+  bool _showOnRadar = true;
 
   @override
   void initState() {
@@ -90,7 +94,7 @@ class _MainShellState extends State<MainShell> {
     setState(() => _chatMessages.add(msg));
   }
 
-  void _endSession() {
+  void _endSession({bool showPrompt = true}) {
     _countdown?.cancel();
     setState(() {
       _activeMatch  = null;
@@ -98,6 +102,21 @@ class _MainShellState extends State<MainShell> {
       _remaining    = const Duration(minutes: 20);
       _chatMessages = [];
     });
+    if (showPrompt && mounted) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _showRadarPrompt());
+    }
+  }
+
+  Future<void> _showRadarPrompt() async {
+    if (!mounted) return;
+    final stay = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => const _RadarPromptDialog(),
+    );
+    if (stay != null && mounted) {
+      setState(() => _showOnRadar = stay);
+    }
   }
 
   void _usePing() {
@@ -110,7 +129,7 @@ class _MainShellState extends State<MainShell> {
 
   void _blockUser(Profile profile) {
     BlockedUsersStore.block(profile);
-    _endSession();
+    _endSession(showPrompt: false);
   }
 
   void _openStore(BuildContext context) {
@@ -150,6 +169,8 @@ class _MainShellState extends State<MainShell> {
         blockedIds: BlockedUsersStore.blockedIds,
         selectedVenue: _selectedVenue,
         onVenueSelected: (v) => setState(() => _selectedVenue = v),
+        showOnRadar: _showOnRadar,
+        onRadarChanged: (v) => setState(() => _showOnRadar = v),
       ),
       PingScreen(
         activeMatch: _activeMatch,
@@ -162,7 +183,11 @@ class _MainShellState extends State<MainShell> {
         onGoToDiscover: () => setState(() { _prev = _idx; _idx = 0; }),
         onBlock: _blockUser,
       ),
-      ProfileScreen(onOpenStore: () => _openStore(context)),
+      ProfileScreen(
+        onOpenStore: () => _openStore(context),
+        showOnRadar: _showOnRadar,
+        onRadarChanged: (v) => setState(() => _showOnRadar = v),
+      ),
     ];
     return Scaffold(
       backgroundColor: AppColors.bg,
@@ -186,6 +211,123 @@ class _MainShellState extends State<MainShell> {
           if (i == _idx) return;
           setState(() { _prev = _idx; _idx = i; });
         },
+      ),
+    );
+  }
+}
+
+// ─────────────────────────────────────────────────────────
+//  RADAR PROMPT DIALOG
+//  Shown after every session ends (manual or timed out)
+// ─────────────────────────────────────────────────────────
+class _RadarPromptDialog extends StatelessWidget {
+  const _RadarPromptDialog();
+
+  @override
+  Widget build(BuildContext context) {
+    return Dialog(
+      backgroundColor: Colors.transparent,
+      child: Container(
+        padding: const EdgeInsets.all(24),
+        decoration: BoxDecoration(
+          color: const Color(0xFF0D001A),
+          borderRadius: BorderRadius.circular(24),
+          border: Border.all(
+              color: AppColors.cyan.withValues(alpha: 0.25), width: 1.5),
+          boxShadow: [
+            BoxShadow(
+                color: AppColors.cyan.withValues(alpha: 0.08),
+                blurRadius: 32,
+                spreadRadius: 4),
+          ],
+        ),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Container(
+            width: 52, height: 52,
+            decoration: const BoxDecoration(
+              shape: BoxShape.circle,
+              gradient: LinearGradient(
+                colors: [AppColors.cyan, AppColors.violet],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+            ),
+            child: const Icon(Icons.radar_rounded,
+                color: Colors.white, size: 26),
+          ),
+          const SizedBox(height: 16),
+          Text('Stay on the radar?',
+              textAlign: TextAlign.center,
+              style: GoogleFonts.nunito(
+                fontSize: 20,
+                fontWeight: FontWeight.w800,
+                color: AppColors.t1,
+              )),
+          const SizedBox(height: 8),
+          Text(
+            'Your Ping session just ended. Do you want to keep appearing on other people\'s Discover tab?',
+            textAlign: TextAlign.center,
+            style: GoogleFonts.nunito(
+              fontSize: 14,
+              color: AppColors.t2,
+              height: 1.55,
+            ),
+          ),
+          const SizedBox(height: 24),
+          // Primary — Yes
+          GestureDetector(
+            onTap: () => Navigator.of(context).pop(true),
+            child: Container(
+              width: double.infinity,
+              height: 52,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(16),
+                gradient: const LinearGradient(
+                  colors: [AppColors.cyan, AppColors.violet],
+                  begin: Alignment.centerLeft,
+                  end: Alignment.centerRight,
+                ),
+                boxShadow: neonGlow(AppColors.cyan, intensity: 0.4),
+              ),
+              child: Center(
+                child: Text('Yes, keep me visible',
+                    style: GoogleFonts.nunito(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                      color: Colors.white,
+                    )),
+              ),
+            ),
+          ),
+          const SizedBox(height: 10),
+          // Secondary — No
+          GestureDetector(
+            onTap: () => Navigator.of(context).pop(false),
+            child: Container(
+              width: double.infinity,
+              height: 48,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(16),
+                color: Colors.white.withValues(alpha: 0.05),
+                border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.10)),
+              ),
+              child: Center(
+                child: Text('No, hide me for now',
+                    style: GoogleFonts.nunito(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.t2,
+                    )),
+              ),
+            ),
+          ),
+          const SizedBox(height: 14),
+          Text('You can change this anytime in Settings › Show on radar',
+              textAlign: TextAlign.center,
+              style: GoogleFonts.nunito(
+                  fontSize: 11, color: AppColors.t3)),
+        ]),
       ),
     );
   }

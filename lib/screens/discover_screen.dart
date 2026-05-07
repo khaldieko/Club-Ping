@@ -19,6 +19,8 @@ class DiscoverScreen extends StatefulWidget {
   final Set<String>          blockedIds;
   final Venue?               selectedVenue;
   final void Function(Venue) onVenueSelected;
+  final bool                 showOnRadar;
+  final ValueChanged<bool>?  onRadarChanged;
   const DiscoverScreen({
     super.key,
     this.onOpenChat,
@@ -30,6 +32,8 @@ class DiscoverScreen extends StatefulWidget {
     this.blockedIds = const {},
     this.selectedVenue,
     required this.onVenueSelected,
+    this.showOnRadar = true,
+    this.onRadarChanged,
   });
   @override State<DiscoverScreen> createState() => _DiscoverScreenState();
 }
@@ -131,6 +135,24 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
       );
     }
 
+    if (!widget.showOnRadar) {
+      return AnimatedClubBackground(
+        showFullScene: false,
+        child: Scaffold(
+          backgroundColor: Colors.transparent,
+          body: SafeArea(
+            bottom: false,
+            child: Column(children: [
+              _buildTopBar(),
+              Expanded(child: _RadarOffBlocker(
+                onTurnOn: () => widget.onRadarChanged?.call(true))),
+              SizedBox(height: navHeight + 16),
+            ]),
+          ),
+        ),
+      );
+    }
+
     return AnimatedClubBackground(
       showFullScene: false,
       child: Scaffold(
@@ -138,6 +160,8 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
         body: Stack(children: [
           SafeArea(bottom: false, child: Column(children: [
             _buildTopBar(),
+            if (!widget.showOnRadar)
+              _RadarOffBanner(onTurnOn: () => widget.onRadarChanged?.call(true)),
             Expanded(child: Padding(
               padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
               child: widget.selectedVenue == null
@@ -639,6 +663,113 @@ class _DiscoverVenueRow extends StatelessWidget {
           ],
         ]),
       ),
+    );
+  }
+}
+
+// ── Radar off full blocker ──────────────────────────────────
+class _RadarOffBlocker extends StatelessWidget {
+  final VoidCallback onTurnOn;
+  const _RadarOffBlocker({required this.onTurnOn});
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 40),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Container(
+            width: 72, height: 72,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: AppColors.magenta.withValues(alpha: 0.12),
+              border: Border.all(
+                  color: AppColors.magenta.withValues(alpha: 0.4), width: 1.5),
+            ),
+            child: const Icon(Icons.visibility_off_rounded,
+                color: AppColors.magenta, size: 32),
+          ),
+          const SizedBox(height: 20),
+          Text('You\'re off the radar',
+              textAlign: TextAlign.center,
+              style: GoogleFonts.nunito(
+                fontSize: 22,
+                fontWeight: FontWeight.w800,
+                color: AppColors.t1,
+              )),
+          const SizedBox(height: 10),
+          Text(
+            'Turn on Show on radar to start discovering people in the club and let them find you too.',
+            textAlign: TextAlign.center,
+            style: GoogleFonts.nunito(
+              fontSize: 14,
+              color: AppColors.t2,
+              height: 1.55,
+            ),
+          ),
+          const SizedBox(height: 28),
+          GestureDetector(
+            onTap: onTurnOn,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 14),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(30),
+                gradient: const LinearGradient(
+                  colors: [AppColors.cyan, AppColors.violet],
+                  begin: Alignment.centerLeft,
+                  end: Alignment.centerRight,
+                ),
+                boxShadow: neonGlow(AppColors.cyan, intensity: 0.45),
+              ),
+              child: Text('Turn on radar',
+                  style: GoogleFonts.nunito(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                    color: Colors.white,
+                  )),
+            ),
+          ),
+        ]),
+      ),
+    );
+  }
+}
+
+// ── Radar off banner ────────────────────────────────────────
+class _RadarOffBanner extends StatelessWidget {
+  final VoidCallback onTurnOn;
+  const _RadarOffBanner({required this.onTurnOn});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      decoration: BoxDecoration(
+        color: AppColors.magenta.withValues(alpha: 0.10),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppColors.magenta.withValues(alpha: 0.45)),
+      ),
+      child: Row(children: [
+        const Icon(Icons.visibility_off_rounded,
+            color: AppColors.magenta, size: 16),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text('You\'re hidden from Discover',
+              style: GoogleFonts.nunito(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.magenta)),
+        ),
+        GestureDetector(
+          onTap: onTurnOn,
+          child: Text('Turn on',
+              style: GoogleFonts.nunito(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.cyan)),
+        ),
+      ]),
     );
   }
 }

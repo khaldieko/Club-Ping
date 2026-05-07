@@ -13,7 +13,15 @@ import 'splash_screen.dart';
 class SettingsScreen extends StatefulWidget {
   final String mode;
   final VoidCallback? onOpenStore;
-  const SettingsScreen({super.key, this.mode = 'vibes', this.onOpenStore});
+  final bool initialShowOnRadar;
+  final ValueChanged<bool>? onRadarChanged;
+  const SettingsScreen({
+    super.key,
+    this.mode = 'vibes',
+    this.onOpenStore,
+    this.initialShowOnRadar = true,
+    this.onRadarChanged,
+  });
 
   @override
   State<SettingsScreen> createState() => _SettingsScreenState();
@@ -26,8 +34,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
   bool _notifNearby   = false;
 
   // Privacy prefs
-  bool _showOnRadar  = true;
+  late bool _showOnRadar;
   bool _showLastSeen = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _showOnRadar = widget.initialShowOnRadar;
+  }
 
   // Discovery prefs
   RangeValues _ageRange = const RangeValues(21, 35);
@@ -80,6 +94,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Future<void> _onRadarToggle(bool newValue) async {
     if (newValue) {
       setState(() => _showOnRadar = true);
+      widget.onRadarChanged?.call(true);
       return;
     }
     final confirmed = await showDialog<bool>(
@@ -115,7 +130,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ],
       ),
     );
-    if (confirmed == true) setState(() => _showOnRadar = false);
+    if (confirmed == true) {
+      setState(() => _showOnRadar = false);
+      widget.onRadarChanged?.call(false);
+    }
   }
 
   @override

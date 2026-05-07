@@ -14,7 +14,14 @@ import 'settings_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
   final VoidCallback? onOpenStore;
-  const ProfileScreen({super.key, this.onOpenStore});
+  final bool showOnRadar;
+  final ValueChanged<bool>? onRadarChanged;
+  const ProfileScreen({
+    super.key,
+    this.onOpenStore,
+    this.showOnRadar = true,
+    this.onRadarChanged,
+  });
   @override State<ProfileScreen> createState() => _ProfileScreenState();
 }
 
@@ -67,8 +74,10 @@ class _ProfileScreenState extends State<ProfileScreen>
   }
 
   void _openSettings() => Navigator.push(context, PageRouteBuilder(
-    pageBuilder: (_, a, __) =>
-        SettingsScreen(onOpenStore: widget.onOpenStore),
+    pageBuilder: (_, a, __) => SettingsScreen(
+        onOpenStore: widget.onOpenStore,
+        initialShowOnRadar: widget.showOnRadar,
+        onRadarChanged: widget.onRadarChanged),
     transitionsBuilder: (_, a, __, child) => SlideTransition(
       position: Tween<Offset>(begin: const Offset(0, 1), end: Offset.zero)
           .animate(CurvedAnimation(parent: a, curve: Curves.easeOutCubic)),
