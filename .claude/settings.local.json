@@ -22,7 +22,17 @@
       "Bash(pkill:*)",
       "Bash(dart analyze:*)",
       "Bash(pip3 install:*)",
-      "Bash(for f:*)"
+      "Bash(for f:*)",
+      "Bash(claude mcp:*)",
+      "Bash(git config:*)",
+      "mcp__filesystem__list_directory",
+      "mcp__filesystem__directory_tree",
+      "mcp__filesystem__read_file",
+      "mcp__filesystem__write_file",
+      "Bash(npm install:*)",
+      "Bash(npm run:*)",
+      "Bash(npx tsc:*)",
+      "Bash(node:*)"
     ]
   },
   "enabledPlugins": {

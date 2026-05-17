@@ -1,0 +1,49 @@
+rules_version = '2';
+
+// ─────────────────────────────────────────────────────────────────────────────
+//  ClubPing — Firebase Storage Security Rules
+//  Spec: BACKEND_SPEC.md §11 (verification flow detail)
+// ─────────────────────────────────────────────────────────────────────────────
+
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    // ── Profile photos ───────────────────────────────────────────────────────
+    // Any signed-in user can read any profile photo (shown on Discover cards).
+    // Only the owner can write their own photo, max 10 MB.
+    match /profiles/{uid}/{filename} {
+      allow read: if request.auth != null;
+      allow write: if request.auth != null
+                   && request.auth.uid == uid
+                   && request.resource.size < 10 * 1024 * 1024
+                   && request.resource.contentType.matches('image/.*');
+    }
+
+    // ── Verification documents ───────────────────────────────────────────────
+    // Only the owner can write. No client reads — the moderation console
+    // accesses these via the Admin SDK (bypasses Storage rules).
+    match /verifications/{uid}/{filename} {
+      allow read: if false;
+      allow write: if request.auth != null
+                   && request.auth.uid == uid
+                   && request.resource.size < 20 * 1024 * 1024
+                   && request.resource.contentType.matches('image/.*');
+    }
+
+    // ── Chat media ───────────────────────────────────────────────────────────
+    // Only the sender can upload. Anyone in the session can read (enforced
+    // by the signed URL approach — the URL itself contains the auth).
+    // Max 50 MB per file.
+    match /chat/{sessionId}/{uid}/{filename} {
+      allow read: if request.auth != null;
+      allow write: if request.auth != null
+                   && request.auth.uid == uid
+                   && request.resource.size < 50 * 1024 * 1024;
+    }
+
+    // Deny everything else by default.
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

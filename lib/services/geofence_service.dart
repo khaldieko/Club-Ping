@@ -1,36 +1,60 @@
 import 'package:geolocator/geolocator.dart';
+import '../models/venue.dart';
+
+// ─────────────────────────────────────────────────────────
+//  GeofenceService — GPS permission + distance helpers
+//  Spec: BUILD_GUIDE.md §9.3 / BACKEND_SPEC.md §5.4
+//
+//  Client-side check only (for UX state: show venue picker,
+//  show "you're outside" banner, etc.).
+//  Server-side validation happens in checkInToVenue and
+//  heartbeat Cloud Functions — never trust the client alone.
+// ─────────────────────────────────────────────────────────
 
 class GeofenceService {
-  // ── Set these to your target club's real GPS coordinates ──
-  static const double _clubLat = 33.2133149;
-  static const double _clubLng = -96.6298666;
-  static const double _radiusMeters = 100;  // 100m radius = roughly inside the venue
-
-  /// Returns true if the user is physically inside the club radius.
-  static Future<bool> isInsideClub() async {
-    // 1. Check/request permission
+  /// Requests location permission if not already granted.
+  /// Returns true if permission is sufficient to get position.
+  static Future<bool> ensurePermission() async {
     LocationPermission permission = await Geolocator.checkPermission();
     if (permission == LocationPermission.denied) {
       permission = await Geolocator.requestPermission();
     }
-    if (permission == LocationPermission.denied ||
-        permission == LocationPermission.deniedForever) {
-      return false;
-    }
+    return permission != LocationPermission.denied &&
+        permission != LocationPermission.deniedForever;
+  }
 
-    // 2. Get current position
-    final Position pos = await Geolocator.getCurrentPosition(
-      desiredAccuracy: LocationAccuracy.high,
+  /// Returns the current device position, or null if permission denied.
+  static Future<Position?> getCurrentPosition() async {
+    if (!await ensurePermission()) return null;
+    return Geolocator.getCurrentPosition(
+      locationSettings: const LocationSettings(accuracy: LocationAccuracy.high),
     );
+  }
 
-    // 3. Calculate distance from club center
-    final double distance = Geolocator.distanceBetween(
+  /// Returns true if the device is inside [venue]'s radius.
+  /// Reads real lat/lng/radiusMeters from the VenueModel.
+  static Future<bool> isInsideVenue(VenueModel venue) async {
+    final pos = await getCurrentPosition();
+    if (pos == null) return false;
+    final distance = Geolocator.distanceBetween(
       pos.latitude,
       pos.longitude,
-      _clubLat,
-      _clubLng,
+      venue.lat,
+      venue.lng,
     );
+    return distance <= venue.radiusMeters;
+  }
 
-    return distance <= _radiusMeters;
+  /// Computes distance in metres from the current position to [venue].
+  /// Returns null if permission is denied.
+  static Future<double?> distanceTo(VenueModel venue) async {
+    final pos = await getCurrentPosition();
+    if (pos == null) return null;
+    return Geolocator.distanceBetween(
+      pos.latitude,
+      pos.longitude,
+      venue.lat,
+      venue.lng,
+    );
   }
 }

@@ -1,78 +1,228 @@
 import 'dart:async';
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:in_app_purchase/in_app_purchase.dart';
 import '../painters/club_painters.dart';
+import '../services/ping_service.dart';
+import '../state/current_user_provider.dart';
 import '../theme/app_theme.dart';
 import '../widgets/widgets.dart';
 
-class PingStoreScreen extends StatefulWidget {
-  final int currentPings;
+// ─────────────────────────────────────────────────────────
+//  Product IDs — must match App Store Connect / Play Console
+// ─────────────────────────────────────────────────────────
+const _kProductIds = <String>{
+  'com.clubping.pings.10',
+  'com.clubping.pings.60',
+  'com.clubping.unlimited.24h',
+};
+
+class PingStoreScreen extends ConsumerStatefulWidget {
   final void Function(int pings)? onPingsPurchased;
 
   const PingStoreScreen({
     super.key,
-    this.currentPings = 0,
     this.onPingsPurchased,
   });
 
   @override
-  State<PingStoreScreen> createState() => _PingStoreScreenState();
+  ConsumerState<PingStoreScreen> createState() => _PingStoreScreenState();
 }
 
-class _PingStoreScreenState extends State<PingStoreScreen> {
-  late int _balance;
-  // null = no unlimited active, otherwise expiry time
-  DateTime? _unlimitedUntil;
-  bool _unlimitedActive = false;
-  Timer? _unlimitedTimer;
+class _PingStoreScreenState extends ConsumerState<PingStoreScreen> {
+  final _iap = InAppPurchase.instance;
+
+  bool _iapAvailable      = false;
+  bool _loadingProducts   = true;
+  bool _purchasing        = false;
+  String? _activePurchaseId;
+
+  final Map<String, ProductDetails> _products   = {};
+  StreamSubscription<List<PurchaseDetails>>? _purchaseSub;
+
+  // ── Lifecycle ────────────────────────────────────────────
 
   @override
   void initState() {
     super.initState();
-    _balance = widget.currentPings;
+    _initIap();
   }
 
   @override
   void dispose() {
-    _unlimitedTimer?.cancel();
+    _purchaseSub?.cancel();
     super.dispose();
   }
 
-  void _purchase(int pings, String label, bool isUnlimited) {
+  Future<void> _initIap() async {
+    final available = await _iap.isAvailable();
+    if (!mounted) return;
+    setState(() => _iapAvailable = available);
+
+    if (!available) {
+      setState(() => _loadingProducts = false);
+      return;
+    }
+
+    // Subscribe to purchase updates BEFORE making any purchase call
+    _purchaseSub = _iap.purchaseStream.listen(
+      _handlePurchaseUpdates,
+      onError: (dynamic e) {
+        _showErrorSnack('Store error: ${e.toString()}');
+      },
+    );
+
+    await _loadProducts();
+  }
+
+  Future<void> _loadProducts() async {
+    setState(() => _loadingProducts = true);
+    try {
+      final response = await _iap.queryProductDetails(_kProductIds);
+      if (!mounted) return;
+      if (response.error != null) {
+        _showErrorSnack('Could not load prices: ${response.error!.message}');
+      }
+      final map = <String, ProductDetails>{};
+      for (final p in response.productDetails) {
+        map[p.id] = p;
+      }
+      setState(() {
+        _products.addAll(map);
+        _loadingProducts = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _loadingProducts = false);
+      _showErrorSnack('Store unavailable. Check your connection.');
+    }
+  }
+
+  // ── Purchase flow ────────────────────────────────────────
+
+  Future<void> _purchase(String productId, String label, bool isUnlimited) async {
     HapticFeedback.mediumImpact();
-    showDialog<bool>(
+
+    final confirmed = await showDialog<bool>(
       context: context,
       builder: (_) => _ConfirmDialog(label: label, isUnlimited: isUnlimited),
-    ).then((confirmed) {
-      if (confirmed != true || !mounted) return;
-      HapticFeedback.heavyImpact();
-      setState(() {
-        if (isUnlimited) {
-          _unlimitedActive = true;
-          _unlimitedUntil  = DateTime.now().add(const Duration(hours: 24));
-          _unlimitedTimer?.cancel();
-          _unlimitedTimer = Timer(const Duration(hours: 24), () {
-            if (mounted) setState(() => _unlimitedActive = false);
-          });
-        } else {
-          _balance += pings;
-          widget.onPingsPurchased?.call(pings);
-        }
-      });
-      _showSuccessSnack(label, isUnlimited);
+    );
+    if (confirmed != true || !mounted) return;
+
+    final product = _products[productId];
+    if (product == null) {
+      _showErrorSnack('This product is not available right now.');
+      return;
+    }
+
+    HapticFeedback.heavyImpact();
+    setState(() {
+      _purchasing      = true;
+      _activePurchaseId = productId;
     });
+
+    try {
+      // Consumables (pings_10, pings_60) are consumable; unlimited is non-consumable
+      final param = PurchaseParam(productDetails: product);
+      if (isUnlimited) {
+        await _iap.buyNonConsumable(purchaseParam: param);
+      } else {
+        await _iap.buyConsumable(purchaseParam: param);
+      }
+      // Actual result handled in _handlePurchaseUpdates stream callback
+    } on PlatformException catch (e) {
+      if (!mounted) return;
+      setState(() { _purchasing = false; _activePurchaseId = null; });
+      _showErrorSnack(e.message ?? 'Purchase failed. Please try again.');
+    } catch (e) {
+      if (!mounted) return;
+      setState(() { _purchasing = false; _activePurchaseId = null; });
+      _showErrorSnack('Purchase failed. Please try again.');
+    }
   }
+
+  // ── Purchase stream handler ──────────────────────────────
+
+  Future<void> _handlePurchaseUpdates(List<PurchaseDetails> purchases) async {
+    for (final purchase in purchases) {
+      switch (purchase.status) {
+        case PurchaseStatus.purchased:
+        case PurchaseStatus.restored:
+          await _verifyAndCredit(purchase);
+          break;
+        case PurchaseStatus.error:
+          if (mounted) {
+            setState(() { _purchasing = false; _activePurchaseId = null; });
+            _showErrorSnack(
+                purchase.error?.message ?? 'Purchase failed. Please try again.');
+          }
+          if (purchase.pendingCompletePurchase) {
+            await _iap.completePurchase(purchase);
+          }
+          break;
+        case PurchaseStatus.canceled:
+          if (mounted) {
+            setState(() { _purchasing = false; _activePurchaseId = null; });
+          }
+          if (purchase.pendingCompletePurchase) {
+            await _iap.completePurchase(purchase);
+          }
+          break;
+        case PurchaseStatus.pending:
+          // Still processing — keep spinner visible
+          break;
+      }
+    }
+  }
+
+  Future<void> _verifyAndCredit(PurchaseDetails purchase) async {
+    final productId = purchase.productID;
+    final receipt   = purchase.verificationData.serverVerificationData;
+    final isUnlimited = productId == 'com.clubping.unlimited.24h';
+    final label = _products[productId]?.title ?? productId;
+
+    try {
+      final result = await PingService.validatePurchase(
+        productId: productId,
+        receipt:   receipt,
+      );
+
+      // Acknowledge / finish the purchase on the platform side
+      if (purchase.pendingCompletePurchase) {
+        await _iap.completePurchase(purchase);
+      }
+
+      if (!mounted) return;
+      setState(() { _purchasing = false; _activePurchaseId = null; });
+      _showSuccessSnack(label, isUnlimited);
+      if (!isUnlimited) widget.onPingsPurchased?.call(result.pings);
+    } catch (e) {
+      // Server rejected the receipt — still finish the platform transaction
+      // to avoid the OS repeatedly re-delivering it, but do NOT credit.
+      if (purchase.pendingCompletePurchase) {
+        await _iap.completePurchase(purchase);
+      }
+      if (!mounted) return;
+      setState(() { _purchasing = false; _activePurchaseId = null; });
+      _showErrorSnack('Verification failed. Please contact support.');
+    }
+  }
+
+  // ── Snack helpers ────────────────────────────────────────
 
   void _showSuccessSnack(String label, bool isUnlimited) {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
       content: Row(children: [
         const Icon(Icons.bolt_rounded, color: AppColors.cyan, size: 18),
         const SizedBox(width: 8),
-        Text(isUnlimited ? '⚡ Unlimited pings active for 24h!'
-            : '⚡ $label added to your balance!',
+        Expanded(child: Text(
+          isUnlimited ? 'Unlimited pings active for 24h!' : '$label added!',
           style: GoogleFonts.nunito(
-              color: Colors.white, fontWeight: FontWeight.w600)),
+              color: Colors.white, fontWeight: FontWeight.w600),
+        )),
       ]),
       backgroundColor: const Color(0xFF1A0035),
       duration: const Duration(seconds: 3),
@@ -81,13 +231,36 @@ class _PingStoreScreenState extends State<PingStoreScreen> {
     ));
   }
 
+  void _showErrorSnack(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content: Text(message,
+          style: GoogleFonts.nunito(color: Colors.white)),
+      backgroundColor: AppColors.nope,
+      behavior: SnackBarBehavior.floating,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+    ));
+  }
+
+  // ── Price helper ─────────────────────────────────────────
+  /// Returns the localized price from the store, or a fallback string.
+  String _price(String productId, String fallback) {
+    return _products[productId]?.price ?? fallback;
+  }
+
+  // ── Build ────────────────────────────────────────────────
+
   @override
   Widget build(BuildContext context) {
+    final balance         = ref.watch(pingBalanceProvider);
+    final unlimitedUntil  = ref.watch(unlimitedUntilProvider);
+    final unlimitedActive = ref.watch(hasUnlimitedProvider);
+
     return AnimatedClubBackground(
       child: Scaffold(
         backgroundColor: Colors.transparent,
         body: SafeArea(child: Column(children: [
-          // ── Header ─────────────────────────────────────────
+          // ── Header ───────────────────────────────────────
           Padding(
             padding: const EdgeInsets.fromLTRB(8, 12, 20, 0),
             child: Row(children: [
@@ -109,6 +282,30 @@ class _PingStoreScreenState extends State<PingStoreScreen> {
               const SizedBox(width: 44),
             ]),
           ),
+
+          // ── Unavailable banner ───────────────────────────
+          if (!_iapAvailable && !_loadingProducts)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+              child: Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: AppColors.nope.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: AppColors.nope.withValues(alpha: 0.4)),
+                ),
+                child: Row(children: [
+                  const Icon(Icons.warning_amber_rounded,
+                      color: AppColors.nope, size: 18),
+                  const SizedBox(width: 10),
+                  Expanded(child: Text(
+                    'Purchases are unavailable on this device.',
+                    style: GoogleFonts.nunito(
+                        fontSize: 13, color: AppColors.t2),
+                  )),
+                ]),
+              ),
+            ),
 
           Expanded(child: SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
@@ -140,13 +337,13 @@ class _PingStoreScreenState extends State<PingStoreScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        _unlimitedActive ? '∞  Unlimited active' : '$_balance pings',
+                        unlimitedActive ? '∞  Unlimited active' : '$balance pings',
                         style: GoogleFonts.nunito(
                             fontSize: 22, fontWeight: FontWeight.w800,
                             color: AppColors.t1)),
                       Text(
-                        _unlimitedActive
-                            ? 'Expires ${_fmtExpiry(_unlimitedUntil!)}'
+                        unlimitedActive
+                            ? 'Expires ${_fmtExpiry(unlimitedUntil!)}'
                             : 'Your current balance',
                         style: GoogleFonts.nunito(
                             fontSize: 12, color: AppColors.t3)),
@@ -164,44 +361,70 @@ class _PingStoreScreenState extends State<PingStoreScreen> {
                       color: AppColors.t3, letterSpacing: 1.5))),
               const SizedBox(height: 12),
 
-              // ── $2 — 10 pings ─────────────────────────────
+              // ── 10 pings ──────────────────────────────────
               _StoreCard(
-                icon: Icons.bolt_rounded,
-                title: '10 Pings',
-                subtitle: 'A handful to keep the night going',
-                price: '\$2',
+                icon:        Icons.bolt_rounded,
+                title:       '10 Pings',
+                subtitle:    'A handful to keep the night going',
+                price:       _price('com.clubping.pings.10', '\$2'),
                 accentColor: AppColors.cyan,
-                onTap: () => _purchase(10, '10 pings', false),
-              ),
-              const SizedBox(height: 12),
-
-              // ── $10 — 60 pings ────────────────────────────
-              _StoreCard(
-                icon: Icons.bolt_rounded,
-                title: '60 Pings',
-                subtitle: 'Best value — ping all night',
-                price: '\$10',
-                accentColor: AppColors.magenta,
-                badge: 'BEST VALUE',
-                onTap: () => _purchase(60, '60 pings', false),
-              ),
-              const SizedBox(height: 12),
-
-              // ── $15 — unlimited for the night ─────────────
-              _StoreCard(
-                icon: Icons.all_inclusive_rounded,
-                title: 'Unlimited 24h',
-                subtitle: 'Ping without limits — tonight and beyond',
-                price: '\$15',
-                accentColor: AppColors.violet,
-                badge: 'TONIGHT SPECIAL',
-                isUnlimited: true,
-                disabled: _unlimitedActive,
-                onTap: _unlimitedActive
+                loading:     _activePurchaseId == 'com.clubping.pings.10',
+                disabled:    _purchasing || _loadingProducts || !_iapAvailable,
+                onTap:       (_purchasing || _loadingProducts || !_iapAvailable)
                     ? null
-                    : () => _purchase(0, 'Unlimited 24h', true),
+                    : () => _purchase('com.clubping.pings.10', '10 pings', false),
+              ),
+              const SizedBox(height: 12),
+
+              // ── 60 pings ──────────────────────────────────
+              _StoreCard(
+                icon:        Icons.bolt_rounded,
+                title:       '60 Pings',
+                subtitle:    'Best value — ping all night',
+                price:       _price('com.clubping.pings.60', '\$10'),
+                accentColor: AppColors.magenta,
+                badge:       'BEST VALUE',
+                loading:     _activePurchaseId == 'com.clubping.pings.60',
+                disabled:    _purchasing || _loadingProducts || !_iapAvailable,
+                onTap:       (_purchasing || _loadingProducts || !_iapAvailable)
+                    ? null
+                    : () => _purchase('com.clubping.pings.60', '60 pings', false),
+              ),
+              const SizedBox(height: 12),
+
+              // ── Unlimited 24h ─────────────────────────────
+              _StoreCard(
+                icon:        Icons.all_inclusive_rounded,
+                title:       'Unlimited 24h',
+                subtitle:    'Ping without limits — tonight and beyond',
+                price:       _price('com.clubping.unlimited.24h', '\$15'),
+                accentColor: AppColors.violet,
+                badge:       'TONIGHT SPECIAL',
+                isUnlimited: true,
+                loading:     _activePurchaseId == 'com.clubping.unlimited.24h',
+                disabled:    unlimitedActive || _purchasing ||
+                             _loadingProducts || !_iapAvailable,
+                onTap:       (unlimitedActive || _purchasing ||
+                             _loadingProducts || !_iapAvailable)
+                    ? null
+                    : () => _purchase(
+                          'com.clubping.unlimited.24h', 'Unlimited 24h', true),
               ),
               const SizedBox(height: 28),
+
+              // ── Restore purchases link (iOS only) ─────────
+              if (Platform.isIOS)
+                GestureDetector(
+                  onTap: () => _iap.restorePurchases(),
+                  child: Text('Restore purchases',
+                    style: GoogleFonts.nunito(
+                      fontSize: 13,
+                      color: AppColors.cyan,
+                      decoration: TextDecoration.underline,
+                      decorationColor: AppColors.cyan,
+                    )),
+                ),
+              if (Platform.isIOS) const SizedBox(height: 20),
 
               // ── How pings work ────────────────────────────
               Align(alignment: Alignment.centerLeft,
@@ -267,7 +490,7 @@ class _StoreCard extends StatelessWidget {
   final String title, subtitle, price;
   final Color accentColor;
   final String? badge;
-  final bool isUnlimited, disabled;
+  final bool isUnlimited, disabled, loading;
   final VoidCallback? onTap;
 
   const _StoreCard({
@@ -279,7 +502,8 @@ class _StoreCard extends StatelessWidget {
     required this.onTap,
     this.badge,
     this.isUnlimited = false,
-    this.disabled = false,
+    this.disabled     = false,
+    this.loading      = false,
   });
 
   @override
@@ -303,8 +527,7 @@ class _StoreCard extends StatelessWidget {
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 color: accentColor.withValues(alpha: 0.15),
-                border: Border.all(
-                    color: accentColor.withValues(alpha: 0.4))),
+                border: Border.all(color: accentColor.withValues(alpha: 0.4))),
               child: Icon(icon, color: accentColor, size: 24)),
             const SizedBox(width: 14),
             Expanded(child: Column(
@@ -336,17 +559,23 @@ class _StoreCard extends StatelessWidget {
               ],
             )),
             Container(
-              padding: const EdgeInsets.symmetric(
-                  horizontal: 16, vertical: 10),
+              width: 64, height: 40,
               decoration: BoxDecoration(
                 gradient: LinearGradient(
                     colors: [accentColor,
                       Color.lerp(accentColor, AppColors.violet, 0.4)!]),
                 borderRadius: BorderRadius.circular(12),
                 boxShadow: neonGlow(accentColor, intensity: 0.4)),
-              child: Text(price, style: GoogleFonts.nunito(
-                  fontSize: 15, fontWeight: FontWeight.w800,
-                  color: Colors.white))),
+              child: Center(
+                child: loading
+                    ? const SizedBox(
+                        width: 18, height: 18,
+                        child: CircularProgressIndicator(
+                            strokeWidth: 2, color: Colors.white))
+                    : Text(price, style: GoogleFonts.nunito(
+                        fontSize: 14, fontWeight: FontWeight.w800,
+                        color: Colors.white)),
+              )),
           ]),
         ),
       ),
@@ -396,7 +625,7 @@ class _ConfirmDialog extends StatelessWidget {
             style: GoogleFonts.nunito(
                 fontSize: 14, color: AppColors.t2, height: 1.4)),
           const SizedBox(height: 8),
-          Text('This would charge your payment method.',
+          Text('This will charge your payment method on file.',
             textAlign: TextAlign.center,
             style: GoogleFonts.nunito(
                 fontSize: 12, color: AppColors.t3)),

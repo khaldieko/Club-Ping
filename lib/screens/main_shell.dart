@@ -1,8 +1,13 @@
-import 'dart:async';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../models/models.dart';
+import '../services/notification_service.dart';
+import '../state/chat_provider.dart';
+import '../state/current_user_provider.dart';
 import '../theme/app_theme.dart';
 import '../widgets/widgets.dart';
 import 'discover_screen.dart';
@@ -11,132 +16,77 @@ import 'ping_store_screen.dart';
 import 'profile_screen.dart';
 
 // ─────────────────────────────────────────────────────────
-//  MAIN SHELL v5
-//  Session state lives here so it survives tab switches
+//  MAIN SHELL v6 — Riverpod-driven session state
+//  Local state: tab index + selected venue (UI preferences only).
+//  All session/ping/chat data comes from Firebase via providers.
 // ─────────────────────────────────────────────────────────
-class MainShell extends StatefulWidget {
-  /// Extra pings added on top of the base 10 (e.g. referral bonus).
-  final int bonusPings;
-  const MainShell({super.key, this.bonusPings = 0});
+class MainShell extends ConsumerStatefulWidget {
+  const MainShell({super.key});
+
   @override
-  State<MainShell> createState() => _MainShellState();
+  ConsumerState<MainShell> createState() => _MainShellState();
 }
 
-class _MainShellState extends State<MainShell> {
+class _MainShellState extends ConsumerState<MainShell> {
   int _idx = 0, _prev = 0;
-  late int _pingCount;
-
-  // ── Session state (persists across tab switches) ────────
-  Match?         _activeMatch;
-  DateTime?      _sessionEnd;
-  Duration       _remaining = const Duration(minutes: 20);
-  Timer?         _countdown;
-  Timer?         _refillTimer;
-  List<Message>  _chatMessages = [];
-  Venue?         _selectedVenue;
-
-  // ── Radar / discoverability ──────────────────────────────
-  bool _showOnRadar = true;
+  Venue? _selectedVenue;
 
   @override
   void initState() {
     super.initState();
-    _pingCount = 10 + widget.bonusPings;
-    _startRefillTimer();
+    // Register push-driven deep-link handler (Phase 7)
+    NotificationService.instance.setDeepLinkHandler(_handleDeepLink);
   }
 
-  // ── Refill: top up to 10 every 6 h if below 10 ─────────
-  void _startRefillTimer() {
-    _refillTimer = Timer.periodic(const Duration(hours: 6), (_) {
-      if (!mounted) return;
-      if (_pingCount < 10) setState(() => _pingCount = 10);
-    });
+  @override
+  void dispose() {
+    NotificationService.instance.clearDeepLinkHandler();
+    super.dispose();
   }
 
-  // ── Session management ──────────────────────────────────
-  void _activateSession(Match match) {
-    _countdown?.cancel();
-    final end = DateTime.now().add(const Duration(minutes: 20));
-    setState(() {
-      _activeMatch  = match;
-      _sessionEnd   = end;
-      _remaining    = const Duration(minutes: 20);
-      _chatMessages = List.from(match.messages);
-      _idx          = 1; // switch to Pings tab
-      _prev         = 0;
-    });
-    _startCountdown();
-  }
-
-  void _startCountdown() {
-    _countdown = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (!mounted) return;
-      final rem = _sessionEnd!.difference(DateTime.now());
-      if (rem.isNegative) {
-        _endSession();
-      } else {
-        setState(() => _remaining = rem);
-      }
-    });
-  }
-
-  void _extendSession() {
-    if (_pingCount <= 0) return;
-    HapticFeedback.mediumImpact();
-    setState(() {
-      _pingCount  = (_pingCount - 1).clamp(0, 99);
-      _sessionEnd = _sessionEnd!.add(const Duration(minutes: 10));
-      _remaining  = _sessionEnd!.difference(DateTime.now());
-    });
-  }
-
-  void _addChatMessage(Message msg) {
-    setState(() => _chatMessages.add(msg));
-  }
-
-  void _endSession({bool showPrompt = true}) {
-    _countdown?.cancel();
-    setState(() {
-      _activeMatch  = null;
-      _sessionEnd   = null;
-      _remaining    = const Duration(minutes: 20);
-      _chatMessages = [];
-    });
-    if (showPrompt && mounted) {
-      WidgetsBinding.instance.addPostFrameCallback((_) => _showRadarPrompt());
-    }
-  }
-
-  Future<void> _showRadarPrompt() async {
+  // ── Deep link routing (Phase 7) ──────────────────────────
+  void _handleDeepLink(String deepLink) {
     if (!mounted) return;
-    final stay = await showDialog<bool>(
-      context: context,
-      barrierDismissible: false,
-      builder: (_) => const _RadarPromptDialog(),
-    );
-    if (stay != null && mounted) {
-      setState(() => _showOnRadar = stay);
+    final uri = Uri.tryParse(deepLink);
+    if (uri == null) return;
+
+    // clubping://chat/{sessionId}  → Pings tab
+    if (uri.host == 'chat') {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _goTo(1));
+      return;
+    }
+    // clubping://discover → Discover tab
+    if (uri.host == 'discover') {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _goTo(0));
+      return;
+    }
+    // clubping://profile → Profile tab
+    if (uri.host == 'profile') {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _goTo(2));
+      return;
+    }
+    // clubping://verify → Profile tab (user can tap verify from there)
+    if (uri.host == 'verify') {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _goTo(2));
+      return;
+    }
+    // clubping://venue/{venueId} → Discover tab (venue re-selection handled by user)
+    if (uri.host == 'venue') {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _goTo(0));
+      return;
     }
   }
 
-  void _usePing() {
-    setState(() => _pingCount = (_pingCount - 1).clamp(0, 99));
+  // ── Tab switching ────────────────────────────────────────
+  void _goTo(int i) {
+    if (i == _idx) return;
+    setState(() { _prev = _idx; _idx = i; });
   }
 
-  void _addPings(int n) {
-    setState(() => _pingCount += n);
-  }
-
-  void _blockUser(Profile profile) {
-    BlockedUsersStore.block(profile);
-    _endSession(showPrompt: false);
-  }
-
-  void _openStore(BuildContext context) {
-    Navigator.push(context, PageRouteBuilder(
-      pageBuilder: (_, a, __) => PingStoreScreen(
-        currentPings: _pingCount,
-        onPingsPurchased: _addPings),
+  // ── Store modal ─────────────────────────────────────────
+  void _openStore(BuildContext ctx) {
+    Navigator.push(ctx, PageRouteBuilder(
+      pageBuilder: (_, a, __) => const PingStoreScreen(),
       transitionsBuilder: (_, a, __, child) => SlideTransition(
         position: Tween<Offset>(begin: const Offset(1, 0), end: Offset.zero)
             .animate(CurvedAnimation(parent: a, curve: Curves.easeOutCubic)),
@@ -144,11 +94,25 @@ class _MainShellState extends State<MainShell> {
       transitionDuration: const Duration(milliseconds: 320)));
   }
 
-  @override
-  void dispose() {
-    _countdown?.cancel();
-    _refillTimer?.cancel();
-    super.dispose();
+  // ── Radar write ─────────────────────────────────────────
+  void _writeRadar(bool value) {
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    if (uid == null) return;
+    FirebaseFirestore.instance
+        .collection('users')
+        .doc(uid)
+        .update({'showOnRadar': value});
+  }
+
+  // ── Post-session radar prompt ────────────────────────────
+  Future<void> _showRadarPrompt() async {
+    if (!mounted) return;
+    final stay = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => const _RadarPromptDialog(),
+    );
+    if (stay != null) _writeRadar(stay);
   }
 
   @override
@@ -158,37 +122,54 @@ class _MainShellState extends State<MainShell> {
       statusBarIconBrightness: Brightness.light,
       statusBarBrightness: Brightness.dark,
     ));
+
+    final pingCount   = ref.watch(pingBalanceProvider);
+    final showOnRadar = ref.watch(currentUserProvider).value?.showOnRadar ?? true;
+    final hasSession  = ref.watch(hasActiveChatProvider);
+
+    // Auto-switch to Pings tab when a session starts; show radar prompt on end
+    ref.listen(activeChatSessionProvider, (prev, next) {
+      final prevData = prev?.value;
+      final nextData = next.value;
+
+      // New active session → jump to Pings tab
+      if ((prevData == null || prevData.isEnded) && nextData?.isActive == true) {
+        WidgetsBinding.instance.addPostFrameCallback(
+            (_) => setState(() { _prev = _idx; _idx = 1; }));
+      }
+
+      // Session just ended → radar prompt
+      if (prevData?.isActive == true && nextData?.isEnded == true) {
+        WidgetsBinding.instance.addPostFrameCallback((_) => _showRadarPrompt());
+      }
+    });
+
     final screens = [
       DiscoverScreen(
-        onOpenChat: _activateSession,
-        pingCount: _pingCount,
-        onPingUsed: _usePing,
-        hasActiveSession: _activeMatch != null,
-        onGoToPings: () => setState(() { _prev = _idx; _idx = 1; }),
-        onOpenStore: () => _openStore(context),
-        blockedIds: BlockedUsersStore.blockedIds,
-        selectedVenue: _selectedVenue,
-        onVenueSelected: (v) => setState(() => _selectedVenue = v),
-        showOnRadar: _showOnRadar,
-        onRadarChanged: (v) => setState(() => _showOnRadar = v),
+        pingCount:        pingCount,
+        hasActiveSession: hasSession,
+        onGoToPings:      () => _goTo(1),
+        onOpenStore:      () => _openStore(context),
+        blockedIds:       BlockedUsersStore.blockedIds,
+        selectedVenue:    _selectedVenue,
+        onVenueSelected:  (v) => setState(() => _selectedVenue = v),
+        showOnRadar:      showOnRadar,
+        onRadarChanged:   _writeRadar,
+        // onOpenChat: still accepted (for discover match animation); tab switch
+        // is handled by ref.listen above, so pass a simple redirect here.
+        onOpenChat: (_) => _goTo(1),
+        onPingUsed: null, // pings debited server-side via swipeRight CF
       ),
       PingScreen(
-        activeMatch: _activeMatch,
-        remaining: _remaining,
-        pingCount: _pingCount,
-        chatMessages: _chatMessages,
-        onMessageSent: _addChatMessage,
-        onExtend: _extendSession,
-        onEnd: _endSession,
-        onGoToDiscover: () => setState(() { _prev = _idx; _idx = 0; }),
-        onBlock: _blockUser,
+        onGoToDiscover: () => _goTo(0),
       ),
       ProfileScreen(
-        onOpenStore: () => _openStore(context),
-        showOnRadar: _showOnRadar,
-        onRadarChanged: (v) => setState(() => _showOnRadar = v),
+        onOpenStore:   () => _openStore(context),
+        showOnRadar:   showOnRadar,
+        onRadarChanged: _writeRadar,
       ),
     ];
+
     return Scaffold(
       backgroundColor: AppColors.bg,
       extendBody: false,
@@ -197,20 +178,21 @@ class _MainShellState extends State<MainShell> {
         switchInCurve: Curves.easeOutCubic,
         switchOutCurve: Curves.easeInCubic,
         transitionBuilder: (child, anim) {
-          final dir = _idx > _prev ? const Offset(0.05, 0) : const Offset(-0.05, 0);
-          return FadeTransition(opacity: anim,
+          final dir = _idx > _prev
+              ? const Offset(0.05, 0)
+              : const Offset(-0.05, 0);
+          return FadeTransition(
+            opacity: anim,
             child: SlideTransition(
-              position: Tween<Offset>(begin: dir, end: Offset.zero).animate(anim),
+              position: Tween<Offset>(begin: dir, end: Offset.zero)
+                  .animate(anim),
               child: child));
         },
         child: KeyedSubtree(key: ValueKey(_idx), child: screens[_idx]),
       ),
       bottomNavigationBar: GlassNavBar(
         currentIndex: _idx,
-        onTap: (i) {
-          if (i == _idx) return;
-          setState(() { _prev = _idx; _idx = i; });
-        },
+        onTap: _goTo,
       ),
     );
   }
@@ -265,7 +247,7 @@ class _RadarPromptDialog extends StatelessWidget {
               )),
           const SizedBox(height: 8),
           Text(
-            'Your Ping session just ended. Do you want to keep appearing on other people\'s Discover tab?',
+            "Your Ping session just ended. Do you want to keep appearing on other people's Discover tab?",
             textAlign: TextAlign.center,
             style: GoogleFonts.nunito(
               fontSize: 14,
@@ -274,7 +256,6 @@ class _RadarPromptDialog extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 24),
-          // Primary — Yes
           GestureDetector(
             onTap: () => Navigator.of(context).pop(true),
             child: Container(
@@ -300,7 +281,6 @@ class _RadarPromptDialog extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 10),
-          // Secondary — No
           GestureDetector(
             onTap: () => Navigator.of(context).pop(false),
             child: Container(

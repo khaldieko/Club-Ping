@@ -1,25 +1,25 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import '../models/app_user.dart';
+import 'notification_service.dart';
+
+// ─────────────────────────────────────────────────────────
+//  AuthService
+//  Thin wrapper around FirebaseAuth. Firestore writes that
+//  happen at signup completion live in signup_flow.dart.
+//  Trusted field writes (pings, verified, etc.) are Cloud
+//  Functions only — never written from this service.
+// ─────────────────────────────────────────────────────────
 
 class AuthService extends ChangeNotifier {
   final FirebaseAuth _auth = FirebaseAuth.instance;
-  final FirebaseFirestore _firestore = FirebaseFirestore.instance;
+  final FirebaseFirestore _db = FirebaseFirestore.instance;
 
   User? get currentUser => _auth.currentUser;
+  String? get uid => _auth.currentUser?.uid;
 
-  Future<void> signUpWithEmail(String email, String password, String name) async {
-    final cred = await _auth.createUserWithEmailAndPassword(email: email, password: password);
-    await cred.user!.updateDisplayName(name);
-    await _firestore.collection('users').doc(cred.user!.uid).set({
-      'displayName': name,
-      'email': email,
-      'verified': false,
-      'pendingVerification': false,
-      'createdAt': FieldValue.serverTimestamp(),
-    });
-    notifyListeners();
-  }
+  // ── Auth methods ────────────────────────────────────────
 
   Future<void> signInWithEmail(String email, String password) async {
     await _auth.signInWithEmailAndPassword(email: email, password: password);
@@ -27,33 +27,43 @@ class AuthService extends ChangeNotifier {
   }
 
   Future<void> signOut() async {
+    // Remove FCM token so this device stops receiving pushes after logout
+    await NotificationService.instance.removeToken();
     await _auth.signOut();
     notifyListeners();
   }
 
-  // Returns: 'verified', 'pending', or 'unsubmitted'
-  Future<String> verificationStatus() async {
-    if (currentUser == null) return 'unsubmitted';
-    final doc = await _firestore
-        .collection('users')
-        .doc(currentUser!.uid)
-        .get();
-    if (!doc.exists) return 'unsubmitted';
-    final data = doc.data()!;
-    if (data['verified'] == true) return 'verified';
-    if (data['pendingVerification'] == true) return 'pending';
-    return 'unsubmitted';
+  // ── Verification status ─────────────────────────────────
+  // Per spec §4.6: chat unlocks immediately on submission,
+  // re-locks only when status == 'rejected'.
+
+  Future<VerificationStatus> verificationStatus() async {
+    final u = _auth.currentUser;
+    if (u == null) return VerificationStatus.unsubmitted;
+    final snap = await _db.collection('users').doc(u.uid).get();
+    if (!snap.exists) return VerificationStatus.unsubmitted;
+    return AppUser.fromFirestore(snap).verificationStatus;
   }
 
-  Future<bool> isVerified() async {
-    return (await verificationStatus()) == 'verified';
+  /// Returns true if the user can open a chat session.
+  /// Per spec §4.6: verificationSubmitted = true AND status != rejected.
+  Future<bool> canChat() async {
+    final u = _auth.currentUser;
+    if (u == null) return false;
+    final snap = await _db.collection('users').doc(u.uid).get();
+    if (!snap.exists) return false;
+    return AppUser.fromFirestore(snap).canChat;
   }
 
-  Future<void> approveUser(String uid) async {
-    await _firestore.collection('users').doc(uid).set({
-      'verified': true,
-      'verifiedAt': FieldValue.serverTimestamp(),
-    }, SetOptions(merge: true));
-    notifyListeners();
+  // ── Setup check ─────────────────────────────────────────
+
+  /// After sign-in, call this to decide where to route the user.
+  /// Returns true if signup flow is complete.
+  Future<bool> isSetupComplete() async {
+    final u = _auth.currentUser;
+    if (u == null) return false;
+    final snap = await _db.collection('users').doc(u.uid).get();
+    if (!snap.exists) return false;
+    return snap.data()?['setupComplete'] as bool? ?? false;
   }
 }

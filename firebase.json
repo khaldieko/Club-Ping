@@ -1,1 +1,58 @@
-{"flutter":{"platforms":{"android":{"default":{"projectId":"clubping-19b4e","appId":"1:828940892957:android:6d9ed761e40e4cadc37ff4","fileOutput":"android/app/google-services.json"}},"ios":{"default":{"projectId":"clubping-19b4e","appId":"1:828940892957:ios:23eac7eb10051a48c37ff4","uploadDebugSymbols":false,"fileOutput":"ios/Runner/GoogleService-Info.plist"}},"macos":{"default":{"projectId":"clubping-19b4e","appId":"1:828940892957:ios:1e0116e9d0c4d996c37ff4","uploadDebugSymbols":false,"fileOutput":"macos/Runner/GoogleService-Info.plist"}},"dart":{"lib/firebase_options.dart":{"projectId":"clubping-19b4e","configurations":{"android":"1:828940892957:android:6d9ed761e40e4cadc37ff4","ios":"1:828940892957:ios:23eac7eb10051a48c37ff4","macos":"1:828940892957:ios:1e0116e9d0c4d996c37ff4","web":"1:828940892957:web:2a1abbaba60a1e0dc37ff4","windows":"1:828940892957:web:41faf65ecc7d645ec37ff4"}}}}}}
+{
+  "firestore": {
+    "rules": "firestore.rules",
+    "indexes": "firestore.indexes.json"
+  },
+  "functions": {
+    "source": "functions",
+    "codebase": "default",
+    "ignore": [
+      "node_modules",
+      ".git",
+      "firebase-debug.log",
+      "firebase-debug.*.log"
+    ]
+  },
+  "storage": {
+    "rules": "storage.rules"
+  },
+  "flutter": {
+    "platforms": {
+      "android": {
+        "default": {
+          "projectId": "clubping-19b4e",
+          "appId": "1:828940892957:android:6d9ed761e40e4cadc37ff4",
+          "fileOutput": "android/app/google-services.json"
+        }
+      },
+      "ios": {
+        "default": {
+          "projectId": "clubping-19b4e",
+          "appId": "1:828940892957:ios:23eac7eb10051a48c37ff4",
+          "uploadDebugSymbols": false,
+          "fileOutput": "ios/Runner/GoogleService-Info.plist"
+        }
+      },
+      "macos": {
+        "default": {
+          "projectId": "clubping-19b4e",
+          "appId": "1:828940892957:ios:1e0116e9d0c4d996c37ff4",
+          "uploadDebugSymbols": false,
+          "fileOutput": "macos/Runner/GoogleService-Info.plist"
+        }
+      },
+      "dart": {
+        "lib/firebase_options.dart": {
+          "projectId": "clubping-19b4e",
+          "configurations": {
+            "android": "1:828940892957:android:6d9ed761e40e4cadc37ff4",
+            "ios": "1:828940892957:ios:23eac7eb10051a48c37ff4",
+            "macos": "1:828940892957:ios:1e0116e9d0c4d996c37ff4",
+            "web": "1:828940892957:web:2a1abbaba60a1e0dc37ff4",
+            "windows": "1:828940892957:web:41faf65ecc7d645ec37ff4"
+          }
+        }
+      }
+    }
+  }
+}

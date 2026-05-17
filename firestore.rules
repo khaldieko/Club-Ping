@@ -1,0 +1,177 @@
+rules_version = '2';
+
+// ─────────────────────────────────────────────────────────────────────────────
+//  ClubPing — Firestore Security Rules
+//  Source of truth: BUILD_GUIDE.md §13 + BACKEND_SPEC.md §7
+//
+//  Cardinal rule: NO client write may ever touch pings, match state,
+//  verificationStatus, verified, currentVenueId, or another user's doc.
+//  All trusted mutations happen in Cloud Functions only.
+// ─────────────────────────────────────────────────────────────────────────────
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ── Helpers ─────────────────────────────────────────────────────────────
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return request.auth.uid == uid;
+    }
+
+    function inUserIds(userIds) {
+      return request.auth.uid in userIds;
+    }
+
+    function sessionIsActive(sessionId) {
+      return get(/databases/$(database)/documents/chat_sessions/$(sessionId)).data.state == 'active';
+    }
+
+    function sessionUserIds(sessionId) {
+      return get(/databases/$(database)/documents/chat_sessions/$(sessionId)).data.userIds;
+    }
+
+    // Fields the client is allowed to update directly on users/{uid}.
+    // Everything else (pings, verified, currentVenueId, activeChatSessionId,
+    // verificationStatus, etc.) is Cloud Function only.
+    function onlyProfileEditable() {
+      let allowed = [
+        'displayName', 'bio', 'vibeTags', 'pronouns',
+        'gender', 'showGender', 'orientation', 'showOrientation',
+        'photoUrl', 'interestedIn', 'ageRange', 'showOnRadar',
+        'fcmTokens', 'mode',
+        // Written once at the end of the signup flow:
+        'uid', 'email', 'phone', 'age', 'authMethod', 'createdAt', 'setupComplete'
+      ];
+      return request.resource.data.diff(resource.data).affectedKeys()
+                   .hasOnly(allowed);
+    }
+
+    // ── users/{uid} ──────────────────────────────────────────────────────────
+    // Any signed-in user can read any profile (needed for discover card renders
+    // and chat header). Only PROFILE_EDITABLE fields are client-writable.
+    // Create and delete are Cloud Function only (onUserCreate / onUserDelete).
+    match /users/{uid} {
+      allow read: if isSignedIn();
+      allow create: if false;
+      allow update: if isSignedIn() && isOwner(uid) && onlyProfileEditable();
+      allow delete: if false;
+    }
+
+    // ── venues/{venueId} ────────────────────────────────────────────────────
+    // Read by any signed-in user (venue picker + live counts for users outside).
+    // All writes are admin-console / Cloud Function only.
+    match /venues/{venueId} {
+      allow read: if isSignedIn();
+      allow write: if false;
+    }
+
+    // ── venue_presence/{venueId}/users/{uid} ────────────────────────────────
+    // Any signed-in user can read the presence subcollection (to build the
+    // discover roster). Only Cloud Functions write here.
+    match /venue_presence/{venueId}/users/{uid} {
+      allow read: if isSignedIn();
+      allow write: if false;
+    }
+
+    // ── ping_requests/{requestId} ───────────────────────────────────────────
+    // Only the sender or recipient may read. All writes are Cloud Functions.
+    match /ping_requests/{requestId} {
+      allow read: if isSignedIn() && (
+        request.auth.uid == resource.data.fromUid ||
+        request.auth.uid == resource.data.toUid
+      );
+      allow write: if false;
+    }
+
+    // ── matches/{matchId} ───────────────────────────────────────────────────
+    // Only participants may read. Cloud Function only writes.
+    match /matches/{matchId} {
+      allow read: if isSignedIn() && inUserIds(resource.data.userIds);
+      allow write: if false;
+    }
+
+    // ── chat_sessions/{sessionId} ───────────────────────────────────────────
+    // Only participants may read an ACTIVE session. Once ended the client loses
+    // read access (enforcing the "history disappears" product rule).
+    match /chat_sessions/{sessionId} {
+      allow read: if isSignedIn()
+                  && inUserIds(resource.data.userIds)
+                  && resource.data.state == 'active';
+      allow write: if false;
+
+      // messages subcollection
+      match /messages/{messageId} {
+        // Only participants of an active session can read messages.
+        allow read: if isSignedIn()
+                    && inUserIds(sessionUserIds(sessionId))
+                    && sessionIsActive(sessionId);
+
+        // Client can write its own messages to an active session.
+        // senderId must match auth.uid; no update or delete allowed.
+        allow create: if isSignedIn()
+                      && request.resource.data.senderId == request.auth.uid
+                      && inUserIds(sessionUserIds(sessionId))
+                      && sessionIsActive(sessionId);
+
+        allow update, delete: if false;
+      }
+    }
+
+    // ── archived_messages/{sessionId}/messages/{messageId} ──────────────────
+    // Admin-only. No client read or write ever.
+    match /archived_messages/{sessionId} {
+      allow read, write: if false;
+      match /messages/{messageId} {
+        allow read, write: if false;
+      }
+    }
+
+    // ── verifications/{uid} ─────────────────────────────────────────────────
+    // Users may read only their own verification doc. All writes are CF only
+    // (submitVerification, reviewVerification).
+    match /verifications/{uid} {
+      allow read: if isSignedIn() && isOwner(uid);
+      allow write: if false;
+    }
+
+    // ── ping_transactions/{txnId} ───────────────────────────────────────────
+    // Users may read only their own ledger rows. Append-only, CF only.
+    match /ping_transactions/{txnId} {
+      allow read: if isSignedIn() && resource.data.uid == request.auth.uid;
+      allow write: if false;
+    }
+
+    // ── reports/{reportId} ──────────────────────────────────────────────────
+    // Any signed-in user can create a report (reporterUid must match auth.uid).
+    // Only admin / CF may read or update.
+    match /reports/{reportId} {
+      allow create: if isSignedIn()
+                    && request.resource.data.reporterUid == request.auth.uid;
+      allow read, update, delete: if false;
+    }
+
+    // ── blocks/{blockDoc} ───────────────────────────────────────────────────
+    // Doc id = "{blockerUid}_{blockedUid}". Either party may read (to populate
+    // the blocked-users screen and filter discover). All writes are CF only
+    // (blockUser callable writes BOTH symmetric docs atomically).
+    match /blocks/{blockDoc} {
+      allow read: if isSignedIn() && (
+        resource.data.blockerUid == request.auth.uid ||
+        resource.data.blockedUid == request.auth.uid
+      );
+      allow write: if false;
+    }
+
+    // ── swipes/{swipeId} ────────────────────────────────────────────────────
+    // Internal record of left-swipes to prevent re-showing a profile.
+    // CF only; client reads only own swipes (to know what to skip locally).
+    match /swipes/{swipeId} {
+      allow read: if isSignedIn() && resource.data.fromUid == request.auth.uid;
+      allow write: if false;
+    }
+  }
+}

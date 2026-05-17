@@ -1,4 +1,6 @@
 
+import 'app_user.dart';
+
 // ─────────────────────────────────────────────────────────
 //  CLUBPING v3.2 — MODELS
 // ─────────────────────────────────────────────────────────
@@ -37,6 +39,25 @@ class Profile {
   });
 
   String get initial => name.isNotEmpty ? name[0] : '?';
+
+  /// Build a [Profile] from a live [AppUser] Firestore doc.
+  factory Profile.fromAppUser(AppUser user, {String distance = ''}) {
+    return Profile(
+      id:              user.uid,
+      name:            user.displayName,
+      age:             user.age,
+      location:        '',
+      bio:             user.bio,
+      tags:            user.vibeTags,
+      photoUrl:        user.photoUrl,
+      distance:        distance,
+      pronouns:        user.pronouns,
+      gender:          user.gender,
+      showGender:      user.showGender,
+      orientation:     user.orientation,
+      showOrientation: user.showOrientation,
+    );
+  }
 
   /// Human-readable gender label shown on the card.
   String get genderDisplay {

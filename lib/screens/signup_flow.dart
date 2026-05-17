@@ -331,24 +331,34 @@ class _SignupFlowState extends State<SignupFlow> {
           await user.updatePhotoURL(photoUrl);
         }
 
+        // Write all PROFILE_EDITABLE fields + setupComplete.
+        // Do NOT write pings, verified, verificationStatus — those are
+        // set by the onUserCreate Cloud Function.
         await FirebaseFirestore.instance
             .collection('users')
             .doc(user.uid)
             .set({
-          'uid':           user.uid,
-          'displayName':   displayName,
-          'email':         user.email       ?? '',
-          'phone':         user.phoneNumber ?? '',
-          'age':           age,
-          'gender':        gender,
-          'interestedIn':  interestedIn,
-          'vibeTags':      tags,
-          'photoUrl':      photoUrl,
-          'verified':      false,
-          'pendingVerification': false,
-          'setupComplete': true,
-          'authMethod':    method.name,
-          'createdAt':     FieldValue.serverTimestamp(),
+          'uid':             user.uid,
+          'displayName':     displayName,
+          'email':           user.email          ?? '',
+          'phone':           user.phoneNumber     ?? '',
+          'age':             age,
+          'gender':          gender,
+          'pronouns':        'they/them',
+          'bio':             '',
+          'showGender':      false,
+          'orientation':     '',
+          'showOrientation': false,
+          'interestedIn':    interestedIn,
+          'ageRange':        {'min': 21, 'max': 35},
+          'vibeTags':        tags,
+          'photoUrl':        photoUrl,
+          'setupComplete':   true,
+          'showOnRadar':     true,
+          'fcmTokens':       [],
+          'mode':            'vibes',
+          'authMethod':      method.name,
+          'createdAt':       FieldValue.serverTimestamp(),
         }, SetOptions(merge: true));
       } catch (_) {
         // Silent failure — user is already on success screen

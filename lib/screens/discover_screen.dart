@@ -3,13 +3,15 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_card_swiper/flutter_card_swiper.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../models/models.dart';
 import '../painters/club_painters.dart';
+import '../state/venue_provider.dart';
 import '../theme/app_theme.dart';
 import '../widgets/widgets.dart';
 
-class DiscoverScreen extends StatefulWidget {
+class DiscoverScreen extends ConsumerStatefulWidget {
   final void Function(Match match)? onOpenChat;
   final int pingCount;
   final VoidCallback? onPingUsed;
@@ -35,10 +37,10 @@ class DiscoverScreen extends StatefulWidget {
     this.showOnRadar = true,
     this.onRadarChanged,
   });
-  @override State<DiscoverScreen> createState() => _DiscoverScreenState();
+  @override ConsumerState<DiscoverScreen> createState() => _DiscoverScreenState();
 }
 
-class _DiscoverScreenState extends State<DiscoverScreen> {
+class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
   final _ctrl  = CardSwiperController();
   late final List<Profile> _profiles;
   bool _empty  = false;
@@ -56,13 +58,23 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
 
   void _showVenuePicker() {
     HapticFeedback.selectionClick();
+    final liveVenues = ref.read(venuesProvider).value ?? [];
+    // Convert VenueModel → legacy Venue for the UI (migration shim)
+    final venues = liveVenues.isEmpty
+        ? kMockVenues
+        : liveVenues.map((v) => Venue(
+              id: v.id,
+              name: v.name,
+              neighborhood: v.neighborhood,
+              liveCount: v.liveCount,
+            )).toList();
     showModalBottomSheet<void>(
       context: context,
       backgroundColor: Colors.transparent,
       barrierColor: Colors.black.withValues(alpha: 0.55),
       isScrollControlled: true,
       builder: (_) => _DiscoverVenuePickerSheet(
-        venues: kMockVenues,
+        venues: venues,
         selected: widget.selectedVenue,
         onSelect: (v) {
           HapticFeedback.lightImpact();
@@ -251,6 +263,21 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
   }
 
   Widget _buildVenueSelection() {
+    final venuesAsync = ref.watch(venuesProvider);
+    // Convert VenueModel → legacy Venue for the UI (migration shim).
+    // Falls back to kMockVenues while Firebase loads.
+    final venues = venuesAsync.when(
+      data: (list) => list.isEmpty
+          ? kMockVenues
+          : list.map((v) => Venue(
+                id: v.id,
+                name: v.name,
+                neighborhood: v.neighborhood,
+                liveCount: v.liveCount,
+              )).toList(),
+      loading: () => kMockVenues,
+      error: (_, __) => kMockVenues,
+    );
     return Column(children: [
       const SizedBox(height: 24),
       Text('Where are you tonight?',
@@ -265,10 +292,10 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
       Expanded(
         child: ListView.separated(
           padding: const EdgeInsets.only(bottom: 24),
-          itemCount: kMockVenues.length,
+          itemCount: venues.length,
           separatorBuilder: (_, __) => const SizedBox(height: 10),
           itemBuilder: (_, i) {
-            final v = kMockVenues[i];
+            final v = venues[i];
             return GestureDetector(
               onTap: () {
                 HapticFeedback.lightImpact();
