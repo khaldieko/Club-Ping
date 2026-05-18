@@ -1,18 +1,25 @@
 import 'dart:io';
 import 'dart:math' as math;
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:path_provider/path_provider.dart';
 import '../models/models.dart';
+import '../models/venue.dart' show VenueModel;
 import '../painters/club_painters.dart';
+import '../state/current_user_provider.dart';
+import '../state/venue_provider.dart';
 import '../theme/app_theme.dart';
 import '../widgets/widgets.dart';
 import 'settings_screen.dart';
 
-class ProfileScreen extends StatefulWidget {
+class ProfileScreen extends ConsumerStatefulWidget {
   final VoidCallback? onOpenStore;
   final bool showOnRadar;
   final ValueChanged<bool>? onRadarChanged;
@@ -22,21 +29,12 @@ class ProfileScreen extends StatefulWidget {
     this.showOnRadar = true,
     this.onRadarChanged,
   });
-  @override State<ProfileScreen> createState() => _ProfileScreenState();
+  @override ConsumerState<ProfileScreen> createState() => _ProfileScreenState();
 }
 
-class _ProfileScreenState extends State<ProfileScreen>
+class _ProfileScreenState extends ConsumerState<ProfileScreen>
     with TickerProviderStateMixin {
-  String _displayName = 'Alex';
-  String _bio = 'Here for the music and whoever it leads me to 🎶';
-  final Set<String> _tags = {'Night owl', 'Music lover', 'Adventurous'};
   File? _localPhoto;
-  String _gender = '';
-  bool _showGender = false;
-  String _orientation = '';
-  bool _showOrientation = false;
-  final String _referralCode = 'alex';
-  final int _weeklyPingsEarned = 3;
   static const int _weeklyMax = 9;
 
   late final AnimationController _holoCtrl;
@@ -52,18 +50,6 @@ class _ProfileScreenState extends State<ProfileScreen>
         duration: const Duration(seconds: 3))..repeat();
     _lightningCtrl = AnimationController(vsync: this,
         duration: const Duration(milliseconds: 2800))..repeat();
-    _loadSavedPhoto();
-  }
-
-  Future<void> _loadSavedPhoto() async {
-    final dir     = await getApplicationDocumentsDirectory();
-    final refFile = File('${dir.path}/profile_photo_ref.txt');
-    if (!await refFile.exists()) return;
-    final path  = (await refFile.readAsString()).trim();
-    final photo = File(path);
-    if (await photo.exists() && mounted) {
-      setState(() => _localPhoto = photo);
-    }
   }
 
   @override
@@ -84,24 +70,56 @@ class _ProfileScreenState extends State<ProfileScreen>
       child: child),
     transitionDuration: const Duration(milliseconds: 350)));
 
-  void _openEditProfile() => Navigator.push(context, PageRouteBuilder(
-    pageBuilder: (_, a, __) => _EditProfilePage(
-      initialName: _displayName, initialBio: _bio,
-      initialTags: Set.from(_tags), initialPhoto: _localPhoto,
-      initialGender: _gender, initialShowGender: _showGender,
-      initialOrientation: _orientation, initialShowOrientation: _showOrientation,
-      onSave: (name, bio, tags, photo, gender, showGender, orientation, showOrientation) =>
-          setState(() {
-            _displayName = name; _bio = bio; _localPhoto = photo;
-            _tags..clear()..addAll(tags);
-            _gender = gender; _showGender = showGender;
-            _orientation = orientation; _showOrientation = showOrientation;
-          })),
-    transitionsBuilder: (_, a, __, child) => SlideTransition(
-      position: Tween<Offset>(begin: const Offset(1, 0), end: Offset.zero)
-          .animate(CurvedAnimation(parent: a, curve: Curves.easeOutCubic)),
-      child: child),
-    transitionDuration: const Duration(milliseconds: 320)));
+  void _openEditProfile() {
+    final user = ref.read(currentUserProvider).value;
+    if (user == null) return;
+    Navigator.push(context, PageRouteBuilder(
+      pageBuilder: (_, a, __) => _EditProfilePage(
+        initialName:        user.displayName,
+        initialBio:         user.bio,
+        initialTags:        Set.from(user.vibeTags),
+        initialPhoto:       _localPhoto,
+        initialGender:      user.gender,
+        initialShowGender:  user.showGender,
+        initialOrientation: user.orientation,
+        initialShowOrientation: user.showOrientation,
+        onSave: (name, bio, tags, photo, gender, showGender, orientation, showOrientation) {
+          if (photo != null) setState(() => _localPhoto = photo);
+          final uid = FirebaseAuth.instance.currentUser?.uid;
+          if (uid == null) return;
+          _saveProfile(uid, name, bio, tags.toList(), photo,
+              gender, showGender, orientation, showOrientation);
+        }),
+      transitionsBuilder: (_, a, __, child) => SlideTransition(
+        position: Tween<Offset>(begin: const Offset(1, 0), end: Offset.zero)
+            .animate(CurvedAnimation(parent: a, curve: Curves.easeOutCubic)),
+        child: child),
+      transitionDuration: const Duration(milliseconds: 320)));
+  }
+
+  Future<void> _saveProfile(
+    String uid, String name, String bio, List<String> tags, File? photo,
+    String gender, bool showGender, String orientation, bool showOrientation,
+  ) async {
+    String? newPhotoUrl;
+    if (photo != null) {
+      try {
+        final storageRef = FirebaseStorage.instance.ref('photos/$uid/profile.jpg');
+        await storageRef.putFile(photo);
+        newPhotoUrl = await storageRef.getDownloadURL();
+      } catch (_) {}
+    }
+    await FirebaseFirestore.instance.collection('users').doc(uid).update({
+      'displayName': name,
+      'bio': bio,
+      'vibeTags': tags,
+      'gender': gender,
+      'showGender': showGender,
+      'orientation': orientation,
+      'showOrientation': showOrientation,
+      if (newPhotoUrl != null) 'photoUrl': newPhotoUrl,
+    });
+  }
 
   void _showReferralInfo() => showDialog<void>(
     context: context,
@@ -145,7 +163,8 @@ class _ProfileScreenState extends State<ProfileScreen>
     ]),
   );
 
-  Widget _buildHoloFallback(double size) {
+  Widget _buildHoloFallback(double size, String name) {
+    final initial = name.isNotEmpty ? name[0].toUpperCase() : '?';
     return AnimatedBuilder(
       animation: _holoCtrl,
       builder: (_, __) {
@@ -155,7 +174,7 @@ class _ProfileScreenState extends State<ProfileScreen>
             gradient: LinearGradient(
               colors: [Color(0xFF0D0828), Color(0xFF0A0025), Color(0xFF05001A)],
               begin: Alignment.topLeft, end: Alignment.bottomRight)),
-          child: Center(child: Text('A',
+          child: Center(child: Text(initial,
             style: GoogleFonts.nunito(
               fontSize: size * 0.55, fontWeight: FontWeight.w800,
               foreground: Paint()..shader = LinearGradient(colors: [
@@ -170,7 +189,19 @@ class _ProfileScreenState extends State<ProfileScreen>
 
   @override
   Widget build(BuildContext context) {
-    final link = 'yourlink.app/refer/$_referralCode';
+    final user           = ref.watch(currentUserProvider).value;
+    final checkedInVenue = ref.watch(checkedInVenueProvider);
+
+    final displayName        = user?.displayName ?? '';
+    final bio                = user?.bio ?? '';
+    final tags               = user?.vibeTags ?? <String>[];
+    final referralCode       = user?.referralCode ?? '';
+    final age                = user?.age ?? 0;
+    final weeklyPingsEarned  = user?.referralPingsThisWeek ?? 0;
+    final photoUrl           = user?.photoUrl ?? '';
+    final link = referralCode.isNotEmpty
+        ? 'yourlink.app/refer/$referralCode'
+        : 'yourlink.app/refer/…';
 
     return AnimatedClubBackground(
       child: Scaffold(
@@ -247,13 +278,15 @@ class _ProfileScreenState extends State<ProfileScreen>
                               width: avatarD + 26, height: avatarD + 26,
                               child: _localPhoto != null
                                 ? Image.file(_localPhoto!, fit: BoxFit.cover)
-                                : CachedNetworkImage(
-                                    imageUrl: '',
-                                    fit: BoxFit.cover,
-                                    errorWidget: (_, __, ___) =>
-                                        _buildHoloFallback(avatarD + 26),
-                                    placeholder: (_, __) =>
-                                        _buildHoloFallback(avatarD + 26)))),
+                                : photoUrl.isNotEmpty
+                                    ? CachedNetworkImage(
+                                        imageUrl: photoUrl,
+                                        fit: BoxFit.cover,
+                                        errorWidget: (_, __, ___) =>
+                                            _buildHoloFallback(avatarD + 26, displayName),
+                                        placeholder: (_, __) =>
+                                            _buildHoloFallback(avatarD + 26, displayName))
+                                    : _buildHoloFallback(avatarD + 26, displayName))),
                         ]),
                       ),
                     )),
@@ -267,7 +300,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                         textAlign: TextAlign.center,
                         text: TextSpan(children: [
                           TextSpan(
-                            text: _displayName.isEmpty ? 'Your Name' : _displayName,
+                            text: displayName.isEmpty ? 'Your Name' : displayName,
                             style: GoogleFonts.nunito(
                               fontSize: (h * 0.048).clamp(28.0, 40.0),
                               fontWeight: FontWeight.w900,
@@ -276,7 +309,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                               ).createShader(
                                   const Rect.fromLTWH(0, 0, 220, 50)))),
                           TextSpan(
-                            text: '  24',
+                            text: age > 0 ? '  $age' : '',
                             style: GoogleFonts.nunito(
                               fontSize: (h * 0.030).clamp(18.0, 26.0),
                               fontWeight: FontWeight.w500,
@@ -284,7 +317,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                         ]),
                       ),
                       const SizedBox(height: 4),
-                      Text(_bio.isEmpty ? 'Add a bio...' : _bio,
+                      Text(bio.isEmpty ? 'Add a bio...' : bio,
                         textAlign: TextAlign.center,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -303,7 +336,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                     // ── Vibe tags (centered) ────────────────
                     Row(
                       mainAxisAlignment: MainAxisAlignment.center,
-                      children: _tags.map((t) => Padding(
+                      children: tags.map((t) => Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 4),
                         child: _tagChip(t))).toList(),
                     ),
@@ -325,12 +358,12 @@ class _ProfileScreenState extends State<ProfileScreen>
                     // ── Venue card ───────────────────────────
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 18),
-                      child: _venueCard()),
+                      child: _venueCard(checkedInVenue)),
 
                     // ── Referral card ────────────────────────
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 18),
-                      child: _referralCard(link)),
+                      child: _referralCard(link, weeklyPingsEarned)),
 
                   ],
                 )),
@@ -393,53 +426,71 @@ class _ProfileScreenState extends State<ProfileScreen>
   }
 
   // ── Venue card ─────────────────────────────────────────
-  Widget _venueCard() => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-    decoration: BoxDecoration(
-      gradient: LinearGradient(colors: [
-        AppColors.cyan.withValues(alpha: 0.08),
-        AppColors.violet.withValues(alpha: 0.06),
-      ], begin: Alignment.topLeft, end: Alignment.bottomRight),
-      borderRadius: BorderRadius.circular(18),
-      border: Border.all(color: AppColors.cyan.withValues(alpha: 0.7), width: 1.5),
-      boxShadow: [
-        BoxShadow(color: AppColors.cyan.withValues(alpha: 0.25), blurRadius: 12, spreadRadius: 0),
-        BoxShadow(color: AppColors.cyan.withValues(alpha: 0.1), blurRadius: 24, spreadRadius: 0),
+  Widget _venueCard(VenueModel? venue) {
+    if (venue == null) {
+      return Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        decoration: BoxDecoration(
+          color: Colors.white.withValues(alpha: 0.03),
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+        ),
+        child: Row(children: [
+          const Icon(Icons.nightlife_rounded, color: AppColors.t3, size: 22),
+          const SizedBox(width: 12),
+          Text('Not checked in to a venue',
+            style: GoogleFonts.nunito(fontSize: 13, color: AppColors.t3)),
+        ]),
+      );
+    }
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(colors: [
+          AppColors.cyan.withValues(alpha: 0.08),
+          AppColors.violet.withValues(alpha: 0.06),
+        ], begin: Alignment.topLeft, end: Alignment.bottomRight),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: AppColors.cyan.withValues(alpha: 0.7), width: 1.5),
+        boxShadow: [
+          BoxShadow(color: AppColors.cyan.withValues(alpha: 0.25), blurRadius: 12, spreadRadius: 0),
+          BoxShadow(color: AppColors.cyan.withValues(alpha: 0.1), blurRadius: 24, spreadRadius: 0),
+        ]),
+      child: Row(children: [
+        Container(
+          width: 44, height: 44,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(13),
+            gradient: const LinearGradient(
+              colors: [AppColors.cyan, AppColors.violet],
+              begin: Alignment.topLeft, end: Alignment.bottomRight)),
+          child: const Icon(Icons.nightlife_rounded, color: Colors.white, size: 22)),
+        const SizedBox(width: 12),
+        Expanded(child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(children: [
+              Text(venue.name, style: GoogleFonts.nunito(
+                fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.t1)),
+              const SizedBox(width: 8),
+              _liveBadge(),
+            ]),
+            const SizedBox(height: 2),
+            Text('You are here · ${venue.liveCount} inside',
+              style: GoogleFonts.nunito(fontSize: 11, color: AppColors.t2)),
+          ],
+        )),
+        Container(
+          width: 34, height: 34,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: AppColors.cyan.withValues(alpha: 0.1),
+            border: Border.all(color: AppColors.cyan.withValues(alpha: 0.3))),
+          child: const Icon(Icons.location_on_rounded,
+              size: 17, color: AppColors.cyan)),
       ]),
-    child: Row(children: [
-      Container(
-        width: 44, height: 44,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(13),
-          gradient: const LinearGradient(
-            colors: [AppColors.cyan, AppColors.violet],
-            begin: Alignment.topLeft, end: Alignment.bottomRight)),
-        child: const Icon(Icons.nightlife_rounded, color: Colors.white, size: 22)),
-      const SizedBox(width: 12),
-      Expanded(child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(children: [
-            Text('VOID Nightclub', style: GoogleFonts.nunito(
-              fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.t1)),
-            const SizedBox(width: 8),
-            _liveBadge(),
-          ]),
-          const SizedBox(height: 2),
-          Text('You are here · 312 inside',
-            style: GoogleFonts.nunito(fontSize: 11, color: AppColors.t2)),
-        ],
-      )),
-      Container(
-        width: 34, height: 34,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          color: AppColors.cyan.withValues(alpha: 0.1),
-          border: Border.all(color: AppColors.cyan.withValues(alpha: 0.3))),
-        child: const Icon(Icons.location_on_rounded,
-            size: 17, color: AppColors.cyan)),
-    ]),
-  );
+    );
+  }
 
   Widget _liveBadge() => Container(
     padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
@@ -457,7 +508,7 @@ class _ProfileScreenState extends State<ProfileScreen>
     ]));
 
   // ── Referral card ──────────────────────────────────────
-  Widget _referralCard(String link) => Container(
+  Widget _referralCard(String link, int weeklyPingsEarned) => Container(
     padding: const EdgeInsets.all(14),
     decoration: BoxDecoration(
       gradient: LinearGradient(colors: [
@@ -535,7 +586,7 @@ class _ProfileScreenState extends State<ProfileScreen>
           ]),
         ),
         const SizedBox(height: 6),
-        Text('${_weeklyMax - _weeklyPingsEarned} referral pings available this week',
+        Text('${_weeklyMax - weeklyPingsEarned} referral pings available this week',
           style: GoogleFonts.nunito(fontSize: 10, color: AppColors.t3)),
       ],
     ),
@@ -812,11 +863,8 @@ class _EditProfilePageState extends State<_EditProfilePage> {
         .pickImage(source: ImageSource.gallery, imageQuality: 85);
     if (picked == null || !mounted) return;
     final dir  = await getApplicationDocumentsDirectory();
-    // Unique filename per pick — busts Flutter's FileImage cache
-    final dest  = '${dir.path}/profile_${DateTime.now().millisecondsSinceEpoch}.jpg';
+    final dest = '${dir.path}/profile_${DateTime.now().millisecondsSinceEpoch}.jpg';
     final saved = await File(picked.path).copy(dest);
-    // Persist a pointer so ProfileScreen reloads it on next launch
-    await File('${dir.path}/profile_photo_ref.txt').writeAsString(dest);
     if (!mounted) return;
     setState(() => _photo = saved);
   }
@@ -857,7 +905,8 @@ class _EditProfilePageState extends State<_EditProfilePage> {
                     child: ClipOval(child: _photo != null
                         ? Image.file(_photo!, fit: BoxFit.cover)
                         : Container(color: const Color(0xFF0A0025),
-                            child: Center(child: Text('A',
+                            child: Center(child: Text(
+                              _nameCtrl.text.isNotEmpty ? _nameCtrl.text[0].toUpperCase() : '?',
                               style: GoogleFonts.nunito(
                                 fontSize: 48, fontWeight: FontWeight.w800,
                                 foreground: Paint()..shader = const LinearGradient(

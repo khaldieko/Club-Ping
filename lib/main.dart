@@ -1,5 +1,9 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:cloud_functions/cloud_functions.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -15,11 +19,21 @@ void main() async {
     options: DefaultFirebaseOptions.currentPlatform,
   );
 
+  if (kDebugMode) {
+    const String emulatorHost = 'localhost';
+    FirebaseFirestore.instance.useFirestoreEmulator(emulatorHost, 8080);
+    FirebaseFunctions.instance.useFunctionsEmulator(emulatorHost, 5001);
+    await FirebaseAuth.instance.useAuthEmulator(emulatorHost, 9099);
+    print('✅ Connected to Firebase Emulator at $emulatorHost');
+  }
+
   // Phase 7: Register background message handler before any other FCM call.
   FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
 
-  // Phase 7: Init notification service (request permission, register token).
-  await NotificationService.instance.init();
+  // Phase 7: Init notification service — fire-and-forget so it doesn't block
+  // runApp(). Permission dialog + token registration happen in the background.
+  // ignore: unawaited_futures
+  NotificationService.instance.init();
 
   // Suppress the debug error overlay on real device
   ErrorWidget.builder = (FlutterErrorDetails details) => const SizedBox.shrink();

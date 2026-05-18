@@ -534,9 +534,11 @@ class _StoreCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(children: [
-                  Text(title, style: GoogleFonts.nunito(
-                      fontSize: 15, fontWeight: FontWeight.w700,
-                      color: AppColors.t1)),
+                  Flexible(child: Text(title,
+                      overflow: TextOverflow.ellipsis,
+                      style: GoogleFonts.nunito(
+                          fontSize: 15, fontWeight: FontWeight.w700,
+                          color: AppColors.t1))),
                   if (badge != null) ...[
                     const SizedBox(width: 8),
                     Container(

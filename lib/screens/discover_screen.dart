@@ -1,26 +1,30 @@
 import 'dart:math' as math;
 import 'dart:ui' as ui;
+import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_card_swiper/flutter_card_swiper.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../models/app_user.dart';
 import '../models/models.dart';
+import '../models/venue.dart' show VenueModel;
 import '../painters/club_painters.dart';
+import '../services/geofence_service.dart';
+import '../services/swipe_service.dart';
+import '../services/venue_service.dart';
+import '../state/discover_provider.dart';
 import '../state/venue_provider.dart';
 import '../theme/app_theme.dart';
 import '../widgets/widgets.dart';
 
 class DiscoverScreen extends ConsumerStatefulWidget {
-  final void Function(Match match)? onOpenChat;
+  final VoidCallback? onOpenChat;
   final int pingCount;
   final VoidCallback? onPingUsed;
   final bool hasActiveSession;
   final VoidCallback? onGoToPings;
   final VoidCallback? onOpenStore;
-  final Set<String>          blockedIds;
-  final Venue?               selectedVenue;
-  final void Function(Venue) onVenueSelected;
   final bool                 showOnRadar;
   final ValueChanged<bool>?  onRadarChanged;
   const DiscoverScreen({
@@ -31,9 +35,6 @@ class DiscoverScreen extends ConsumerStatefulWidget {
     this.hasActiveSession = false,
     this.onGoToPings,
     this.onOpenStore,
-    this.blockedIds = const {},
-    this.selectedVenue,
-    required this.onVenueSelected,
     this.showOnRadar = true,
     this.onRadarChanged,
   });
@@ -41,56 +42,55 @@ class DiscoverScreen extends ConsumerStatefulWidget {
 }
 
 class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
-  final _ctrl  = CardSwiperController();
-  late final List<Profile> _profiles;
-  bool _empty  = false;
+  final _ctrl    = CardSwiperController();
+  List<Profile>  _profiles = [];
+  bool _profilesLoaded = false;
+  bool _empty    = false;
   bool _showMatch = false;
   String _matchName = '', _matchInitial = '';
-  Profile? _matchedProfile;
 
   @override
   void initState() {
     super.initState();
-    _profiles = kMockProfiles
-        .where((p) => !widget.blockedIds.contains(p.id))
-        .toList();
   }
 
   void _showVenuePicker() {
     HapticFeedback.selectionClick();
     final liveVenues = ref.read(venuesProvider).value ?? [];
-    // Convert VenueModel → legacy Venue for the UI (migration shim)
-    final venues = liveVenues.isEmpty
-        ? kMockVenues
-        : liveVenues.map((v) => Venue(
-              id: v.id,
-              name: v.name,
-              neighborhood: v.neighborhood,
-              liveCount: v.liveCount,
-            )).toList();
+    final selectedVenue = ref.read(selectedVenueProvider);
     showModalBottomSheet<void>(
       context: context,
       backgroundColor: Colors.transparent,
       barrierColor: Colors.black.withValues(alpha: 0.55),
       isScrollControlled: true,
       builder: (_) => _DiscoverVenuePickerSheet(
-        venues: venues,
-        selected: widget.selectedVenue,
-        onSelect: (v) {
-          HapticFeedback.lightImpact();
-          widget.onVenueSelected(v);
-          Navigator.pop(context);
-        },
+        venues: liveVenues,
+        selected: selectedVenue,
+        onSelect: _onVenueSelected,
       ),
     );
   }
 
-  @override
-  void didUpdateWidget(DiscoverScreen old) {
-    super.didUpdateWidget(old);
-    if (widget.blockedIds.length != old.blockedIds.length) {
-      setState(() =>
-          _profiles.removeWhere((p) => widget.blockedIds.contains(p.id)));
+  Future<void> _onVenueSelected(VenueModel venue) async {
+    Navigator.pop(context);
+    ref.read(selectedVenueIdProvider.notifier).state = venue.id;
+    final pos = await GeofenceService.getCurrentPosition();
+    try {
+      await VenueService.checkIn(
+        venueId: venue.id,
+        lat: pos?.latitude ?? 0.0,
+        lng: pos?.longitude ?? 0.0,
+      );
+    } on Exception catch (e) {
+      if (!mounted) return;
+      ref.read(selectedVenueIdProvider.notifier).state = null;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text('Could not check in: $e',
+            style: GoogleFonts.nunito(color: Colors.white)),
+        backgroundColor: const Color(0xFF1A0035),
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      ));
     }
   }
 
@@ -98,24 +98,13 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
   void dispose() { _ctrl.dispose(); super.dispose(); }
 
   bool _onSwipe(int prev, int? next, CardSwiperDirection dir) {
-    if (dir == CardSwiperDirection.right && prev < _profiles.length) {
-      // Deduct a ping on every right swipe
-      if (widget.pingCount > 0) {
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted) widget.onPingUsed?.call();
-        });
-      }
-      if (widget.pingCount > 0 && prev % 4 == 3) {
-        final profile = _profiles[prev];
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (!mounted) return;
-          setState(() {
-            _showMatch      = true;
-            _matchedProfile = profile;
-            _matchName      = profile.name;
-            _matchInitial   = profile.initial;
-          });
-        });
+    if (prev < _profiles.length) {
+      final profile  = _profiles[prev];
+      final venueId  = ref.read(selectedVenueIdProvider) ?? '';
+      if (dir == CardSwiperDirection.right) {
+        _doSwipeRight(profile, venueId);
+      } else if (dir == CardSwiperDirection.left) {
+        _doSwipeLeft(profile.id, venueId);
       }
     }
     if (next == null) {
@@ -126,9 +115,60 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
     return true;
   }
 
+  Future<void> _doSwipeRight(Profile profile, String venueId) async {
+    if (venueId.isEmpty) return;
+    try {
+      final result = await SwipeService.swipeRight(
+        targetUid: profile.id,
+        venueId: venueId,
+      );
+      if (result.matched && mounted) {
+        setState(() {
+          _showMatch    = true;
+          _matchName    = profile.name;
+          _matchInitial = profile.initial;
+        });
+      }
+    } on FirebaseFunctionsException catch (e) {
+      if (!mounted) return;
+      final msg = e.code == 'failed-precondition'
+          ? 'Not enough pings'
+          : 'Something went wrong';
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(msg, style: GoogleFonts.nunito(color: Colors.white)),
+        backgroundColor: const Color(0xFF1A0035),
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      ));
+    } catch (_) {
+      // best-effort
+    }
+  }
+
+  Future<void> _doSwipeLeft(String targetUid, String venueId) async {
+    if (venueId.isEmpty) return;
+    try {
+      await SwipeService.swipeLeft(targetUid: targetUid, venueId: venueId);
+    } catch (_) {
+      // best-effort
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    final navHeight = MediaQuery.of(context).padding.bottom;
+    // Snapshot profiles once when discover queue is ready; re-snapshot on "Scan Again".
+    ref.listen<AsyncValue<List<AppUser>>>(discoverProfilesProvider, (_, next) {
+      if (_profilesLoaded || !next.hasValue || !mounted) return;
+      final users = next.value!;
+      if (users.isEmpty) return;
+      setState(() {
+        _profiles = users.map(Profile.fromAppUser).toList();
+        _profilesLoaded = true;
+      });
+    });
+
+    final navHeight    = MediaQuery.of(context).padding.bottom;
+    final selectedVenue = ref.watch(selectedVenueProvider);
 
     if (widget.hasActiveSession) {
       return AnimatedClubBackground(
@@ -176,9 +216,12 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
               _RadarOffBanner(onTurnOn: () => widget.onRadarChanged?.call(true)),
             Expanded(child: Padding(
               padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
-              child: widget.selectedVenue == null
+              child: selectedVenue == null
                   ? _buildVenueSelection()
-                  : _empty ? _buildEmpty() : CardSwiper(
+                  : _empty ? _buildEmpty()
+                  : !_profilesLoaded
+                      ? _buildLoadingProfiles()
+                      : CardSwiper(
                 controller: _ctrl,
                 cardsCount: _profiles.length,
                 numberOfCardsDisplayed: 1,
@@ -204,22 +247,7 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
               profileInitial: _matchInitial,
               onChat: () {
                 setState(() => _showMatch = false);
-                final profile = _matchedProfile;
-                if (profile == null || widget.onOpenChat == null) return;
-                Match match;
-                final existing = kMockMatches.where((m) => m.profile.id == profile.id).toList();
-                if (existing.isNotEmpty) {
-                  match = existing.first;
-                } else {
-                  match = Match(
-                    id: 'new_${profile.id}',
-                    profile: profile,
-                    messages: [],
-                    matchedAt: DateTime.now(),
-                  );
-                  kMockMatches.insert(0, match);
-                }
-                widget.onOpenChat!(match);
+                widget.onOpenChat?.call();
               },
               onDismiss: () => setState(() => _showMatch = false)),
         ]),
@@ -228,12 +256,13 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
   }
 
   Widget _buildTopBar() {
+    final venue = ref.watch(selectedVenueProvider);
     return Padding(
       padding: const EdgeInsets.fromLTRB(18, 14, 18, 8),
       child: Row(children: [
         const NeonLogoSmall(),
         const Spacer(),
-        if (widget.selectedVenue != null)
+        if (venue != null)
           GestureDetector(
             onTap: _showVenuePicker,
             child: Container(
@@ -245,7 +274,7 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
                   color: AppColors.cyan.withValues(alpha: 0.35), width: 1.2),
               ),
               child: Row(mainAxisSize: MainAxisSize.min, children: [
-                Text(widget.selectedVenue!.name,
+                Text(venue.name,
                   style: GoogleFonts.nunito(
                     fontSize: 12, fontWeight: FontWeight.w700,
                     color: Colors.white)),
@@ -262,22 +291,28 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
       ]));
   }
 
+  Widget _buildLoadingProfiles() {
+    return Center(
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
+        const CircularProgressIndicator(color: AppColors.cyan, strokeWidth: 2),
+        const SizedBox(height: 18),
+        Text('Loading the radar…',
+          style: GoogleFonts.nunito(fontSize: 14, color: AppColors.t2)),
+      ]),
+    );
+  }
+
   Widget _buildVenueSelection() {
     final venuesAsync = ref.watch(venuesProvider);
-    // Convert VenueModel → legacy Venue for the UI (migration shim).
-    // Falls back to kMockVenues while Firebase loads.
-    final venues = venuesAsync.when(
-      data: (list) => list.isEmpty
-          ? kMockVenues
-          : list.map((v) => Venue(
-                id: v.id,
-                name: v.name,
-                neighborhood: v.neighborhood,
-                liveCount: v.liveCount,
-              )).toList(),
-      loading: () => kMockVenues,
-      error: (_, __) => kMockVenues,
-    );
+    final venues = venuesAsync.value ?? [];
+    if (venuesAsync.isLoading && venues.isEmpty) {
+      return const Center(
+        child: CircularProgressIndicator(color: AppColors.cyan, strokeWidth: 2));
+    }
+    if (venues.isEmpty) {
+      return Center(child: Text('No venues active right now',
+        style: GoogleFonts.nunito(fontSize: 14, color: AppColors.t2)));
+    }
     return Column(children: [
       const SizedBox(height: 24),
       Text('Where are you tonight?',
@@ -299,7 +334,7 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
             return GestureDetector(
               onTap: () {
                 HapticFeedback.lightImpact();
-                widget.onVenueSelected(v);
+                _onVenueSelected(v);
               },
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 16),
@@ -356,8 +391,8 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
       Container(width: 100, height: 100,
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          border: Border.all(color: AppColors.cyan.withOpacity(0.3), width: 1.5),
-          color: AppColors.cyan.withOpacity(0.05)),
+          border: Border.all(color: AppColors.cyan.withValues(alpha: 0.3), width: 1.5),
+          color: AppColors.cyan.withValues(alpha: 0.05)),
         child: const Icon(Icons.people_outline_rounded, size: 48, color: AppColors.t3)),
       const SizedBox(height: 20),
       Text("You've scanned everyone!", style: GoogleFonts.nunito(
@@ -368,7 +403,11 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
         fontSize: 14, color: AppColors.t2)),
       const SizedBox(height: 28),
       GradientButton(label: 'Scan Again', height: 50,
-        onPressed: () => setState(() => _empty = false)),
+        onPressed: () => setState(() {
+          _empty = false;
+          _profilesLoaded = false;
+          _profiles = [];
+        })),
     ]));
   }
 }
@@ -440,19 +479,19 @@ class _ActiveSessionBlockerState extends State<_ActiveSessionBlocker>
                         shape: BoxShape.circle,
                         boxShadow: [
                           BoxShadow(
-                            color: AppColors.magenta.withOpacity(0.35 + pulseVal * 0.25),
+                            color: AppColors.magenta.withValues(alpha: 0.35 + pulseVal * 0.25),
                             blurRadius: 40 + pulseVal * 30,
                             spreadRadius: 10 + pulseVal * 10,
                           ),
                           BoxShadow(
-                            color: AppColors.cyan.withOpacity(0.15 + pulseVal * 0.15),
+                            color: AppColors.cyan.withValues(alpha: 0.15 + pulseVal * 0.15),
                             blurRadius: 60,
                             spreadRadius: 0,
                           ),
                         ],
                         gradient: RadialGradient(colors: [
-                          AppColors.magenta.withOpacity(0.25 + pulseVal * 0.15),
-                          AppColors.violet.withOpacity(0.1),
+                          AppColors.magenta.withValues(alpha: 0.25 + pulseVal * 0.15),
+                          AppColors.violet.withValues(alpha: 0.1),
                           Colors.transparent,
                         ]),
                       ),
@@ -481,8 +520,8 @@ class _ActiveSessionBlockerState extends State<_ActiveSessionBlocker>
               color: AppColors.t1,
               height: 1.1,
               shadows: [
-                Shadow(color: AppColors.magenta.withOpacity(0.8), blurRadius: 12),
-                Shadow(color: AppColors.magenta.withOpacity(0.4), blurRadius: 28),
+                Shadow(color: AppColors.magenta.withValues(alpha: 0.8), blurRadius: 12),
+                Shadow(color: AppColors.magenta.withValues(alpha: 0.4), blurRadius: 28),
               ],
             ),
           ),
@@ -504,7 +543,7 @@ class _ActiveSessionBlockerState extends State<_ActiveSessionBlocker>
                 borderRadius: BorderRadius.circular(30),
                 boxShadow: [
                   BoxShadow(
-                    color: AppColors.magenta.withOpacity(0.35 + _pulse.value * 0.2),
+                    color: AppColors.magenta.withValues(alpha: 0.35 + _pulse.value * 0.2),
                     blurRadius: 20 + _pulse.value * 12,
                     spreadRadius: 0,
                   ),
@@ -547,7 +586,7 @@ class _SpinningRingPainter extends CustomPainter {
       final startAngle = i * dashAngle;
       const sweepAngle = dashAngle - gap;
       final t = i / dashes;
-      paint.color = Color.lerp(AppColors.cyan, AppColors.magenta, t)!.withOpacity(opacity);
+      paint.color = Color.lerp(AppColors.cyan, AppColors.magenta, t)!.withValues(alpha: opacity);
       canvas.drawArc(
         Rect.fromCircle(center: Offset(cx, cy), radius: r),
         startAngle, sweepAngle, false, paint,
@@ -563,9 +602,9 @@ class _SpinningRingPainter extends CustomPainter {
 //  VENUE PICKER BOTTOM SHEET (Discover tab)
 // ─────────────────────────────────────────────────────────
 class _DiscoverVenuePickerSheet extends StatelessWidget {
-  final List<Venue> venues;
-  final Venue? selected;
-  final void Function(Venue) onSelect;
+  final List<VenueModel> venues;
+  final VenueModel? selected;
+  final void Function(VenueModel) onSelect;
   const _DiscoverVenuePickerSheet({
     required this.venues,
     required this.selected,
@@ -607,7 +646,10 @@ class _DiscoverVenuePickerSheet extends StatelessWidget {
             ]),
             const SizedBox(height: 14),
             ...venues.map((v) => _DiscoverVenueRow(
-                  venue: v,
+                  venueId: v.id,
+                  venueName: v.name,
+                  neighborhood: v.neighborhood,
+                  liveCount: v.liveCount,
                   isSelected: v.id == selected?.id,
                   onTap: () => onSelect(v),
                 )),
@@ -619,11 +661,14 @@ class _DiscoverVenuePickerSheet extends StatelessWidget {
 }
 
 class _DiscoverVenueRow extends StatelessWidget {
-  final Venue venue;
+  final String venueId, venueName, neighborhood;
+  final int liveCount;
   final bool isSelected;
   final VoidCallback onTap;
-  const _DiscoverVenueRow(
-      {required this.venue, required this.isSelected, required this.onTap});
+  const _DiscoverVenueRow({
+    required this.venueId, required this.venueName, required this.neighborhood,
+    required this.liveCount, required this.isSelected, required this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -665,11 +710,11 @@ class _DiscoverVenueRow extends StatelessWidget {
           const SizedBox(width: 12),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(venue.name,
+              Text(venueName,
                 style: GoogleFonts.nunito(
                   fontSize: 15, fontWeight: FontWeight.w700,
                   color: isSelected ? Colors.white : Colors.white.withValues(alpha: 0.80))),
-              Text(venue.neighborhood,
+              Text(neighborhood,
                 style: GoogleFonts.nunito(
                   fontSize: 12, color: Colors.white.withValues(alpha: 0.38),
                   fontWeight: FontWeight.w500)),
@@ -679,7 +724,7 @@ class _DiscoverVenueRow extends StatelessWidget {
             Icon(Icons.people_rounded,
                 color: Colors.white.withValues(alpha: 0.50), size: 15),
             const SizedBox(width: 4),
-            Text('${venue.liveCount}',
+            Text('$liveCount',
               style: GoogleFonts.nunito(
                 fontSize: 14, fontWeight: FontWeight.w700,
                 color: isSelected ? AppColors.cyan : Colors.white.withValues(alpha: 0.60))),

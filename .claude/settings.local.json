@@ -32,7 +32,8 @@
       "Bash(npm install:*)",
       "Bash(npm run:*)",
       "Bash(npx tsc:*)",
-      "Bash(node:*)"
+      "Bash(node:*)",
+      "Bash(pwd; npx:*)"
     ]
   },
   "enabledPlugins": {

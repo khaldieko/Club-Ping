@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
-import '../models/models.dart';
+
 import '../services/notification_service.dart';
 import '../state/chat_provider.dart';
 import '../state/current_user_provider.dart';
@@ -29,7 +29,6 @@ class MainShell extends ConsumerStatefulWidget {
 
 class _MainShellState extends ConsumerState<MainShell> {
   int _idx = 0, _prev = 0;
-  Venue? _selectedVenue;
 
   @override
   void initState() {
@@ -150,15 +149,10 @@ class _MainShellState extends ConsumerState<MainShell> {
         hasActiveSession: hasSession,
         onGoToPings:      () => _goTo(1),
         onOpenStore:      () => _openStore(context),
-        blockedIds:       BlockedUsersStore.blockedIds,
-        selectedVenue:    _selectedVenue,
-        onVenueSelected:  (v) => setState(() => _selectedVenue = v),
         showOnRadar:      showOnRadar,
         onRadarChanged:   _writeRadar,
-        // onOpenChat: still accepted (for discover match animation); tab switch
-        // is handled by ref.listen above, so pass a simple redirect here.
-        onOpenChat: (_) => _goTo(1),
-        onPingUsed: null, // pings debited server-side via swipeRight CF
+        onOpenChat:       () => _goTo(1),
+        onPingUsed: null,
       ),
       PingScreen(
         onGoToDiscover: () => _goTo(0),

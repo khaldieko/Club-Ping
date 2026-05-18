@@ -132,7 +132,7 @@ class _IdStep extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const SizedBox(height: 12),
-        _ProgressDots(current: 0),
+        const _ProgressDots(current: 0),
         const SizedBox(height: 32),
         Text('Show your ID',
             style: GoogleFonts.nunito(
@@ -178,7 +178,7 @@ class _SelfieStep extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const SizedBox(height: 12),
-        _ProgressDots(current: 1),
+        const _ProgressDots(current: 1),
         const SizedBox(height: 32),
         Text('Now take a selfie',
             style: GoogleFonts.nunito(

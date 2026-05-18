@@ -290,7 +290,7 @@ class _MainShellState extends State<_MainShell> {
                   context,
                   MaterialPageRoute(
                     builder: (_) =>
-                        PingStoreScreen(currentPings: _pingsRemaining),
+                        const PingStoreScreen(),
                   ),
                 ),
               ),
@@ -383,7 +383,7 @@ class _MainShellState extends State<_MainShell> {
                   context,
                   MaterialPageRoute(
                     builder: (_) =>
-                        PingStoreScreen(currentPings: _pingsRemaining),
+                        const PingStoreScreen(),
                   ),
                 );
               },

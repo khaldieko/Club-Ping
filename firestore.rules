@@ -146,12 +146,9 @@ service cloud.firestore {
     }
 
     // ── reports/{reportId} ──────────────────────────────────────────────────
-    // Any signed-in user can create a report (reporterUid must match auth.uid).
-    // Only admin / CF may read or update.
+    // All access via Cloud Function (reportUser callable) — CF-only per spec.
     match /reports/{reportId} {
-      allow create: if isSignedIn()
-                    && request.resource.data.reporterUid == request.auth.uid;
-      allow read, update, delete: if false;
+      allow read, write: if false;
     }
 
     // ── blocks/{blockDoc} ───────────────────────────────────────────────────

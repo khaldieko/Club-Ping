@@ -20,8 +20,9 @@ export { onUserCreate } from "./auth/onUserCreate";
 export { onUserDelete } from "./auth/onUserDelete";
 
 // ── Phase 2: Verification ────────────────────────────────────────────────────
-export { submitVerification } from "./verification/submitVerification";
-export { reviewVerification } from "./verification/reviewVerification";
+export { submitVerification }    from "./verification/submitVerification";
+export { reviewVerification }    from "./verification/reviewVerification";
+export { getVerificationImages } from "./verification/getVerificationImages";
 
 // ── Phase 3: Venue presence ───────────────────────────────────────────────────
 export { checkInToVenue }       from "./venue/checkInToVenue";

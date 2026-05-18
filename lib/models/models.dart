@@ -26,6 +26,9 @@ class Profile {
   final String orientation;  // e.g. 'Straight', 'Gay', 'Bisexual', ...
   final bool showOrientation;
 
+  // Verification badge
+  final bool verified;
+
   const Profile({
     required this.id, required this.name, required this.age,
     required this.location, required this.bio, required this.tags,
@@ -36,6 +39,7 @@ class Profile {
     this.showGender = false,
     this.orientation = '',
     this.showOrientation = false,
+    this.verified = false,
   });
 
   String get initial => name.isNotEmpty ? name[0] : '?';
@@ -56,6 +60,7 @@ class Profile {
       showGender:      user.showGender,
       orientation:     user.orientation,
       showOrientation: user.showOrientation,
+      verified:        user.verified,
     );
   }
 
@@ -123,15 +128,8 @@ class Venue {
   });
 }
 
-const List<Venue> kMockVenues = [
-  Venue(id: 'void',   name: 'VOID Nightclub', neighborhood: 'Downtown',       liveCount: 312),
-  Venue(id: 'xo',     name: 'XO Lounge',      neighborhood: 'Midtown',         liveCount: 187),
-  Venue(id: 'prism',  name: 'Prism',           neighborhood: 'East Side',       liveCount: 94),
-  Venue(id: 'fabric', name: 'Fabric',          neighborhood: 'West End',        liveCount: 228),
-  Venue(id: 'arena',  name: 'Arena',           neighborhood: 'South District',  liveCount: 451),
-  Venue(id: 'onyx',   name: 'Onyx',            neighborhood: 'Waterfront',      liveCount: 136),
-];
 
+// Legacy mock data — only used by home_screen.dart (legacy path). MainShell uses real providers.
 final List<Profile> kMockProfiles = [
   const Profile(id:'1',name:'Zara',age:26,location:'Near the bar',pronouns:'she/her',
     bio:'Third espresso martini deep. Ask me about the terrace 🌙',
@@ -293,26 +291,6 @@ final List<Profile> kMockProfiles = [
     distance:'13m away'),
 ];
 
-// ─────────────────────────────────────────────────────────
-//  BLOCKED USERS STORE — in-memory singleton for this session
-// ─────────────────────────────────────────────────────────
-class BlockedUsersStore {
-  BlockedUsersStore._();
-  static final Set<String>   _ids      = {};
-  static final List<Profile> _profiles = [];
-
-  static Set<String>   get blockedIds      => Set.unmodifiable(_ids);
-  static List<Profile> get blockedProfiles => List.unmodifiable(_profiles);
-
-  static void block(Profile p) {
-    if (_ids.add(p.id)) _profiles.add(p);
-  }
-
-  static void unblock(String id) {
-    _ids.remove(id);
-    _profiles.removeWhere((p) => p.id == id);
-  }
-}
 
 List<Match> kMockMatches = [
   Match(id:'m1',profile:kMockProfiles[0],

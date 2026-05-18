@@ -8,8 +8,8 @@ import '../models/models.dart';
 import '../painters/club_painters.dart';
 import '../theme/app_theme.dart';
 import '../widgets/widgets.dart';
+import 'login_screen.dart';
 import 'signup_screen.dart';
-import 'main_shell.dart';
 import 'terms_screen.dart';
 
 class SplashScreen extends StatefulWidget {
@@ -67,10 +67,10 @@ class _SplashScreenState extends State<SplashScreen>
         ));
   }
 
-  void _goLogin() => Navigator.pushReplacement(
+  void _goLogin() => Navigator.push(
       context,
       PageRouteBuilder(
-        pageBuilder: (_, a, __) => const MainShell(),
+        pageBuilder: (_, a, __) => const LoginScreen(),
         transitionsBuilder: (_, a, __, child) =>
             FadeTransition(opacity: a, child: child),
         transitionDuration: const Duration(milliseconds: 500),

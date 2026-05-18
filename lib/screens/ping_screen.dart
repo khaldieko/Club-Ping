@@ -589,9 +589,16 @@ class _ActiveSessionViewState extends ConsumerState<_ActiveSessionView> {
                     : _avatarFallback(partnerInitial)))),
           const SizedBox(width: 10),
           Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(partnerName,
-              style: GoogleFonts.nunito(
-                fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.t1)),
+            Row(children: [
+              Text(partnerName,
+                style: GoogleFonts.nunito(
+                  fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.t1)),
+              if (partner?.verified == true) ...[
+                const SizedBox(width: 4),
+                const Icon(Icons.verified_rounded,
+                    color: AppColors.cyan, size: 14),
+              ],
+            ]),
             Row(children: [
               Container(
                 width: 6, height: 6,
@@ -1204,9 +1211,16 @@ class _ProfileCardSheet extends StatelessWidget {
                     fontSize: 28, fontWeight: FontWeight.w700,
                     color: AppColors.cyan))))),
         const SizedBox(height: 12),
-        Text('${profile.name}, ${profile.age}',
-          style: GoogleFonts.nunito(
-            fontSize: 22, fontWeight: FontWeight.w800, color: AppColors.t1)),
+        Row(mainAxisSize: MainAxisSize.min, children: [
+          Text('${profile.name}, ${profile.age}',
+            style: GoogleFonts.nunito(
+              fontSize: 22, fontWeight: FontWeight.w800, color: AppColors.t1)),
+          if (profile.verified) ...[
+            const SizedBox(width: 6),
+            const Icon(Icons.verified_rounded,
+                color: AppColors.cyan, size: 18),
+          ],
+        ]),
         if (profile.identityLine.isNotEmpty) ...[
           const SizedBox(height: 4),
           Text(profile.identityLine,

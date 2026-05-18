@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../models/app_user.dart';
 import '../models/ping_request.dart';
 import 'current_user_provider.dart';
 
@@ -110,6 +111,27 @@ final venueRadarUidsProvider = StreamProvider<List<String>>((ref) {
           .map((d) => d.id)
           .where((uid) => uid != user.uid)
           .toList());
+});
+
+/// Batch-loads AppUser profiles for the discover queue in priority order.
+/// Preserves the priority ordering from [discoverQueueProvider] (inbound pings first).
+final discoverProfilesProvider = StreamProvider<List<AppUser>>((ref) {
+  final queue = ref.watch(discoverQueueProvider);
+  if (queue.isEmpty) return Stream.value([]);
+  final uids = queue.map((i) => i.targetUid).take(30).toList();
+  return FirebaseFirestore.instance
+      .collection('users')
+      .where(FieldPath.documentId, whereIn: uids)
+      .snapshots()
+      .map((snap) {
+        final userMap = {
+          for (final d in snap.docs) d.id: AppUser.fromFirestore(d),
+        };
+        return uids
+            .map((uid) => userMap[uid])
+            .whereType<AppUser>()
+            .toList();
+      });
 });
 
 /// Combined priority-ordered discover queue, with blocked users filtered out.
