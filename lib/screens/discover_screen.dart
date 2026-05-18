@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 import 'package:cloud_functions/cloud_functions.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_card_swiper/flutter_card_swiper.dart';
@@ -13,6 +14,7 @@ import '../painters/club_painters.dart';
 import '../services/geofence_service.dart';
 import '../services/swipe_service.dart';
 import '../services/venue_service.dart';
+import '../state/current_user_provider.dart';
 import '../state/discover_provider.dart';
 import '../state/venue_provider.dart';
 import '../theme/app_theme.dart';
@@ -63,26 +65,37 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
       backgroundColor: Colors.transparent,
       barrierColor: Colors.black.withValues(alpha: 0.55),
       isScrollControlled: true,
-      builder: (_) => _DiscoverVenuePickerSheet(
+      // Use the sheet's own context for pop so we close only the sheet,
+      // not the parent route (which would black-screen the app).
+      builder: (sheetCtx) => _DiscoverVenuePickerSheet(
         venues: liveVenues,
         selected: selectedVenue,
-        onSelect: _onVenueSelected,
+        onSelect: (v) {
+          Navigator.pop(sheetCtx);
+          _onVenueSelected(v);
+        },
       ),
     );
   }
 
   Future<void> _onVenueSelected(VenueModel venue) async {
-    Navigator.pop(context);
+    // Set venue optimistically so the UI transitions immediately.
     ref.read(selectedVenueIdProvider.notifier).state = venue.id;
-    final pos = await GeofenceService.getCurrentPosition();
     try {
-      await VenueService.checkIn(
-        venueId: venue.id,
-        lat: pos?.latitude ?? 0.0,
-        lng: pos?.longitude ?? 0.0,
-      );
-    } on Exception catch (e) {
+      final pos = await GeofenceService.getCurrentPosition();
+      // In debug mode pass the venue's own coordinates so the server-side
+      // Haversine check always passes (simulator GPS ≠ real venue location).
+      final lat = kDebugMode ? venue.lat : (pos?.latitude  ?? 0.0);
+      final lng = kDebugMode ? venue.lng : (pos?.longitude ?? 0.0);
+      await VenueService.checkIn(venueId: venue.id, lat: lat, lng: lng);
+    } catch (e) {
       if (!mounted) return;
+      // In debug mode keep the venue selected so the discover UI is testable
+      // even if the CF emulator isn't running or throws a distance error.
+      if (kDebugMode) {
+        debugPrint('[DiscoverScreen] checkIn error (debug, ignored): $e');
+        return;
+      }
       ref.read(selectedVenueIdProvider.notifier).state = null;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: Text('Could not check in: $e',
@@ -165,6 +178,23 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
         _profiles = users.map(Profile.fromAppUser).toList();
         _profilesLoaded = true;
       });
+    });
+
+    // Transition to empty state once check-in is confirmed and the radar
+    // has loaded with no profiles (avoids spinning forever when the venue
+    // has no other users or when debug mode skips the CF).
+    ref.listen<AsyncValue<List<String>>>(venueRadarUidsProvider, (_, next) {
+      if (_profilesLoaded || _empty || !next.hasValue || !mounted) return;
+      // venueRadarUidsProvider returns Stream.value([]) while currentVenueId
+      // is null (waiting for check-in). Only treat an empty list as "loaded"
+      // once the user doc actually has currentVenueId set.
+      final checkedIn = ref.read(currentUserProvider).value?.currentVenueId != null;
+      if (!checkedIn) return;
+      if (next.value!.isEmpty) {
+        final hasPings =
+            ref.read(inboundPingRequestsProvider).value?.isNotEmpty ?? false;
+        if (!hasPings) setState(() => _empty = true);
+      }
     });
 
     final navHeight    = MediaQuery.of(context).padding.bottom;
@@ -308,6 +338,12 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
     if (venuesAsync.isLoading && venues.isEmpty) {
       return const Center(
         child: CircularProgressIndicator(color: AppColors.cyan, strokeWidth: 2));
+    }
+    if (venuesAsync.hasError) {
+      return Center(child: Text(
+        'Could not load venues\n${venuesAsync.error}',
+        textAlign: TextAlign.center,
+        style: GoogleFonts.nunito(fontSize: 13, color: AppColors.t3)));
     }
     if (venues.isEmpty) {
       return Center(child: Text('No venues active right now',

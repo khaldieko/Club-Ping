@@ -39,17 +39,29 @@ class VenueModel {
     final d = doc.data()!;
     return VenueModel(
       id: doc.id,
-      name: d['name'] as String? ?? '',
-      neighborhood: d['neighborhood'] as String? ?? '',
-      lat: (d['lat'] as num?)?.toDouble() ?? 0.0,
-      lng: (d['lng'] as num?)?.toDouble() ?? 0.0,
-      radiusMeters: (d['radiusMeters'] as num?)?.toInt() ?? 100,
-      liveCount: (d['liveCount'] as num?)?.toInt() ?? 0,
+      name: d['name']?.toString() ?? '',
+      neighborhood: d['neighborhood']?.toString() ?? '',
+      lat: _toDouble(d['lat']),
+      lng: _toDouble(d['lng']),
+      radiusMeters: _toInt(d['radiusMeters'], 100),
+      liveCount: _toInt(d['liveCount'], 0),
       active: d['active'] as bool? ?? true,
-      timezone: d['timezone'] as String? ?? 'America/Chicago',
-      minAge: (d['minAge'] as num?)?.toInt() ?? 18,
+      timezone: d['timezone']?.toString() ?? 'America/Chicago',
+      minAge: _toInt(d['minAge'], 18),
       createdAt: (d['createdAt'] as Timestamp?)?.toDate(),
     );
+  }
+
+  static double _toDouble(dynamic v, [double fallback = 0.0]) {
+    if (v == null) return fallback;
+    if (v is num) return v.toDouble();
+    return double.tryParse(v.toString()) ?? fallback;
+  }
+
+  static int _toInt(dynamic v, [int fallback = 0]) {
+    if (v == null) return fallback;
+    if (v is num) return v.toInt();
+    return int.tryParse(v.toString()) ?? fallback;
   }
 
   Map<String, dynamic> toJson() => {

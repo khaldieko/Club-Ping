@@ -35,7 +35,9 @@ export const checkInToVenue = onCall(async (request) => {
   if (!venueSnap.exists) throw new HttpsError("not-found", "Venue not found.");
 
   const venue = venueSnap.data()!;
-  if (!venue["active"]) {
+  // Treat missing/undefined `active` as true (matches Flutter VenueModel default).
+  // Only reject venues explicitly marked active: false.
+  if (venue["active"] === false) {
     throw new HttpsError("failed-precondition", "Venue is not active.");
   }
 

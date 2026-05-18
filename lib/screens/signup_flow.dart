@@ -15,7 +15,7 @@ import '../painters/club_painters.dart';
 import '../theme/app_theme.dart';
 import '../widgets/widgets.dart';
 import '../models/models.dart';
-import 'home_screen.dart';
+import 'main_shell.dart';
 import 'login_screen.dart';
 
 // ─────────────────────────────────────────────────────────────
@@ -285,7 +285,7 @@ class _SignupFlowState extends State<SignupFlow> {
       if (doc.exists && doc.data()?['setupComplete'] == true) {
         if (mounted) {
           Navigator.of(context).pushAndRemoveUntil(
-            MaterialPageRoute(builder: (_) => const HomeScreen()),
+            MaterialPageRoute(builder: (_) => const MainShell()),
             (r) => false,
           );
         }
@@ -1243,7 +1243,7 @@ class _Step5 extends StatelessWidget {
             onPressed: () => Navigator.pushAndRemoveUntil(
               context,
               PageRouteBuilder(
-                pageBuilder: (_, a, __) => const HomeScreen(),
+                pageBuilder: (_, a, __) => const MainShell(),
                 transitionsBuilder: (_, a, __, child) =>
                     FadeTransition(opacity: a, child: child),
                 transitionDuration: const Duration(milliseconds: 400),

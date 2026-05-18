@@ -20,7 +20,10 @@ void main() async {
   );
 
   if (kDebugMode) {
-    const String emulatorHost = 'localhost';
+    // iOS simulator resolves 'localhost' differently for gRPC (Firestore)
+    // vs HTTP (Auth). Use explicit IPv4 for Firestore/Functions to avoid
+    // silent connection failures on the simulator.
+    const String emulatorHost = '127.0.0.1';
     FirebaseFirestore.instance.useFirestoreEmulator(emulatorHost, 8080);
     FirebaseFunctions.instance.useFunctionsEmulator(emulatorHost, 5001);
     await FirebaseAuth.instance.useAuthEmulator(emulatorHost, 9099);

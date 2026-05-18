@@ -49,14 +49,16 @@ class VenueService {
   // ── Firestore reads ──────────────────────────────────────
 
   /// Real-time stream of active venues, ordered by liveCount descending.
+  /// Active filtering is done client-side so documents without an explicit
+  /// `active` field are treated as active (matches VenueModel default).
   static Stream<List<VenueModel>> watchVenues() {
     return _db
         .collection('venues')
-        .where('active', isEqualTo: true)
         .snapshots()
         .map((snap) {
       final venues = snap.docs
           .map((doc) => VenueModel.fromFirestore(doc))
+          .where((v) => v.active)
           .toList();
       venues.sort((a, b) => b.liveCount.compareTo(a.liveCount));
       return venues;

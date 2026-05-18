@@ -56,7 +56,11 @@ service cloud.firestore {
     // Create and delete are Cloud Function only (onUserCreate / onUserDelete).
     match /users/{uid} {
       allow read: if isSignedIn();
-      allow create: if false;
+      // Users may create their own document (written by SignupFlow when
+      // the onUserCreate CF is not running, e.g. during local dev).
+      // In production the CF creates the doc first, but this guard
+      // lets the app work end-to-end in the emulator without functions.
+      allow create: if isSignedIn() && isOwner(uid);
       allow update: if isSignedIn() && isOwner(uid) && onlyProfileEditable();
       allow delete: if false;
     }

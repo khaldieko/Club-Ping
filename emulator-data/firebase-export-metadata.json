@@ -5,6 +5,10 @@
     "path": "firestore_export",
     "metadata_file": "firestore_export/firestore_export.overall_export_metadata"
   },
+  "auth": {
+    "version": "15.10.0",
+    "path": "auth_export"
+  },
   "storage": {
     "version": "15.10.0",
     "path": "storage_export"

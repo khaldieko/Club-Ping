@@ -120,6 +120,14 @@
       "fields": [
         { "fieldPath": "showOnRadar", "order": "ASCENDING" }
       ]
+    },
+    {
+      "collectionGroup": "users",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "showOnRadar", "order": "ASCENDING" },
+        { "fieldPath": "lastSeenAt",  "order": "ASCENDING" }
+      ]
     }
   ],
   "fieldOverrides": []

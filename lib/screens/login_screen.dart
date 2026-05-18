@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 import 'package:crypto/crypto.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -10,7 +11,7 @@ import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 import '../painters/club_painters.dart';
 import '../theme/app_theme.dart';
 import '../widgets/widgets.dart';
-import 'home_screen.dart';
+import 'main_shell.dart';
 import 'signup_flow.dart';
 
 // ─────────────────────────────────────────────────────────────
@@ -54,7 +55,8 @@ class _LoginScreenState extends State<LoginScreen> {
       final cred = await FirebaseAuth.instance
           .signInWithEmailAndPassword(email: email, password: password);
       final user = cred.user!;
-      if (!user.emailVerified) {
+      // Skip email-verification gate in debug builds (emulator accounts aren't verified).
+      if (!kDebugMode && !user.emailVerified) {
         await FirebaseAuth.instance.signOut();
         setState(() => _error =
             'Email not verified. Check your inbox and tap the link, then try again.');
@@ -111,11 +113,16 @@ class _LoginScreenState extends State<LoginScreen> {
       final doc = await FirebaseFirestore.instance
           .collection('users').doc(user.uid).get();
       if (!mounted) return;
-      if (doc.exists && doc.data()?['setupComplete'] == true) {
+      // In debug mode: any existing doc (even without setupComplete) goes to MainShell.
+      // In release: strictly require setupComplete == true.
+      final goToShell = kDebugMode
+          ? doc.exists
+          : (doc.exists && doc.data()?['setupComplete'] == true);
+      if (goToShell) {
         Navigator.pushAndRemoveUntil(
           context,
           PageRouteBuilder(
-            pageBuilder: (_, a, __) => const HomeScreen(),
+            pageBuilder: (_, a, __) => const MainShell(),
             transitionsBuilder: (_, a, __, child) =>
                 FadeTransition(opacity: a, child: child),
             transitionDuration: const Duration(milliseconds: 400),
@@ -133,7 +140,7 @@ class _LoginScreenState extends State<LoginScreen> {
       if (mounted) {
         Navigator.pushAndRemoveUntil(
           context,
-          MaterialPageRoute(builder: (_) => const HomeScreen()),
+          MaterialPageRoute(builder: (_) => const MainShell()),
           (route) => false,
         );
       }
