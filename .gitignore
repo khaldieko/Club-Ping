@@ -18,7 +18,7 @@ migrate_working_dir/
 *.iws
 .idea/
 
-# VS Code (uncomment if you want to commit settings)
+# VS Code (uncomment only if you want to commit settings)
 #.vscode/
 
 # Flutter / Dart / Pub
@@ -41,15 +41,16 @@ app.*.map.json
 /android/app/release
 
 # ============================================
-# SECURITY - Never commit these
+# SECURITY - Critical: Never commit these
 # ============================================
 
-# Service Account Keys (Very Important)
-*.json
+# Service Account Keys & Firebase sensitive files
 functions/google-service-account.json
 google-service-account*.json
 *-service-account.json
 service-account*.json
+google-services.json
+GoogleService-Info.plist
 
 # Environment & Secrets
 .env
@@ -58,9 +59,15 @@ service-account*.json
 secrets/
 firebase-debug.log
 
-# Firebase local emulator data (optional but recommended)
+# Firebase Emulator data
 emulator-data/
 firebase-export-*/
+
+# Certificates & Keys
+*.pem
+*.key
+*.p12
+*.crt
 
 # iOS
 ios/Pods/
