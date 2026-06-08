@@ -44,3 +44,6 @@ app.*.map.json
 /android/app/profile
 /android/app/release
 functions/google-service-account.json
+
+functions/google-service-account.json
+*.json

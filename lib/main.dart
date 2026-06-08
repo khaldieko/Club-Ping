@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_storage/firebase_storage.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -25,6 +26,7 @@ void main() async {
     FirebaseFirestore.instance.useFirestoreEmulator(emulatorHost, 8080);
     FirebaseFunctions.instance.useFunctionsEmulator(emulatorHost, 5001);
     await FirebaseAuth.instance.useAuthEmulator(emulatorHost, 9099);
+    await FirebaseStorage.instance.useStorageEmulator(emulatorHost, 9199);
     print('✅ Connected to Firebase Emulator at $emulatorHost');
   }
 

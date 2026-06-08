@@ -329,43 +329,58 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
                 ])),
 
                 // ── Rest of content fills remaining space ──────
-                Expanded(child: Column(
-                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                  children: [
+                Expanded(child: SingleChildScrollView(
+                  physics: const ClampingScrollPhysics(),
+                  child: Column(
+                    children: [
 
-                    // ── Vibe tags (centered) ────────────────
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: tags.map((t) => Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 4),
-                        child: _tagChip(t))).toList(),
-                    ),
+                      const SizedBox(height: 14),
 
-                    // ── Action buttons ───────────────────────
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 18),
-                      child: Row(children: [
-                        Expanded(child: _wideBtn(
-                          Icons.settings_outlined, 'Settings',
-                          _openSettings, false)),
-                        const SizedBox(width: 10),
-                        Expanded(child: _wideBtn(
-                          Icons.edit_rounded, 'Edit Profile',
-                          _openEditProfile, true)),
-                      ]),
-                    ),
+                      // ── Vibe tags (centered) ────────────────
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 18),
+                        child: Wrap(
+                          alignment: WrapAlignment.center,
+                          spacing: 8,
+                          runSpacing: 6,
+                          children: tags.map((t) => _tagChip(t)).toList(),
+                        ),
+                      ),
 
-                    // ── Venue card ───────────────────────────
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 18),
-                      child: _venueCard(checkedInVenue)),
+                      const SizedBox(height: 14),
 
-                    // ── Referral card ────────────────────────
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 18),
-                      child: _referralCard(link, weeklyPingsEarned)),
+                      // ── Action buttons ───────────────────────
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 18),
+                        child: Row(children: [
+                          Expanded(child: _wideBtn(
+                            Icons.settings_outlined, 'Settings',
+                            _openSettings, false)),
+                          const SizedBox(width: 10),
+                          Expanded(child: _wideBtn(
+                            Icons.edit_rounded, 'Edit Profile',
+                            _openEditProfile, true)),
+                        ]),
+                      ),
 
-                  ],
+                      const SizedBox(height: 12),
+
+                      // ── Venue card ───────────────────────────
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 18),
+                        child: _venueCard(checkedInVenue)),
+
+                      const SizedBox(height: 12),
+
+                      // ── Referral card ────────────────────────
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 18),
+                        child: _referralCard(link, weeklyPingsEarned)),
+
+                      const SizedBox(height: 16),
+
+                    ],
+                  ),
                 )),
               ]);
             }),
@@ -470,8 +485,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(children: [
-              Text(venue.name, style: GoogleFonts.nunito(
-                fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.t1)),
+              Flexible(child: Text(venue.name,
+                overflow: TextOverflow.ellipsis,
+                style: GoogleFonts.nunito(
+                  fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.t1))),
               const SizedBox(width: 8),
               _liveBadge(),
             ]),

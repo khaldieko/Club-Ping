@@ -154,18 +154,24 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
         });
       }
     } on FirebaseFunctionsException catch (e) {
+      debugPrint('[swipeRight] FirebaseFunctionsException: code=${e.code} msg=${e.message} details=${e.details}');
       if (!mounted) return;
-      final msg = e.code == 'failed-precondition'
-          ? 'Not enough pings'
-          : 'Something went wrong';
+      final msg = switch (e.code) {
+        'resource-exhausted'  => 'Not enough pings',
+        'already-exists'      => 'You already pinged this person',
+        'permission-denied'   => 'Cannot ping a blocked user',
+        'failed-precondition' => e.message ?? 'Action not available right now',
+        'unauthenticated'     => 'Please sign in again',
+        _                     => 'Something went wrong (${e.code})',
+      };
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: Text(msg, style: GoogleFonts.nunito(color: Colors.white)),
         backgroundColor: const Color(0xFF1A0035),
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ));
-    } catch (_) {
-      // best-effort
+    } catch (e) {
+      debugPrint('[swipeRight] Unexpected error: $e');
     }
   }
 

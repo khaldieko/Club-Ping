@@ -6,9 +6,10 @@
 //  Initializes users/{uid} with safe defaults.
 //  Writes a signup_grant ledger row (pings = 10).
 //
-//  IMPORTANT: The Flutter client's _finish() will merge profile fields
-//  (displayName, photo, gender, etc.) after this runs. We set defaults here
-//  so the AppUser model never sees null fields.
+//  IMPORTANT: Only server-owned fields are written here (pings, referral,
+//  verification status, etc.). Profile fields (displayName, photo, gender,
+//  setupComplete, etc.) are written exclusively by the client's _finish()
+//  to avoid a race condition where this CF overwrites the user's real data.
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { auth } from "firebase-functions/v1";
@@ -29,31 +30,17 @@ export const onUserCreate = auth.user().onCreate(async (user) => {
   // Generate a referral code (6-char alphanumeric)
   const referralCode = uuidv4().replace(/-/g, "").slice(0, 6).toUpperCase();
 
+  // Only write server-owned fields. Profile fields (displayName, email,
+  // gender, age, photo, etc.) and setupComplete are written by the client's
+  // _finish() call. Writing them here would race with the client and
+  // overwrite the user's actual data with empty defaults.
   const userDoc = {
     uid,
-    displayName: user.displayName ?? "",
-    email: user.email ?? "",
-    phone: user.phoneNumber ?? "",
-    age: 0,
-    dob: null,
-    gender: "",
-    pronouns: "they/them",
-    orientation: "",
-    showGender: false,
-    showOrientation: false,
-    bio: "",
-    vibeTags: [],
-    photoUrl: user.photoURL ?? "",
-    interestedIn: "Everyone",
-    ageRange: { min: 21, max: 35 },
 
     // Verification — never set by client
     verified: false,
     verificationSubmitted: false,
     verificationStatus: "unsubmitted",
-
-    // Signup
-    setupComplete: false,
 
     // Currency — granted here, never by client
     pings: 10,
@@ -62,7 +49,6 @@ export const onUserCreate = auth.user().onCreate(async (user) => {
     // Venue / presence
     currentVenueId: null,
     currentVenueSessionId: null,
-    showOnRadar: true,
 
     // Session
     activeChatSessionId: null,
@@ -74,9 +60,6 @@ export const onUserCreate = auth.user().onCreate(async (user) => {
     referralCode,
     referredBy: null,
     referralPingsThisWeek: 0,
-
-    // UI mode
-    mode: "vibes",
 
     // Meta
     authMethod,

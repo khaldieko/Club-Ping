@@ -18,6 +18,7 @@ import {
   FieldValue,
   Timestamp,
 } from "firebase-admin/firestore";
+import { HttpsError } from "firebase-functions/v2/https";
 import { v4 as uuidv4 } from "uuid";
 
 export type PingDebitReason = "swipe" | "extend_chat";
@@ -60,7 +61,7 @@ export async function debitPing(args: DebitPingArgs): Promise<DebitPingResult> {
   const hasUnlimited = unlimitedUntil != null && unlimitedUntil > new Date();
 
   if (!hasUnlimited && currentPings < 1) {
-    throw new Error("Insufficient pings");
+    throw new HttpsError("resource-exhausted", "Insufficient pings");
   }
 
   const txnId = uuidv4();

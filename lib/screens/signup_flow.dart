@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
+import 'package:flutter/foundation.dart';
 import 'package:crypto/crypto.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -307,8 +308,14 @@ class _SignupFlowState extends State<SignupFlow> {
     // For email method: the Firebase Auth account hasn't been created yet.
     // Create it now, at the very end, so no orphan accounts are left if the
     // user abandoned the flow before reaching this step.
-    if (_method == _AuthMethod.email && FirebaseAuth.instance.currentUser == null) {
+    // IMPORTANT: Always sign out any lingering previous session first —
+    // if we skip createUserWithEmailAndPassword because currentUser != null
+    // we'd write the new user's profile into the old user's document.
+    if (_method == _AuthMethod.email) {
       setState(() { _loading = true; _error = null; _emailAlreadyExists = false; });
+      if (FirebaseAuth.instance.currentUser != null) {
+        await FirebaseAuth.instance.signOut();
+      }
       try {
         await FirebaseAuth.instance.createUserWithEmailAndPassword(
           email: _emailCtrl.text.trim(),
@@ -407,8 +414,9 @@ class _SignupFlowState extends State<SignupFlow> {
               .collection('users')
               .doc(user.uid)
               .update({'photoUrl': photoUrl});
-        } catch (_) {
+        } catch (e) {
           // Photo upload failed — profile is still usable without a photo.
+          if (kDebugMode) debugPrint('[SignupFlow] Photo upload failed: $e');
         }
       }();
     }
