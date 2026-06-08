@@ -11,6 +11,7 @@
 //   - _WristbandBadge: seeded tilt + independent pulse rate
 //   - Everything: jittered tracking, asymmetric glow, no two elements identical
 
+import 'dart:io';
 import 'dart:ui' as ui;
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
@@ -673,6 +674,78 @@ class _PrevButtonState extends State<PrevButton> with TickerProviderStateMixin {
   }
 }
 
+// ══ PROFILE PHOTO PREVIEW ══════════════════════════════════
+// Displays a local File or network URL using the exact same
+// aspect ratio and border radius as the Discover swipe cards.
+// Used in the signup flow so users see their photo as it will
+// appear to others before they finish creating their profile.
+class ProfilePhotoPreview extends StatelessWidget {
+  /// Local file selected from gallery (signup flow).
+  final File? file;
+  /// Remote photo URL (e.g. when editing an existing profile).
+  final String? url;
+  final VoidCallback? onTap;
+
+  const ProfilePhotoPreview({super.key, this.file, this.url, this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final hasPhoto = file != null || (url?.isNotEmpty == true);
+    return GestureDetector(
+      onTap: onTap,
+      child: AspectRatio(
+        aspectRatio: kProfileCardAspectRatio,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 300),
+          decoration: BoxDecoration(
+            color: hasPhoto
+                ? AppColors.primary.withValues(alpha: 0.10)
+                : AppColors.surfaceVariant,
+            borderRadius: BorderRadius.circular(kProfileCardRadius),
+            border: Border.all(
+              color: hasPhoto
+                  ? AppColors.primary.withValues(alpha: 0.40)
+                  : AppColors.border,
+              width: 2,
+            ),
+            boxShadow: hasPhoto ? softShadow : null,
+          ),
+          child: hasPhoto
+              ? ClipRRect(
+                  borderRadius: BorderRadius.circular(kProfileCardInnerRadius),
+                  child: file != null
+                      ? Image.file(file!, fit: BoxFit.cover)
+                      : Image.network(url!, fit: BoxFit.cover),
+                )
+              : Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Container(
+                      width: 72, height: 72,
+                      decoration: BoxDecoration(
+                        color: AppColors.primary.withValues(alpha: 0.10),
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(Icons.add_a_photo_outlined,
+                          color: AppColors.primary, size: 32),
+                    ),
+                    const SizedBox(height: 14),
+                    Text('Tap to add photo',
+                        style: GoogleFonts.nunito(
+                            fontSize: 15, fontWeight: FontWeight.w600,
+                            color: AppColors.textPrimary)),
+                    const SizedBox(height: 6),
+                    Text('JPG or PNG · Max 10 MB',
+                        style: GoogleFonts.nunito(
+                            fontSize: 13, color: AppColors.textMuted)),
+                  ],
+                ),
+        ),
+      ),
+    );
+  }
+}
+
 // ══ HOLOGRAPHIC PROFILE CARD v5.6 ═════════════════════════
 // Fully StatelessWidget — zero internal AnimationControllers.
 // Shimmer is static (phase derived from profile id hash), all other
@@ -701,7 +774,7 @@ class HolographicProfileCard extends StatelessWidget {
       angle: tiltDeg * math.pi / 180,
       child: Container(
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(28),
+          borderRadius: BorderRadius.circular(kProfileCardRadius),
           border: Border.all(
             color: likeA > 0.1
                 ? AppColors.cyan.withOpacity(likeA * 0.85)
@@ -715,7 +788,7 @@ class HolographicProfileCard extends StatelessWidget {
                   ? neonGlow(AppColors.nope, intensity: nopeA * 0.88)
                   : [BoxShadow(color: Colors.black.withOpacity(0.6), blurRadius: 34)]),
         child: ClipRRect(
-          borderRadius: BorderRadius.circular(27),
+          borderRadius: BorderRadius.circular(kProfileCardInnerRadius),
           child: Stack(fit: StackFit.expand, children: [
 
             // ── Static layer (photo + shimmer + info) — paints once ─

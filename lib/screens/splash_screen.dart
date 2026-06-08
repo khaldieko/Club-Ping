@@ -9,7 +9,7 @@ import '../painters/club_painters.dart';
 import '../theme/app_theme.dart';
 import '../widgets/widgets.dart';
 import 'login_screen.dart';
-import 'signup_screen.dart';
+import 'signup_flow.dart';
 import 'terms_screen.dart';
 
 class SplashScreen extends StatefulWidget {
@@ -60,7 +60,7 @@ class _SplashScreenState extends State<SplashScreen>
     Navigator.push(
         context,
         PageRouteBuilder(
-          pageBuilder: (_, a, __) => const SignupScreen(),
+          pageBuilder: (_, a, __) => const SignupFlow(),
           transitionsBuilder: (_, a, __, child) =>
               FadeTransition(opacity: a, child: child),
           transitionDuration: const Duration(milliseconds: 400),

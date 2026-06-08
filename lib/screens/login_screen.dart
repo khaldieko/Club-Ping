@@ -113,36 +113,49 @@ class _LoginScreenState extends State<LoginScreen> {
       final doc = await FirebaseFirestore.instance
           .collection('users').doc(user.uid).get();
       if (!mounted) return;
-      // In debug mode: any existing doc (even without setupComplete) goes to MainShell.
-      // In release: strictly require setupComplete == true.
-      final goToShell = kDebugMode
-          ? doc.exists
-          : (doc.exists && doc.data()?['setupComplete'] == true);
+
+      final data = doc.exists ? (doc.data() ?? <String, dynamic>{}) : <String, dynamic>{};
+      final isSetupComplete = data['setupComplete'] == true;
+      final hasDisplayName  = (data['displayName'] as String?)?.isNotEmpty == true;
+      // Route to MainShell only for fully set-up accounts.
+      // Debug mode also accepts a displayName as proof of completion.
+      final goToShell = doc.exists && (isSetupComplete || (kDebugMode && hasDisplayName));
+
       if (goToShell) {
-        Navigator.pushAndRemoveUntil(
-          context,
-          PageRouteBuilder(
-            pageBuilder: (_, a, __) => const MainShell(),
-            transitionsBuilder: (_, a, __, child) =>
-                FadeTransition(opacity: a, child: child),
-            transitionDuration: const Duration(milliseconds: 400),
-          ),
-          (route) => false,
-        );
+        if (mounted) {
+          Navigator.pushAndRemoveUntil(
+            context,
+            PageRouteBuilder(
+              pageBuilder: (_, a, __) => const MainShell(),
+              transitionsBuilder: (_, a, __, child) =>
+                  FadeTransition(opacity: a, child: child),
+              transitionDuration: const Duration(milliseconds: 400),
+            ),
+            (route) => false,
+          );
+        }
       } else {
-        Navigator.pushAndRemoveUntil(
-          context,
-          MaterialPageRoute(builder: (_) => const SignupFlow(skipToProfile: true)),
-          (route) => false,
-        );
+        // Account exists but setup is incomplete — sign out and show error.
+        // The user should complete signup via the "Create Account" flow.
+        await FirebaseAuth.instance.signOut();
+        if (mounted) {
+          setState(() {
+            _emailLoading = false;
+            _appleLoading = false;
+            _error = 'This account has not been set up yet. '
+                'Please use "Create Account" to complete your profile.';
+          });
+        }
       }
     } catch (_) {
+      // Sign out on unexpected error to avoid stuck auth state.
+      await FirebaseAuth.instance.signOut();
       if (mounted) {
-        Navigator.pushAndRemoveUntil(
-          context,
-          MaterialPageRoute(builder: (_) => const MainShell()),
-          (route) => false,
-        );
+        setState(() {
+          _emailLoading = false;
+          _appleLoading = false;
+          _error = 'Something went wrong. Please try again.';
+        });
       }
     }
   }

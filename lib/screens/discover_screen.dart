@@ -54,6 +54,17 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
   @override
   void initState() {
     super.initState();
+    // Handle the case where currentUserProvider is ALREADY loaded when this
+    // widget is first built (ref.listen only fires on changes, not current state).
+    // The ref.listen in build() covers the "loads later" case.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      if (ref.read(selectedVenueIdProvider) != null) return;
+      final venueId = ref.read(currentUserProvider).value?.currentVenueId;
+      if (venueId != null) {
+        ref.read(selectedVenueIdProvider.notifier).state = venueId;
+      }
+    });
   }
 
   void _showVenuePicker() {
@@ -169,6 +180,18 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // ── Auto-restore venue on login ───────────────────────────────────────
+    // When the user logs in and already has currentVenueId set in Firestore,
+    // skip the venue picker and jump straight to the radar.  We only set
+    // selectedVenueIdProvider — we do NOT re-call checkIn because the user
+    // is already checked in from the previous session.
+    ref.listen<AsyncValue<AppUser?>>(currentUserProvider, (_, next) {
+      final user = next.value;
+      if (user == null || user.currentVenueId == null) return;
+      if (ref.read(selectedVenueIdProvider) != null) return;
+      ref.read(selectedVenueIdProvider.notifier).state = user.currentVenueId;
+    });
+
     // Snapshot profiles once when discover queue is ready; re-snapshot on "Scan Again".
     ref.listen<AsyncValue<List<AppUser>>>(discoverProfilesProvider, (_, next) {
       if (_profilesLoaded || !next.hasValue || !mounted) return;
@@ -196,6 +219,40 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
         if (!hasPings) setState(() => _empty = true);
       }
     });
+
+    // ── Eager resolution ─────────────────────────────────────────────────
+    // ref.listen fires only on *changes*. If venueRadarUidsProvider or
+    // discoverProfilesProvider already hold their final value when the screen
+    // first enters the loading state (e.g. the user was already checked in
+    // from a previous session and the stream hasn't changed since), the
+    // listeners above never fire → screen stays on "Loading the radar…" forever.
+    // Watching both providers here guarantees a rebuild on every new emission,
+    // and the post-frame callback applies the same transition logic as the
+    // listeners so the two paths stay in sync.
+    final radarNow    = ref.watch(venueRadarUidsProvider);
+    final profilesNow = ref.watch(discoverProfilesProvider);
+    if (!_profilesLoaded && !_empty) {
+      if (profilesNow.hasValue && profilesNow.value!.isNotEmpty) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted || _profilesLoaded) return;
+          setState(() {
+            _profiles       = profilesNow.value!.map(Profile.fromAppUser).toList();
+            _profilesLoaded = true;
+          });
+        });
+      } else if (radarNow.hasValue && radarNow.value!.isEmpty) {
+        final checkedIn =
+            ref.read(currentUserProvider).value?.currentVenueId != null;
+        if (checkedIn) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (!mounted || _profilesLoaded || _empty) return;
+            final hasPings =
+                ref.read(inboundPingRequestsProvider).value?.isNotEmpty ?? false;
+            if (!hasPings) setState(() => _empty = true);
+          });
+        }
+      }
+    }
 
     final navHeight    = MediaQuery.of(context).padding.bottom;
     final selectedVenue = ref.watch(selectedVenueProvider);

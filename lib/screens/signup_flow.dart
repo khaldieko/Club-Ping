@@ -17,6 +17,7 @@ import '../widgets/widgets.dart';
 import '../models/models.dart';
 import 'main_shell.dart';
 import 'login_screen.dart';
+import 'splash_screen.dart';
 
 // ─────────────────────────────────────────────────────────────
 //  SIGNUP FLOW — auth method → verify → profile → success
@@ -94,7 +95,21 @@ class _SignupFlowState extends State<SignupFlow> {
       case _FlowStep.otpEntry:    _goTo(_FlowStep.credEntry);
       case _FlowStep.nameAge:
         if (widget.skipToProfile) {
-          Navigator.pop(context); // back to wherever (splash)
+          if (Navigator.canPop(context)) {
+            Navigator.pop(context);
+          } else {
+            // Route stack was cleared — go to splash, never back into the app
+            Navigator.pushAndRemoveUntil(
+              context,
+              PageRouteBuilder(
+                pageBuilder: (_, a, __) => const SplashScreen(),
+                transitionsBuilder: (_, a, __, child) =>
+                    FadeTransition(opacity: a, child: child),
+                transitionDuration: const Duration(milliseconds: 400),
+              ),
+              (route) => false,
+            );
+          }
         } else {
           _goTo(_FlowStep.methodPick);
         }
@@ -122,8 +137,9 @@ class _SignupFlowState extends State<SignupFlow> {
   void _next2() {
     final name = _nameCtrl.text.trim();
     final age  = int.tryParse(_ageCtrl.text.trim()) ?? 0;
-    if (name.isEmpty) { setState(() => _error = 'Enter your name.'); return; }
-    if (age < 18)     { setState(() => _error = 'You must be 18 or older.'); return; }
+    if (name.isEmpty)    { setState(() => _error = 'Enter your name.'); return; }
+    if (age < 18)        { setState(() => _error = 'You must be 18 or older.'); return; }
+    if (_gender.isEmpty) { setState(() => _error = 'Please select your gender.'); return; }
     _goTo(_FlowStep.photo);
   }
 
@@ -163,34 +179,21 @@ class _SignupFlowState extends State<SignupFlow> {
     }
   }
 
-  // ── Email: create account ──────────────────────────────────
+  // ── Email: validate credentials (account is created at the final step) ────
   Future<void> _createEmailAccount() async {
     final email    = _emailCtrl.text.trim();
     final password = _passwordCtrl.text.trim();
-    if (email.isEmpty)   { setState(() => _error = 'Enter your email.'); return; }
-    if (password.isEmpty){ setState(() => _error = 'Enter a password.'); return; }
+    if (email.isEmpty)        { setState(() => _error = 'Enter your email.'); return; }
+    if (!email.contains('@')) { setState(() => _error = 'Enter a valid email address.'); return; }
+    if (password.isEmpty)     { setState(() => _error = 'Enter a password.'); return; }
     if (password.length < 6) {
       setState(() => _error = 'Password must be at least 6 characters.');
       return;
     }
-
-    setState(() { _loading = true; _error = null; _emailAlreadyExists = false; });
-    try {
-      final userCred = await FirebaseAuth.instance
-          .createUserWithEmailAndPassword(email: email, password: password);
-      await userCred.user!.sendEmailVerification();
-      if (mounted) _goTo(_FlowStep.otpEntry); // Show email verify screen
-    } on FirebaseAuthException catch (e) {
-      if (e.code == 'email-already-in-use') {
-        setState(() { _emailAlreadyExists = true; _error = 'That email is already registered.'; });
-      } else {
-        setState(() => _error = _authError(e));
-      }
-    } catch (e) {
-      setState(() => _error = 'Could not create account: $e');
-    } finally {
-      if (mounted) setState(() => _loading = false);
-    }
+    // Credentials stored in state — Firebase Auth account is created at
+    // the end of the flow to avoid leaving orphan accounts on abandonment.
+    setState(() { _error = null; _emailAlreadyExists = false; });
+    _goTo(_FlowStep.nameAge);
   }
 
   // ── Email: check verified ──────────────────────────────────
@@ -299,17 +302,45 @@ class _SignupFlowState extends State<SignupFlow> {
     }
   }
 
-  // ── Finish: navigate immediately, save in background ──────
-  void _finish() {
+  // ── Finish: create account (email) + save profile ─────────
+  Future<void> _finish() async {
+    // For email method: the Firebase Auth account hasn't been created yet.
+    // Create it now, at the very end, so no orphan accounts are left if the
+    // user abandoned the flow before reaching this step.
+    if (_method == _AuthMethod.email && FirebaseAuth.instance.currentUser == null) {
+      setState(() { _loading = true; _error = null; _emailAlreadyExists = false; });
+      try {
+        await FirebaseAuth.instance.createUserWithEmailAndPassword(
+          email: _emailCtrl.text.trim(),
+          password: _passwordCtrl.text.trim(),
+        );
+      } on FirebaseAuthException catch (e) {
+        if (e.code == 'email-already-in-use') {
+          setState(() {
+            _loading = false;
+            _emailAlreadyExists = true;
+            _error = 'That email is already registered. Try logging in instead.';
+          });
+        } else {
+          setState(() { _loading = false; _error = _authError(e); });
+        }
+        return;
+      } catch (e) {
+        setState(() { _loading = false; _error = 'Could not create account. Try again.'; });
+        return;
+      }
+      if (mounted) setState(() => _loading = false);
+    }
+
     final user = FirebaseAuth.instance.currentUser;
-    if (user == null) return;
+    if (user == null) {
+      setState(() => _error = 'Sign in failed. Please try again.');
+      return;
+    }
 
-    // Go to success screen immediately — don't block on network
-    _goTo(_FlowStep.success);
-
-    // Capture values before async gap
-    final name        = _nameCtrl.text.trim();
-    final displayName = name.isNotEmpty ? name : 'User';
+    // Capture values before any async gap
+    final name         = _nameCtrl.text.trim();
+    final displayName  = name.isNotEmpty ? name : 'User';
     final photo        = _photo;
     final age          = int.tryParse(_ageCtrl.text.trim()) ?? 0;
     final gender       = _gender;
@@ -317,53 +348,70 @@ class _SignupFlowState extends State<SignupFlow> {
     final tags         = _tags.toList();
     final method       = _method;
 
-    // Fire-and-forget save
-    () async {
-      try {
-        await user.updateDisplayName(displayName);
+    // Phase 1: write the core user document NOW (no photo yet) and update
+    // the Auth display name. This must complete before the success screen so
+    // that currentUserProvider has real data the moment the user taps
+    // "Start Discovering".
+    setState(() { _loading = true; _error = null; });
+    try {
+      await user.updateDisplayName(displayName);
 
-        String photoUrl = '';
-        if (photo != null) {
+      // Write all fields except photoUrl — we'll fill that in Phase 2.
+      await FirebaseFirestore.instance
+          .collection('users')
+          .doc(user.uid)
+          .set({
+        'uid':             user.uid,
+        'displayName':     displayName,
+        'email':           user.email       ?? '',
+        'phone':           user.phoneNumber ?? '',
+        'age':             age,
+        'gender':          gender,
+        'pronouns':        'they/them',
+        'bio':             '',
+        'showGender':      false,
+        'orientation':     '',
+        'showOrientation': false,
+        'interestedIn':    interestedIn,
+        'ageRange':        {'min': 21, 'max': 35},
+        'vibeTags':        tags,
+        'photoUrl':        '',   // filled by Phase 2 once upload completes
+        'setupComplete':   true,
+        'showOnRadar':     true,
+        'fcmTokens':       [],
+        'mode':            'vibes',
+        'authMethod':      method.name,
+        'createdAt':       FieldValue.serverTimestamp(),
+      }, SetOptions(merge: true));
+    } catch (e) {
+      setState(() { _loading = false; _error = 'Could not save your profile. Try again.'; });
+      return;
+    }
+
+    // Navigate to success — core data is guaranteed to be in Firestore now.
+    if (mounted) setState(() => _loading = false);
+    _goTo(_FlowStep.success);
+
+    // Phase 2: upload the photo in the background and patch photoUrl.
+    // currentUserProvider will push the update automatically via its
+    // real-time Firestore stream.
+    if (photo != null) {
+      () async {
+        try {
           final ref = FirebaseStorage.instance
               .ref('profiles/${user.uid}/photo.jpg');
           await ref.putFile(photo);
-          photoUrl = await ref.getDownloadURL();
+          final photoUrl = await ref.getDownloadURL();
           await user.updatePhotoURL(photoUrl);
+          await FirebaseFirestore.instance
+              .collection('users')
+              .doc(user.uid)
+              .update({'photoUrl': photoUrl});
+        } catch (_) {
+          // Photo upload failed — profile is still usable without a photo.
         }
-
-        // Write all PROFILE_EDITABLE fields + setupComplete.
-        // Do NOT write pings, verified, verificationStatus — those are
-        // set by the onUserCreate Cloud Function.
-        await FirebaseFirestore.instance
-            .collection('users')
-            .doc(user.uid)
-            .set({
-          'uid':             user.uid,
-          'displayName':     displayName,
-          'email':           user.email          ?? '',
-          'phone':           user.phoneNumber     ?? '',
-          'age':             age,
-          'gender':          gender,
-          'pronouns':        'they/them',
-          'bio':             '',
-          'showGender':      false,
-          'orientation':     '',
-          'showOrientation': false,
-          'interestedIn':    interestedIn,
-          'ageRange':        {'min': 21, 'max': 35},
-          'vibeTags':        tags,
-          'photoUrl':        photoUrl,
-          'setupComplete':   true,
-          'showOnRadar':     true,
-          'fcmTokens':       [],
-          'mode':            'vibes',
-          'authMethod':      method.name,
-          'createdAt':       FieldValue.serverTimestamp(),
-        }, SetOptions(merge: true));
-      } catch (_) {
-        // Silent failure — user is already on success screen
-      }
-    }();
+      }();
+    }
   }
 
   // ── Error messages ─────────────────────────────────────────
@@ -986,61 +1034,16 @@ class _Step3 extends StatelessWidget {
   Widget build(BuildContext context) {
     return _StepScaffold(
       title: 'Add your\nphoto',
-      subtitle: 'Help people recognise you on the floor tonight.',
+      subtitle: 'This is exactly how your card will look on the radar.',
       onNext: () => state._goTo(_FlowStep.genderPref),
       nextLabel: state._photo != null ? 'Looks great!' : 'Skip for now',
-      child: GestureDetector(
+      child: ProfilePhotoPreview(
+        file: state._photo,
         onTap: () async {
           final picked =
               await ImagePicker().pickImage(source: ImageSource.gallery);
-          if (picked != null) {
-            state.setPhoto(File(picked.path));
-          }
+          if (picked != null) state.setPhoto(File(picked.path));
         },
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 300),
-          width: double.infinity, height: 260,
-          decoration: BoxDecoration(
-            color: state._photo != null
-                ? AppColors.primary.withValues(alpha: 0.1)
-                : AppColors.surfaceVariant,
-            borderRadius: BorderRadius.circular(24),
-            border: Border.all(
-              color: state._photo != null
-                  ? AppColors.primary.withValues(alpha: 0.4)
-                  : AppColors.border,
-              width: 2,
-            ),
-            boxShadow: state._photo != null ? softShadow : null,
-          ),
-          child: state._photo != null
-              ? ClipRRect(
-                  borderRadius: BorderRadius.circular(22),
-                  child: Image.file(state._photo!, fit: BoxFit.cover))
-              : Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Container(
-                      width: 72, height: 72,
-                      decoration: BoxDecoration(
-                        color: AppColors.primary.withValues(alpha: 0.1),
-                        shape: BoxShape.circle,
-                      ),
-                      child: const Icon(Icons.add_a_photo_outlined,
-                          color: AppColors.primary, size: 32),
-                    ),
-                    const SizedBox(height: 14),
-                    Text('Tap to add photo',
-                        style: GoogleFonts.nunito(
-                            fontSize: 15, fontWeight: FontWeight.w600,
-                            color: AppColors.textPrimary)),
-                    const SizedBox(height: 6),
-                    Text('JPG or PNG · Max 10MB',
-                        style: GoogleFonts.nunito(
-                            fontSize: 13, color: AppColors.textMuted)),
-                  ],
-                ),
-        ),
       ),
     );
   }
@@ -1161,8 +1164,9 @@ class _Step4 extends StatelessWidget {
     return _StepScaffold(
       title: 'Your vibe\ntonight',
       subtitle: 'Pick up to 5 tags that describe you right now.',
-      onNext: state._finish,
-      nextLabel: 'Almost done!',
+      onNext: () { state._finish(); },
+      nextLabel: state._loading ? 'Creating account…' : 'Almost done!',
+      loading: state._loading,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

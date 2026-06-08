@@ -108,6 +108,15 @@ List<BoxShadow> cardShadow = [
 
 List<BoxShadow> get softShadow => cardShadow;
 
+// ── Profile card shared dimensions ────────────────────────────
+// These constants are the single source of truth for card sizing.
+// Both the Discover swipe cards and the signup photo preview use them
+// so the user sees exactly how their photo will appear to others.
+const double kProfileCardRadius      = 28.0;
+const double kProfileCardInnerRadius = 27.0; // ClipRRect sits 1pt inside border
+/// Portrait aspect ratio matching a full-screen phone swipe card (~9:16).
+const double kProfileCardAspectRatio = 9.0 / 16.0;
+
 class AppTheme {
   static ThemeData get dark {
     final base = ThemeData.dark();
