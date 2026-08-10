@@ -21,17 +21,19 @@ void main() async {
     options: DefaultFirebaseOptions.currentPlatform,
   );
 
-  // App Check — completely skipped in debug mode.
-  // The emulator does not enforce App Check, and activating the debug provider
-  // still causes 403 "App attestation failed" spam from other Firebase services.
+  // App Check — production only.
+  // In debug mode, a native no-op provider is installed in AppDelegate.swift
+  // (iOS) BEFORE Firebase initialises, so the Firebase SDK never contacts the
+  // App Check service and no "App not registered" errors occur.
+  // The emulator does not enforce App Check so all functionality still works.
   if (!kDebugMode) {
-    print('🔒 App Check using DeviceCheck provider');
     await FirebaseAppCheck.instance.activate(
       appleProvider: AppleProvider.deviceCheck,
       androidProvider: AndroidProvider.playIntegrity,
     );
+    print('🔒 App Check using DeviceCheck provider');
   } else {
-    print('🚫 App Check is fully disabled in debug mode');
+    print('🚫 App Check is completely disabled in debug mode');
   }
 
   // Connect to Firebase Emulator (for physical device testing)
