@@ -154,7 +154,7 @@ class _ThreadRow extends StatelessWidget {
         margin: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
         decoration: BoxDecoration(
-          color: AppColors.card.withOpacity(0.85),
+          color: AppColors.card.withValues(alpha: 0.85),
           borderRadius: BorderRadius.circular(18),
           border: Border.all(color: hasUnread ? AppColors.border2 : AppColors.border),
           boxShadow: cardShadow,
@@ -227,7 +227,7 @@ class _ChatViewState extends State<_ChatView> {
       // Header
       Container(padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
         decoration: BoxDecoration(
-          color: AppColors.card.withOpacity(0.9),
+          color: AppColors.card.withValues(alpha: 0.9),
           border: const Border(bottom: BorderSide(color: AppColors.border))),
         child: Row(children: [
           GestureDetector(onTap: widget.onBack, child: Container(
@@ -254,7 +254,7 @@ class _ChatViewState extends State<_ChatView> {
           ])),
           Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
             decoration: BoxDecoration(
-              color: AppColors.primary.withOpacity(0.12),
+              color: AppColors.primary.withValues(alpha: 0.12),
               borderRadius: BorderRadius.circular(10),
               border: Border.all(color: AppColors.border2)),
             child: Text(p.distance, style: GoogleFonts.outfit(fontSize: 11, fontWeight: FontWeight.w600, color: AppColors.primary))),
@@ -307,7 +307,7 @@ class _ChatViewState extends State<_ChatView> {
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
             decoration: BoxDecoration(
-              color: AppColors.primary.withOpacity(0.1),
+              color: AppColors.primary.withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(20),
               border: Border.all(color: AppColors.border2)),
             child: Text(_qr[i], style: GoogleFonts.outfit(
@@ -318,7 +318,7 @@ class _ChatViewState extends State<_ChatView> {
       // Input bar
       Container(padding: const EdgeInsets.fromLTRB(14, 8, 14, 24),
         decoration: BoxDecoration(
-          color: AppColors.card.withOpacity(0.9),
+          color: AppColors.card.withValues(alpha: 0.9),
           border: const Border(top: BorderSide(color: AppColors.border))),
         child: Row(children: [
           Expanded(child: Container(

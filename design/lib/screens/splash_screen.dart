@@ -57,7 +57,7 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
                   Text('PROXIMITY · CONNECTION · TONIGHT',
                     style: GoogleFonts.outfit(
                       fontSize: 12, letterSpacing: 4,
-                      color: Colors.white.withOpacity(0.38), fontWeight: FontWeight.w500)),
+                      color: Colors.white.withValues(alpha: 0.38), fontWeight: FontWeight.w500)),
                   const SizedBox(height: 22),
                   const VenuePill(),
                 ]),
@@ -93,7 +93,7 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
                   ),
                   const SizedBox(height: 14),
                   Text('By continuing you agree to our Terms & Privacy',
-                    style: GoogleFonts.dmSans(fontSize: 11, color: Colors.white.withOpacity(0.25))),
+                    style: GoogleFonts.dmSans(fontSize: 11, color: Colors.white.withValues(alpha: 0.25))),
                 ]),
               ),
             ),

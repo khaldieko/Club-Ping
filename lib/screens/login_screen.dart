@@ -187,16 +187,26 @@ class _LoginScreenState extends State<LoginScreen> {
     final h = MediaQuery.of(context).size.height;
     final scale = (h / 844).clamp(0.8, 1.1);
 
+    // AnimatedClubBackground is a Stack with StackFit.loose, which gives its
+    // non-positioned children loose height constraints — meaning a bare
+    // SingleChildScrollView sizes to its content and never creates a scrollable
+    // overflow.  Wrapping in Column → Expanded forces a TIGHT height constraint,
+    // so the scroll view has a real bounded viewport that shrinks correctly when
+    // resizeToAvoidBottomInset: true collapses the Scaffold body for the keyboard.
     return Scaffold(
       backgroundColor: AppColors.bg,
+      resizeToAvoidBottomInset: true,
       body: AnimatedClubBackground(
         showFullScene: false,
         child: SafeArea(
-          child: SingleChildScrollView(
-            padding: EdgeInsets.fromLTRB(24, 16 * scale, 24, 40),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
+          child: Column(
+            children: [
+              Expanded(
+                child: SingleChildScrollView(
+                  padding: EdgeInsets.fromLTRB(24, 16 * scale, 24, 24),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
                 // Back
                 GestureDetector(
                   onTap: () => Navigator.pop(context),
@@ -302,8 +312,11 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                   ),
                 ),
-              ],
-            ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
       ),

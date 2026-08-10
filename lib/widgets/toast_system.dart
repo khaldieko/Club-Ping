@@ -151,15 +151,15 @@ class _ToastWidgetState extends State<_ToastWidget>
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
               decoration: BoxDecoration(
-                color: AppColors.surface.withOpacity(0.97),
+                color: AppColors.surface.withValues(alpha: 0.97),
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: color.withOpacity(0.4), width: 1),
+                border: Border.all(color: color.withValues(alpha: 0.4), width: 1),
                 boxShadow: [
                   BoxShadow(
-                      color: color.withOpacity(0.3),
+                      color: color.withValues(alpha: 0.3),
                       blurRadius: 20, offset: const Offset(0, 4)),
                   BoxShadow(
-                      color: Colors.black.withOpacity(0.4),
+                      color: Colors.black.withValues(alpha: 0.4),
                       blurRadius: 30, offset: const Offset(0, 8)),
                 ],
               ),
@@ -168,7 +168,7 @@ class _ToastWidgetState extends State<_ToastWidget>
                 Container(
                   width: 36, height: 36,
                   decoration: BoxDecoration(
-                    color: color.withOpacity(0.15),
+                    color: color.withValues(alpha: 0.15),
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Icon(widget.toast.type.icon, color: color, size: 18),

@@ -129,12 +129,12 @@ class _SignupScreenState extends State<SignupScreen> {
     final name = _name.text.trim().isEmpty ? 'there' : _name.text.trim();
     showDialog(
       context: context,
-      barrierColor: Colors.black.withOpacity(0.7),
+      barrierColor: Colors.black.withValues(alpha: 0.7),
       builder: (_) => Dialog(
         backgroundColor: AppColors.card,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(24),
-          side: BorderSide(color: AppColors.cyan.withOpacity(0.2)),
+          side: BorderSide(color: AppColors.cyan.withValues(alpha: 0.2)),
         ),
         child: Padding(
           padding: const EdgeInsets.all(28),
@@ -233,9 +233,9 @@ class _SignupScreenState extends State<SignupScreen> {
               height: 42,
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(13),
-                color: Colors.white.withOpacity(0.06),
+                color: Colors.white.withValues(alpha: 0.06),
                 border:
-                    Border.all(color: Colors.white.withOpacity(0.10)),
+                    Border.all(color: Colors.white.withValues(alpha: 0.10)),
               ),
               child: const Icon(Icons.arrow_back_ios_new_rounded,
                   size: 16, color: AppColors.t2),
@@ -268,7 +268,7 @@ class _SignupScreenState extends State<SignupScreen> {
         Container(
           height: 4,
           decoration: BoxDecoration(
-            color: Colors.white.withOpacity(0.08),
+            color: Colors.white.withValues(alpha: 0.08),
             borderRadius: BorderRadius.circular(4),
           ),
         ),
@@ -286,7 +286,7 @@ class _SignupScreenState extends State<SignupScreen> {
             borderRadius: BorderRadius.circular(4),
             boxShadow: [
               BoxShadow(
-                  color: AppColors.cyan.withOpacity(0.5), blurRadius: 8),
+                  color: AppColors.cyan.withValues(alpha: 0.5), blurRadius: 8),
             ],
           ),
         ),
@@ -358,7 +358,7 @@ class _SignupScreenState extends State<SignupScreen> {
           counterText: '',
           hintStyle: GoogleFonts.nunito(
               fontSize: fontSize,
-              color: AppColors.t3.withOpacity(0.6),
+              color: AppColors.t3.withValues(alpha: 0.6),
               fontWeight: FontWeight.w400),
           filled: false,
           enabledBorder: const UnderlineInputBorder(
@@ -407,12 +407,12 @@ class _SignupScreenState extends State<SignupScreen> {
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(14),
               color: selected
-                  ? AppColors.cyan.withOpacity(0.10)
-                  : Colors.white.withOpacity(0.04),
+                  ? AppColors.cyan.withValues(alpha: 0.10)
+                  : Colors.white.withValues(alpha: 0.04),
               border: Border.all(
                 color: selected
-                    ? AppColors.cyan.withOpacity(0.65)
-                    : Colors.white.withOpacity(0.10),
+                    ? AppColors.cyan.withValues(alpha: 0.65)
+                    : Colors.white.withValues(alpha: 0.10),
                 width: selected ? 1.5 : 1,
               ),
             ),
@@ -460,12 +460,12 @@ class _SignupScreenState extends State<SignupScreen> {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(6),
             color: value
-                ? AppColors.cyan.withOpacity(0.15)
+                ? AppColors.cyan.withValues(alpha: 0.15)
                 : Colors.transparent,
             border: Border.all(
               color: value
                   ? AppColors.cyan
-                  : Colors.white.withOpacity(0.2),
+                  : Colors.white.withValues(alpha: 0.2),
               width: 1.5,
             ),
           ),
@@ -495,9 +495,9 @@ class _SignupScreenState extends State<SignupScreen> {
                       horizontal: 14, vertical: 14),
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(14),
-                    color: Colors.white.withOpacity(0.05),
+                    color: Colors.white.withValues(alpha: 0.05),
                     border:
-                        Border.all(color: Colors.white.withOpacity(0.12)),
+                        Border.all(color: Colors.white.withValues(alpha: 0.12)),
                   ),
                   child: Row(mainAxisSize: MainAxisSize.min, children: [
                     const Text('🇺🇸',
@@ -556,16 +556,16 @@ class _SignupScreenState extends State<SignupScreen> {
                         hintStyle: GoogleFonts.nunito(
                             fontSize: 15, color: AppColors.t3),
                         filled: true,
-                        fillColor: Colors.white.withOpacity(0.05),
+                        fillColor: Colors.white.withValues(alpha: 0.05),
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(16),
                           borderSide: BorderSide(
-                              color: AppColors.cyan.withOpacity(0.3)),
+                              color: AppColors.cyan.withValues(alpha: 0.3)),
                         ),
                         enabledBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(16),
                           borderSide: BorderSide(
-                              color: Colors.white.withOpacity(0.10)),
+                              color: Colors.white.withValues(alpha: 0.10)),
                         ),
                         focusedBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(16),
@@ -586,10 +586,10 @@ class _SignupScreenState extends State<SignupScreen> {
                             padding: const EdgeInsets.symmetric(
                                 horizontal: 8, vertical: 3),
                             decoration: BoxDecoration(
-                              color: AppColors.cyan.withOpacity(0.15),
+                              color: AppColors.cyan.withValues(alpha: 0.15),
                               borderRadius: BorderRadius.circular(8),
                               border: Border.all(
-                                  color: AppColors.cyan.withOpacity(0.5)),
+                                  color: AppColors.cyan.withValues(alpha: 0.5)),
                             ),
                             child: Text(
                               '+5 ⚡',
@@ -677,11 +677,11 @@ class _SignupScreenState extends State<SignupScreen> {
           decoration: InputDecoration(
             counterText: '',
             filled: true,
-            fillColor: Colors.white.withOpacity(0.05),
+            fillColor: Colors.white.withValues(alpha: 0.05),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
               borderSide:
-                  BorderSide(color: Colors.white.withOpacity(0.12)),
+                  BorderSide(color: Colors.white.withValues(alpha: 0.12)),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
@@ -742,10 +742,10 @@ class _SignupScreenState extends State<SignupScreen> {
               width: double.infinity,
               padding: const EdgeInsets.symmetric(vertical: 16),
               decoration: BoxDecoration(
-                color: Colors.white.withOpacity(0.07),
+                color: Colors.white.withValues(alpha: 0.07),
                 borderRadius: BorderRadius.circular(50),
                 border:
-                    Border.all(color: Colors.white.withOpacity(0.15)),
+                    Border.all(color: Colors.white.withValues(alpha: 0.15)),
               ),
               child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
@@ -1153,13 +1153,13 @@ class _SignupScreenState extends State<SignupScreen> {
                 margin: const EdgeInsets.only(bottom: 20),
                 decoration: BoxDecoration(
                   color: _vibes.isNotEmpty
-                      ? AppColors.magenta.withOpacity(0.12)
-                      : Colors.white.withOpacity(0.04),
+                      ? AppColors.magenta.withValues(alpha: 0.12)
+                      : Colors.white.withValues(alpha: 0.04),
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(
                     color: _vibes.isNotEmpty
-                        ? AppColors.magenta.withOpacity(0.4)
-                        : Colors.white.withOpacity(0.08),
+                        ? AppColors.magenta.withValues(alpha: 0.4)
+                        : Colors.white.withValues(alpha: 0.08),
                   ),
                 ),
                 child: Row(children: [
@@ -1260,11 +1260,11 @@ class _SignupScreenState extends State<SignupScreen> {
                           height: 1.55),
                       counterText: '',
                       filled: true,
-                      fillColor: Colors.white.withOpacity(0.05),
+                      fillColor: Colors.white.withValues(alpha: 0.05),
                       enabledBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(18),
                         borderSide: BorderSide(
-                            color: Colors.white.withOpacity(0.10)),
+                            color: Colors.white.withValues(alpha: 0.10)),
                       ),
                       focusedBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(18),
@@ -1316,9 +1316,9 @@ class _SignupScreenState extends State<SignupScreen> {
                       height: 56,
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(16),
-                        color: Colors.white.withOpacity(0.05),
+                        color: Colors.white.withValues(alpha: 0.05),
                         border: Border.all(
-                            color: Colors.white.withOpacity(0.10)),
+                            color: Colors.white.withValues(alpha: 0.10)),
                       ),
                       child: Center(
                         child: Text(
@@ -1355,7 +1355,7 @@ class _SignupScreenState extends State<SignupScreen> {
               width: 36, height: 4,
               margin: const EdgeInsets.only(bottom: 20),
               decoration: BoxDecoration(
-                color: Colors.white.withOpacity(0.15),
+                color: Colors.white.withValues(alpha: 0.15),
                 borderRadius: BorderRadius.circular(2),
               ),
             ),
@@ -1404,8 +1404,8 @@ class _SignupScreenState extends State<SignupScreen> {
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(14),
-            color: Colors.white.withOpacity(0.05),
-            border: Border.all(color: Colors.white.withOpacity(0.10)),
+            color: Colors.white.withValues(alpha: 0.05),
+            border: Border.all(color: Colors.white.withValues(alpha: 0.10)),
           ),
           child: Row(children: [
             Icon(icon, color: AppColors.cyan, size: 22),
@@ -1442,11 +1442,11 @@ class _SignupScreenState extends State<SignupScreen> {
                   borderRadius: BorderRadius.circular(24),
                   color: hasPhoto
                       ? Colors.transparent
-                      : Colors.white.withOpacity(0.04),
+                      : Colors.white.withValues(alpha: 0.04),
                   border: Border.all(
                     color: hasPhoto
-                        ? AppColors.cyan.withOpacity(0.65)
-                        : Colors.white.withOpacity(0.10),
+                        ? AppColors.cyan.withValues(alpha: 0.65)
+                        : Colors.white.withValues(alpha: 0.10),
                     width: hasPhoto ? 1.5 : 1,
                   ),
                   boxShadow:
@@ -1469,10 +1469,10 @@ class _SignupScreenState extends State<SignupScreen> {
                             padding: const EdgeInsets.symmetric(
                                 horizontal: 12, vertical: 6),
                             decoration: BoxDecoration(
-                              color: Colors.black.withOpacity(0.55),
+                              color: Colors.black.withValues(alpha: 0.55),
                               borderRadius: BorderRadius.circular(20),
                               border: Border.all(
-                                  color: Colors.white.withOpacity(0.2)),
+                                  color: Colors.white.withValues(alpha: 0.2)),
                             ),
                             child: Row(mainAxisSize: MainAxisSize.min, children: [
                               const Icon(Icons.edit_outlined,
@@ -1495,9 +1495,9 @@ class _SignupScreenState extends State<SignupScreen> {
                             height: 64,
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
-                              color: Colors.white.withOpacity(0.07),
+                              color: Colors.white.withValues(alpha: 0.07),
                               border: Border.all(
-                                  color: Colors.white.withOpacity(0.12)),
+                                  color: Colors.white.withValues(alpha: 0.12)),
                             ),
                             child: const Icon(Icons.add_rounded,
                                 color: AppColors.t3, size: 32),
@@ -1525,11 +1525,11 @@ class _SignupScreenState extends State<SignupScreen> {
                     const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
                 decoration: BoxDecoration(
                   color: hasPhoto
-                      ? AppColors.cyan.withOpacity(0.12)
-                      : Colors.white.withOpacity(0.06),
+                      ? AppColors.cyan.withValues(alpha: 0.12)
+                      : Colors.white.withValues(alpha: 0.06),
                   borderRadius: BorderRadius.circular(20),
                   border: hasPhoto
-                      ? Border.all(color: AppColors.cyan.withOpacity(0.4))
+                      ? Border.all(color: AppColors.cyan.withValues(alpha: 0.4))
                       : null,
                 ),
                 child: Text(

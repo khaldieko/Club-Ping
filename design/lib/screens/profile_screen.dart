@@ -112,7 +112,7 @@ class ProfileScreen extends StatelessWidget {
                 child: Container(
                   width: 38, height: 38,
                   decoration: BoxDecoration(
-                    color: AppColors.card.withOpacity(0.7),
+                    color: AppColors.card.withValues(alpha: 0.7),
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(color: AppColors.border2),
                   ),
@@ -138,9 +138,9 @@ class ProfileScreen extends StatelessWidget {
                 decoration: BoxDecoration(
                     color: AppColors.like, shape: BoxShape.circle,
                     boxShadow: [BoxShadow(
-                        color: AppColors.like.withOpacity(0.8), blurRadius: 6)])),
+                        color: AppColors.like.withValues(alpha: 0.8), blurRadius: 6)])),
             Text('Active now · VOID Nightclub', style: GoogleFonts.dmSans(
-                fontSize: 13, color: Colors.white.withOpacity(0.42))),
+                fontSize: 13, color: Colors.white.withValues(alpha: 0.42))),
           ]),
           const SizedBox(height: 18),
         ]),
@@ -151,7 +151,7 @@ class ProfileScreen extends StatelessWidget {
   Widget _buildStats() {
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.card.withOpacity(0.7),
+        color: AppColors.card.withValues(alpha: 0.7),
         border: const Border(
           top: BorderSide(color: AppColors.border),
           bottom: BorderSide(color: AppColors.border),
@@ -185,10 +185,10 @@ class ProfileScreen extends StatelessWidget {
       Container(
         width: 34, height: 34,
         decoration: BoxDecoration(
-          color: AppColors.primary.withOpacity(0.14),
+          color: AppColors.primary.withValues(alpha: 0.14),
           borderRadius: BorderRadius.circular(10),
         ),
-        child: Icon(icon, size: 16, color: AppColors.primary.withOpacity(0.8)),
+        child: Icon(icon, size: 16, color: AppColors.primary.withValues(alpha: 0.8)),
       ),
       const SizedBox(width: 12),
       Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -273,31 +273,31 @@ class ProfileScreen extends StatelessWidget {
         gradient: const LinearGradient(
           colors: [Color(0xFF0A0020), Color(0xFF160038)]),
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AppColors.primary.withOpacity(0.28)),
+        border: Border.all(color: AppColors.primary.withValues(alpha: 0.28)),
         boxShadow: [BoxShadow(
-            color: AppColors.primary.withOpacity(0.1),
+            color: AppColors.primary.withValues(alpha: 0.1),
             blurRadius: 30, spreadRadius: 2)],
       ),
       child: Row(children: [
         Container(
           width: 46, height: 46,
           decoration: BoxDecoration(
-            color: Colors.white.withOpacity(0.06),
+            color: Colors.white.withValues(alpha: 0.06),
             borderRadius: BorderRadius.circular(13)),
           child: Icon(Icons.music_note_rounded,
-              color: AppColors.primary.withOpacity(0.8), size: 22),
+              color: AppColors.primary.withValues(alpha: 0.8), size: 22),
         ),
         const SizedBox(width: 12),
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text('VOID Nightclub', style: GoogleFonts.outfit(
               fontSize: 14, fontWeight: FontWeight.w700, color: Colors.white)),
           Text('Floor 2 · Zone B · 312 inside', style: GoogleFonts.dmSans(
-              fontSize: 12, color: Colors.white.withOpacity(0.42))),
+              fontSize: 12, color: Colors.white.withValues(alpha: 0.42))),
         ])),
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
           decoration: BoxDecoration(
-            color: AppColors.like.withOpacity(0.14),
+            color: AppColors.like.withValues(alpha: 0.14),
             borderRadius: BorderRadius.circular(10)),
           child: Row(children: [
             Container(width: 5, height: 5, margin: const EdgeInsets.only(right: 5),

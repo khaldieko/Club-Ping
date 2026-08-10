@@ -179,7 +179,7 @@ class _Toggle extends StatelessWidget {
               borderRadius: BorderRadius.circular(13),
               color: value ? c : AppColors.cardHigh,
               boxShadow: value ? neonGlow(c, intensity: 0.4) : null,
-              border: Border.all(color: value ? c.withOpacity(0.6) : AppColors.border),
+              border: Border.all(color: value ? c.withValues(alpha: 0.6) : AppColors.border),
             ),
             child: AnimatedAlign(
               duration: const Duration(milliseconds: 220),
@@ -191,7 +191,7 @@ class _Toggle extends StatelessWidget {
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   color: Colors.white,
-                  boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.2), blurRadius: 4)],
+                  boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.2), blurRadius: 4)],
                 ),
               ),
             ),
@@ -228,7 +228,7 @@ class _SliderTile extends StatelessWidget {
             activeTrackColor: AppColors.primary,
             inactiveTrackColor: AppColors.border,
             thumbColor: Colors.white,
-            overlayColor: AppColors.primary.withOpacity(0.15),
+            overlayColor: AppColors.primary.withValues(alpha: 0.15),
             trackHeight: 3,
             thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 8),
           ),
@@ -269,7 +269,7 @@ class _RangeTile extends StatelessWidget {
             activeTrackColor: AppColors.primary,
             inactiveTrackColor: AppColors.border,
             thumbColor: Colors.white,
-            overlayColor: AppColors.primary.withOpacity(0.15),
+            overlayColor: AppColors.primary.withValues(alpha: 0.15),
             trackHeight: 3,
             rangeThumbShape: const RoundRangeSliderThumbShape(enabledThumbRadius: 8),
           ),
@@ -301,7 +301,7 @@ class _ActionTile extends StatelessWidget {
           Container(
             width: 32, height: 32,
             decoration: BoxDecoration(
-              color: color.withOpacity(0.12),
+              color: color.withValues(alpha: 0.12),
               borderRadius: BorderRadius.circular(9)),
             child: Icon(icon, size: 17, color: color),
           ),

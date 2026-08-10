@@ -45,7 +45,8 @@ class DiscoverScreen extends ConsumerStatefulWidget {
 
 class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
   final _ctrl    = CardSwiperController();
-  List<Profile>  _profiles = [];
+  List<Profile>      _profiles   = [];
+  List<DiscoverItem> _queueItems = []; // parallel to _profiles; carries type + pingRequestId
   bool _profilesLoaded = false;
   bool _empty    = false;
   bool _showMatch = false;
@@ -124,9 +125,10 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
   bool _onSwipe(int prev, int? next, CardSwiperDirection dir) {
     if (prev < _profiles.length) {
       final profile  = _profiles[prev];
+      final item     = prev < _queueItems.length ? _queueItems[prev] : null;
       final venueId  = ref.read(selectedVenueIdProvider) ?? '';
       if (dir == CardSwiperDirection.right) {
-        _doSwipeRight(profile, venueId);
+        _doSwipeRight(profile, venueId, item: item);
       } else if (dir == CardSwiperDirection.left) {
         _doSwipeLeft(profile.id, venueId);
       }
@@ -139,9 +141,12 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
     return true;
   }
 
-  Future<void> _doSwipeRight(Profile profile, String venueId) async {
+  Future<void> _doSwipeRight(Profile profile, String venueId, {DiscoverItem? item}) async {
     if (venueId.isEmpty) return;
     try {
+      // For both inbound pings and regular radar profiles, call swipeRight.
+      // The CF detects any pending ping_request from targetUid → currentUser
+      // and immediately creates a match + chat session when one is found.
       final result = await SwipeService.swipeRight(
         targetUid: profile.id,
         venueId: venueId,
@@ -176,6 +181,10 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
   }
 
   Future<void> _doSwipeLeft(String targetUid, String venueId) async {
+    // Track the pass in memory immediately so the profile is excluded from the
+    // queue if "Scan Again" is pressed before the session ends.
+    ref.read(passedUidsProvider.notifier).update((s) => {...s, targetUid});
+
     if (venueId.isEmpty) return;
     try {
       await SwipeService.swipeLeft(targetUid: targetUid, venueId: venueId);
@@ -200,11 +209,22 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
 
     // Snapshot profiles once when discover queue is ready; re-snapshot on "Scan Again".
     ref.listen<AsyncValue<List<AppUser>>>(discoverProfilesProvider, (_, next) {
-      if (_profilesLoaded || !next.hasValue || !mounted) return;
+      if (_profilesLoaded || _empty || !next.hasValue || !mounted) return;
       final users = next.value!;
-      if (users.isEmpty) return;
+      if (users.isEmpty) {
+        // Queue resolved but produced no profiles — either the radar is empty
+        // or every radar user was filtered (blocked / already pinged / passed).
+        // Guard on selectedVenueIdProvider (not currentVenueId) so this also
+        // works in debug mode when the CF check-in failed but venue is selected.
+        final hasVenue = ref.read(selectedVenueIdProvider) != null;
+        if (hasVenue && ref.read(venueRadarUidsProvider).hasValue) {
+          setState(() => _empty = true);
+        }
+        return;
+      }
       setState(() {
-        _profiles = users.map(Profile.fromAppUser).toList();
+        _profiles   = users.map(Profile.fromAppUser).toList();
+        _queueItems = ref.read(discoverQueueProvider).take(30).toList();
         _profilesLoaded = true;
       });
     });
@@ -214,11 +234,10 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
     // has no other users or when debug mode skips the CF).
     ref.listen<AsyncValue<List<String>>>(venueRadarUidsProvider, (_, next) {
       if (_profilesLoaded || _empty || !next.hasValue || !mounted) return;
-      // venueRadarUidsProvider returns Stream.value([]) while currentVenueId
-      // is null (waiting for check-in). Only treat an empty list as "loaded"
-      // once the user doc actually has currentVenueId set.
-      final checkedIn = ref.read(currentUserProvider).value?.currentVenueId != null;
-      if (!checkedIn) return;
+      // Guard on selectedVenueIdProvider so this works even in debug mode
+      // when CF check-in failed but the user has selected a venue in the UI.
+      final hasVenue = ref.read(selectedVenueIdProvider) != null;
+      if (!hasVenue) return;
       if (next.value!.isEmpty) {
         final hasPings =
             ref.read(inboundPingRequestsProvider).value?.isNotEmpty ?? false;
@@ -239,22 +258,26 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
     final profilesNow = ref.watch(discoverProfilesProvider);
     if (!_profilesLoaded && !_empty) {
       if (profilesNow.hasValue && profilesNow.value!.isNotEmpty) {
+        // Profiles are ready — load them.
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (!mounted || _profilesLoaded) return;
           setState(() {
-            _profiles       = profilesNow.value!.map(Profile.fromAppUser).toList();
+            _profiles   = profilesNow.value!.map(Profile.fromAppUser).toList();
+            _queueItems = ref.read(discoverQueueProvider).take(30).toList();
             _profilesLoaded = true;
           });
         });
-      } else if (radarNow.hasValue && radarNow.value!.isEmpty) {
-        final checkedIn =
-            ref.read(currentUserProvider).value?.currentVenueId != null;
-        if (checkedIn) {
+      } else if (radarNow.hasValue && profilesNow.hasValue && profilesNow.value!.isEmpty) {
+        // Both radar and profiles streams have resolved, but the discover queue
+        // is empty (radar is empty, OR all radar users are blocked/already-pinged).
+        // Transition to empty state so the screen never stays on "Loading…" forever.
+        // Use selectedVenueIdProvider (not currentVenueId) so debug-mode CF failures
+        // don't leave the screen stuck.
+        final hasVenue = ref.read(selectedVenueIdProvider) != null;
+        if (hasVenue) {
           WidgetsBinding.instance.addPostFrameCallback((_) {
             if (!mounted || _profilesLoaded || _empty) return;
-            final hasPings =
-                ref.read(inboundPingRequestsProvider).value?.isNotEmpty ?? false;
-            if (!hasPings) setState(() => _empty = true);
+            setState(() => _empty = true);
           });
         }
       }
@@ -502,11 +525,16 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
         fontSize: 14, color: AppColors.t2)),
       const SizedBox(height: 28),
       GradientButton(label: 'Scan Again', height: 50,
-        onPressed: () => setState(() {
-          _empty = false;
-          _profilesLoaded = false;
-          _profiles = [];
-        })),
+        onPressed: () {
+          // Clear in-session pass list so the queue is rebuilt from scratch.
+          ref.read(passedUidsProvider.notifier).state = {};
+          setState(() {
+            _empty = false;
+            _profilesLoaded = false;
+            _profiles   = [];
+            _queueItems = [];
+          });
+        }),
     ]));
   }
 }

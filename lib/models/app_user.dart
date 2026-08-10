@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/foundation.dart';
 
 // ─────────────────────────────────────────────────────────
 //  AppUser — maps to users/{uid} in Firestore
@@ -8,6 +9,24 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 //  Never write sensitive fields (pings, verified, currentVenueId,
 //  activeChatSessionId) from the client — Cloud Functions only.
 // ─────────────────────────────────────────────────────────
+
+// ── Debug: Storage emulator URL normalisation ──────────────────
+// When testing on a physical device the Storage emulator URL stored in
+// Firestore may contain a stale LAN IP (e.g. 172.20.10.10) that no longer
+// resolves.  In debug builds we rewrite any emulator URL's host to the
+// currently configured emulator host so photos load correctly.
+const String _kDebugEmulatorStorageHost = '192.168.1.70';
+const int    _kStorageEmulatorPort      = 9199;
+
+String _normalizeDebugPhotoUrl(String url) {
+  if (!kDebugMode || url.isEmpty) return url;
+  final uri = Uri.tryParse(url);
+  if (uri == null || uri.scheme != 'http' || uri.port != _kStorageEmulatorPort) {
+    return url;
+  }
+  if (uri.host == _kDebugEmulatorStorageHost) return url; // already correct
+  return uri.replace(host: _kDebugEmulatorStorageHost).toString();
+}
 
 enum VerificationStatus { unsubmitted, pending, approved, rejected }
 
@@ -159,7 +178,7 @@ class AppUser {
       showOrientation: d['showOrientation'] as bool? ?? false,
       bio: d['bio'] as String? ?? '',
       vibeTags: List<String>.from(d['vibeTags'] as List? ?? []),
-      photoUrl: d['photoUrl'] as String? ?? '',
+      photoUrl: _normalizeDebugPhotoUrl(d['photoUrl'] as String? ?? ''),
       interestedIn: d['interestedIn'] as String? ?? 'Everyone',
       ageRange: Map<String, int>.from(
         (d['ageRange'] as Map?)?.map((k, v) => MapEntry(k as String, (v as num).toInt()))

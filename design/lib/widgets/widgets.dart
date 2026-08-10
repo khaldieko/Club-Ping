@@ -146,7 +146,7 @@ class _GradientButtonState extends State<GradientButton>
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                     colors: [
-                      Colors.white.withOpacity(0.18),
+                      Colors.white.withValues(alpha: 0.18),
                       Colors.transparent,
                     ],
                   ),
@@ -224,8 +224,8 @@ class _GhostButtonState extends State<GhostButton>
           width: double.infinity,
           height: 52,
           decoration: BoxDecoration(
-            color: Colors.white.withOpacity(0.06),
-            border: Border.all(color: Colors.white.withOpacity(0.18), width: 1.5),
+            color: Colors.white.withValues(alpha: 0.06),
+            border: Border.all(color: Colors.white.withValues(alpha: 0.18), width: 1.5),
             borderRadius: BorderRadius.circular(22),
           ),
           alignment: Alignment.center,
@@ -381,7 +381,7 @@ class GlassCard extends StatelessWidget {
     return Container(
       padding: padding ?? const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: AppColors.card.withOpacity(0.85),
+        color: AppColors.card.withValues(alpha: 0.85),
         borderRadius: BorderRadius.circular(borderRadius),
         border: Border.all(
             color: borderColor ?? AppColors.border, width: 1),
@@ -426,10 +426,10 @@ class TagChip extends StatelessWidget {
         ),
         decoration: BoxDecoration(
           gradient: selected ? brandGradient : null,
-          color: selected ? null : c.withOpacity(0.12),
+          color: selected ? null : c.withValues(alpha: 0.12),
           borderRadius: BorderRadius.circular(24),
           border: Border.all(
-            color: selected ? Colors.transparent : c.withOpacity(0.35),
+            color: selected ? Colors.transparent : c.withValues(alpha: 0.35),
             width: 1.2,
           ),
           boxShadow: selected ? neonGlow(c, intensity: 0.4) : null,
@@ -439,7 +439,7 @@ class TagChip extends StatelessWidget {
           style: GoogleFonts.outfit(
             fontSize: small ? 11 : 13,
             fontWeight: FontWeight.w500,
-            color: selected ? Colors.white : c.withOpacity(0.9),
+            color: selected ? Colors.white : c.withValues(alpha: 0.9),
             letterSpacing: 0.2,
           ),
         ),
@@ -465,11 +465,11 @@ class StatusTag extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.15),
+        color: color.withValues(alpha: 0.15),
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: color.withOpacity(0.4), width: 1),
+        border: Border.all(color: color.withValues(alpha: 0.4), width: 1),
         boxShadow: [
-          BoxShadow(color: color.withOpacity(0.25), blurRadius: 8)
+          BoxShadow(color: color.withValues(alpha: 0.25), blurRadius: 8)
         ],
       ),
       child: Row(mainAxisSize: MainAxisSize.min, children: [
@@ -478,7 +478,7 @@ class StatusTag extends StatelessWidget {
           margin: const EdgeInsets.only(right: 5),
           decoration: BoxDecoration(
             shape: BoxShape.circle, color: color,
-            boxShadow: [BoxShadow(color: color.withOpacity(0.8), blurRadius: 4)],
+            boxShadow: [BoxShadow(color: color.withValues(alpha: 0.8), blurRadius: 4)],
           ),
         ),
         Text(
@@ -529,9 +529,9 @@ class _VenuePillState extends State<VenuePill>
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 9),
       decoration: BoxDecoration(
-        color: AppColors.primary.withOpacity(0.10),
+        color: AppColors.primary.withValues(alpha: 0.10),
         borderRadius: BorderRadius.circular(30),
-        border: Border.all(color: AppColors.primary.withOpacity(0.28), width: 1),
+        border: Border.all(color: AppColors.primary.withValues(alpha: 0.28), width: 1),
       ),
       child: Row(mainAxisSize: MainAxisSize.min, children: [
         AnimatedBuilder(
@@ -539,11 +539,11 @@ class _VenuePillState extends State<VenuePill>
           builder: (_, __) => Container(
             width: 7, height: 7,
             decoration: BoxDecoration(
-              color: AppColors.secondary.withOpacity(_pulse.value),
+              color: AppColors.secondary.withValues(alpha: _pulse.value),
               shape: BoxShape.circle,
               boxShadow: [
                 BoxShadow(
-                  color: AppColors.secondary.withOpacity(_pulse.value * 0.7),
+                  color: AppColors.secondary.withValues(alpha: _pulse.value * 0.7),
                   blurRadius: 8, spreadRadius: 1,
                 ),
               ],
@@ -555,7 +555,7 @@ class _VenuePillState extends State<VenuePill>
           'VOID Nightclub  ·  312 inside',
           style: GoogleFonts.dmSans(
             fontSize: 13, fontWeight: FontWeight.w500,
-            color: Colors.white.withOpacity(0.65),
+            color: Colors.white.withValues(alpha: 0.65),
           ),
         ),
       ]),
@@ -668,15 +668,15 @@ class GlassNavBar extends StatelessWidget {
         child: Container(
           height: 72,
           decoration: BoxDecoration(
-            color: AppColors.card.withOpacity(0.94),
+            color: AppColors.card.withValues(alpha: 0.94),
             borderRadius: BorderRadius.circular(26),
             border: Border.all(color: AppColors.border2, width: 1),
             boxShadow: [
               BoxShadow(
-                color: AppColors.primary.withOpacity(0.14),
+                color: AppColors.primary.withValues(alpha: 0.14),
                 blurRadius: 20, offset: const Offset(0, -4)),
               BoxShadow(
-                color: Colors.black.withOpacity(0.55),
+                color: Colors.black.withValues(alpha: 0.55),
                 blurRadius: 30, offset: const Offset(0, 8)),
             ],
           ),
@@ -699,7 +699,7 @@ class GlassNavBar extends StatelessWidget {
                         padding: const EdgeInsets.all(8),
                         decoration: BoxDecoration(
                           color: active
-                              ? AppColors.primary.withOpacity(0.18)
+                              ? AppColors.primary.withValues(alpha: 0.18)
                               : Colors.transparent,
                           borderRadius: BorderRadius.circular(14),
                           boxShadow: active
@@ -818,7 +818,7 @@ class _MatchCelebrationOverlayState extends State<MatchCelebrationOverlay>
   Widget build(BuildContext context) {
     final size = MediaQuery.of(context).size;
     return Material(
-      color: Colors.black.withOpacity(0.90),
+      color: Colors.black.withValues(alpha: 0.90),
       child: AnimatedBuilder(
         animation: Listenable.merge([_heartCtrl, _bgCtrl, _contentCtrl]),
         builder: (_, __) => Stack(children: [
@@ -831,10 +831,10 @@ class _MatchCelebrationOverlayState extends State<MatchCelebrationOverlay>
                   shape: BoxShape.circle,
                   boxShadow: [
                     BoxShadow(
-                      color: AppColors.secondary.withOpacity(0.25 * _bgGlow.value),
+                      color: AppColors.secondary.withValues(alpha: 0.25 * _bgGlow.value),
                       blurRadius: 140, spreadRadius: 30),
                     BoxShadow(
-                      color: AppColors.primary.withOpacity(0.20 * _bgGlow.value),
+                      color: AppColors.primary.withValues(alpha: 0.20 * _bgGlow.value),
                       blurRadius: 220, spreadRadius: 60),
                   ],
                 ),
@@ -944,11 +944,11 @@ class _MatchCelebrationOverlayState extends State<MatchCelebrationOverlay>
               width: sz, height: sz,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: Colors.white.withOpacity(opacity * 0.85),
+                color: Colors.white.withValues(alpha: opacity * 0.85),
                 boxShadow: [
                   BoxShadow(
                     color: (isViolet ? AppColors.primary : AppColors.secondary)
-                        .withOpacity(opacity * 0.7),
+                        .withValues(alpha: opacity * 0.7),
                     blurRadius: sz * 2.5,
                   ),
                 ],

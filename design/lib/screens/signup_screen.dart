@@ -126,7 +126,7 @@ class _SignupScreenState extends State<SignupScreen> {
                 AnimatedContainer(duration: const Duration(milliseconds: 220),
                   width: 66, height: 66,
                   decoration: BoxDecoration(shape: BoxShape.circle,
-                    color: _photoAdded ? AppColors.primary.withOpacity(0.2) : AppColors.cardHigh,
+                    color: _photoAdded ? AppColors.primary.withValues(alpha: 0.2) : AppColors.cardHigh,
                     boxShadow: _photoAdded ? neonGlow(AppColors.primary, intensity: 0.5) : null),
                   child: Icon(_photoAdded ? Icons.check_rounded : Icons.add_a_photo_outlined,
                     color: _photoAdded ? AppColors.primary : AppColors.t3, size: 30)),

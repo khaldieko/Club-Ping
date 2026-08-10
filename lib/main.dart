@@ -21,23 +21,25 @@ void main() async {
     options: DefaultFirebaseOptions.currentPlatform,
   );
 
-  // App Check — debug provider in debug mode to suppress 403 DeviceCheck spam.
-  // In release, DeviceCheck (iOS) / Play Integrity (Android) is used automatically.
-  await FirebaseAppCheck.instance.activate(
-    appleProvider: kDebugMode
-        ? AppleProvider.debug
-        : AppleProvider.deviceCheck,
-    androidProvider: kDebugMode
-        ? AndroidProvider.debug
-        : AndroidProvider.playIntegrity,
-  );
+  // App Check — completely skipped in debug mode.
+  // The emulator does not enforce App Check, and activating the debug provider
+  // still causes 403 "App attestation failed" spam from other Firebase services.
+  if (!kDebugMode) {
+    print('🔒 App Check using DeviceCheck provider');
+    await FirebaseAppCheck.instance.activate(
+      appleProvider: AppleProvider.deviceCheck,
+      androidProvider: AndroidProvider.playIntegrity,
+    );
+  } else {
+    print('🚫 App Check is fully disabled in debug mode');
+  }
 
   // Connect to Firebase Emulator (for physical device testing)
   if (kDebugMode) {
-    const String emulatorHost = '172.20.10.10';
+    const String emulatorHost = '192.168.1.70';
     FirebaseFirestore.instance.useFirestoreEmulator(emulatorHost, 8080);
     FirebaseFunctions.instance.useFunctionsEmulator(emulatorHost, 5001);
-    await FirebaseAuth.instance.useAuthEmulator(emulatorHost, 9099);
+    await FirebaseAuth.instance.useAuthEmulator(emulatorHost, 9099, automaticHostMapping: false);
     await FirebaseStorage.instance.useStorageEmulator(emulatorHost, 9199);
     print('✅ Connected to Firebase Emulator at $emulatorHost');
   }

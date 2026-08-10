@@ -224,7 +224,7 @@ class PrivacyPolicyScreen extends StatelessWidget {
               height: 6,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: AppColors.cyan.withOpacity(0.7),
+                color: AppColors.cyan.withValues(alpha: 0.7),
               ),
             ),
           ),

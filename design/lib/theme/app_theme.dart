@@ -36,14 +36,14 @@ const LinearGradient brandGradientVert = LinearGradient(
 );
 
 List<BoxShadow> neonGlow(Color color, {double intensity = 1.0}) => [
-  BoxShadow(color: color.withOpacity(0.50 * intensity), blurRadius: 20, spreadRadius: 2),
-  BoxShadow(color: color.withOpacity(0.25 * intensity), blurRadius: 40, spreadRadius: 6),
-  BoxShadow(color: color.withOpacity(0.10 * intensity), blurRadius: 80, spreadRadius: 12),
+  BoxShadow(color: color.withValues(alpha: 0.50 * intensity), blurRadius: 20, spreadRadius: 2),
+  BoxShadow(color: color.withValues(alpha: 0.25 * intensity), blurRadius: 40, spreadRadius: 6),
+  BoxShadow(color: color.withValues(alpha: 0.10 * intensity), blurRadius: 80, spreadRadius: 12),
 ];
 
 List<BoxShadow> cardShadow = [
-  BoxShadow(color: AppColors.primary.withOpacity(0.08), blurRadius: 20, offset: const Offset(0, 4)),
-  BoxShadow(color: Colors.black.withOpacity(0.5), blurRadius: 32, offset: const Offset(0, 8)),
+  BoxShadow(color: AppColors.primary.withValues(alpha: 0.08), blurRadius: 20, offset: const Offset(0, 4)),
+  BoxShadow(color: Colors.black.withValues(alpha: 0.5), blurRadius: 32, offset: const Offset(0, 8)),
 ];
 
 class AppTheme {
@@ -108,7 +108,7 @@ class AppTheme {
       )),
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: Colors.transparent, elevation: 0,
-        indicatorColor: AppColors.primary.withOpacity(0.18),
+        indicatorColor: AppColors.primary.withValues(alpha: 0.18),
         labelTextStyle: WidgetStateProperty.resolveWith((s) {
           final on = s.contains(WidgetState.selected);
           return GoogleFonts.outfit(fontSize: 11, fontWeight: on ? FontWeight.w600 : FontWeight.w400, color: on ? AppColors.primary : AppColors.t3);

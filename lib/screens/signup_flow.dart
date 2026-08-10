@@ -122,11 +122,11 @@ class _SignupFlowState extends State<SignupFlow> {
   }
 
   // ── Setters called by step widgets ────────────────────────
-  void setGender(String g)       => setState(() => _gender = g);
+  void setGender(String g)       => setState(() { _gender = g; _error = null; });
   void setInterestedIn(String v) => setState(() { _interestedIn = v; _error = null; });
   void setError(String? msg)     => setState(() => _error = msg);
   void toggleObscure()        => setState(() => _obscure = !_obscure);
-  void setPhoto(File? f)      => setState(() => _photo = f);
+  void setPhoto(File? f)      => setState(() { _photo = f; _error = null; });
   void toggleTag(String tag)  => setState(() {
     if (_tags.contains(tag)) {
       _tags.remove(tag);
@@ -136,11 +136,13 @@ class _SignupFlowState extends State<SignupFlow> {
   });
 
   void _next2() {
-    final name = _nameCtrl.text.trim();
-    final age  = int.tryParse(_ageCtrl.text.trim()) ?? 0;
-    if (name.isEmpty)    { setState(() => _error = 'Enter your name.'); return; }
-    if (age < 18)        { setState(() => _error = 'You must be 18 or older.'); return; }
-    if (_gender.isEmpty) { setState(() => _error = 'Please select your gender.'); return; }
+    final name    = _nameCtrl.text.trim();
+    final ageText = _ageCtrl.text.trim();
+    final age     = int.tryParse(ageText) ?? 0;
+    if (name.isEmpty)               { setState(() => _error = 'Please enter your first name.'); return; }
+    if (ageText.isEmpty || age == 0) { setState(() => _error = 'Please enter your age.'); return; }
+    if (age < 18)                   { setState(() => _error = 'You must be 18 or older to join.'); return; }
+    if (_gender.isEmpty)            { setState(() => _error = 'Please select your gender.'); return; }
     _goTo(_FlowStep.photo);
   }
 
@@ -989,6 +991,7 @@ class _Step2 extends StatelessWidget {
       subtitle: "This is how you'll appear to people tonight.",
       onNext: state._next2,
       nextLabel: 'Continue',
+      error: state._error,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1043,8 +1046,15 @@ class _Step3 extends StatelessWidget {
     return _StepScaffold(
       title: 'Add your\nphoto',
       subtitle: 'This is exactly how your card will look on the radar.',
-      onNext: () => state._goTo(_FlowStep.genderPref),
-      nextLabel: state._photo != null ? 'Looks great!' : 'Skip for now',
+      onNext: () {
+        if (state._photo == null) {
+          state.setError('Please add a profile photo to continue.');
+          return;
+        }
+        state._goTo(_FlowStep.genderPref);
+      },
+      nextLabel: state._photo != null ? 'Looks great!' : 'Add Photo',
+      error: state._error,
       child: ProfilePhotoPreview(
         file: state._photo,
         onTap: () async {
@@ -1077,7 +1087,7 @@ class _GenderPrefStep extends StatelessWidget {
       subtitle: "We'll show you people who match your preference.",
       onNext: () {
         if (state._interestedIn.isEmpty) {
-          state.setError('Please select a preference.');
+          state.setError('Please select who you\'re interested in.');
           return;
         }
         state._goTo(_FlowStep.tags);
@@ -1163,32 +1173,47 @@ class _GenderPrefStep extends StatelessWidget {
 }
 
 // ── Step 4: Tags ───────────────────────────────────────────────
-class _Step4 extends StatelessWidget {
+class _Step4 extends StatefulWidget {
   final _SignupFlowState state;
   const _Step4({required this.state});
+  @override
+  State<_Step4> createState() => _Step4State();
+}
+
+class _Step4State extends State<_Step4> {
+  String? _error;
 
   @override
   Widget build(BuildContext context) {
+    final s = widget.state;
     return _StepScaffold(
       title: 'Your vibe\ntonight',
-      subtitle: 'Pick up to 5 tags that describe you right now.',
-      onNext: () { state._finish(); },
-      nextLabel: state._loading ? 'Creating account…' : 'Almost done!',
-      loading: state._loading,
+      subtitle: 'Pick 3–5 tags that describe you right now.',
+      onNext: () {
+        if (s._tags.length < 3) {
+          setState(() => _error = 'Select at least 3 tags to continue.');
+          return;
+        }
+        _error = null;
+        s._finish();
+      },
+      nextLabel: s._loading ? 'Creating account…' : 'Almost done!',
+      loading: s._loading,
+      error: _error,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
             decoration: BoxDecoration(
-              gradient: state._tags.isNotEmpty ? brandGradient : null,
-              color: state._tags.isEmpty ? AppColors.surfaceVariant : null,
+              gradient: s._tags.isNotEmpty ? brandGradient : null,
+              color: s._tags.isEmpty ? AppColors.surfaceVariant : null,
               borderRadius: BorderRadius.circular(20),
             ),
-            child: Text('${state._tags.length} / 5 selected',
+            child: Text('${s._tags.length} / 5 selected',
                 style: GoogleFonts.nunito(
                     fontSize: 13, fontWeight: FontWeight.w600,
-                    color: state._tags.isNotEmpty
+                    color: s._tags.isNotEmpty
                         ? Colors.white
                         : AppColors.textMuted)),
           ),
@@ -1196,14 +1221,20 @@ class _Step4 extends StatelessWidget {
           Wrap(
             spacing: 8, runSpacing: 8,
             children: kPersonalityTags.map((tag) {
-              final isSelected = state._tags.contains(tag);
-              final isDisabled = !isSelected && state._tags.length >= 5;
+              final isSelected = s._tags.contains(tag);
+              final isDisabled = !isSelected && s._tags.length >= 5;
               return Opacity(
                 opacity: isDisabled ? 0.38 : 1.0,
                 child: TagChip(
                   label: tag,
                   selected: isSelected,
-                  onTap: isDisabled ? null : () => state.toggleTag(tag),
+                  onTap: isDisabled ? null : () {
+                    s.toggleTag(tag);
+                    // Clear error once the minimum is met
+                    if (_error != null && s._tags.length >= 3) {
+                      setState(() => _error = null);
+                    }
+                  },
                 ),
               );
             }).toList(),

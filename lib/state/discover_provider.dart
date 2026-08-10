@@ -73,19 +73,48 @@ class DiscoverItem {
   });
 }
 
+/// Stream of toUids that the current user has already right-swiped at the
+/// current venue.  Used to permanently remove pinged profiles from Discover.
+final outboundPingUidsProvider = StreamProvider<Set<String>>((ref) {
+  final user = ref.watch(currentUserProvider).value;
+  if (user == null || user.currentVenueId == null) return Stream.value({});
+  return FirebaseFirestore.instance
+      .collection('ping_requests')
+      .where('fromUid', isEqualTo: user.uid)
+      .where('venueId', isEqualTo: user.currentVenueId)
+      .snapshots()
+      .map((snap) => snap.docs
+          .map((d) => d.data()['toUid'] as String)
+          .toSet());
+});
+
 /// Stream of inbound pending ping_requests for the current user's venue session.
 /// These render at the FRONT of the swipe stack.
+///
+/// Query strategy:
+///   When [currentVenueSessionId] is set (normal path after CF check-in),
+///   scope to the session so stale pings from prior visits don't bleed through.
+///   When it is null (debug mode where the CF emulator is not running, or the
+///   check-in is in-flight), fall back to venue-level scoping so inbound pings
+///   still surface during development and testing.
 final inboundPingRequestsProvider = StreamProvider<List<PingRequest>>((ref) {
   final user = ref.watch(currentUserProvider).value;
-  if (user == null || user.currentVenueSessionId == null) {
+  if (user == null || user.currentVenueId == null) {
     return Stream.value([]);
   }
 
-  return FirebaseFirestore.instance
+  Query<Map<String, dynamic>> q = FirebaseFirestore.instance
       .collection('ping_requests')
       .where('toUid', isEqualTo: user.uid)
-      .where('venueSessionId', isEqualTo: user.currentVenueSessionId)
-      .where('status', isEqualTo: 'pending')
+      .where('venueId', isEqualTo: user.currentVenueId)
+      .where('status', isEqualTo: 'pending');
+
+  if (user.currentVenueSessionId != null) {
+    // Narrow to the current session when available (preferred).
+    q = q.where('venueSessionId', isEqualTo: user.currentVenueSessionId);
+  }
+
+  return q
       .orderBy('createdAt', descending: false)
       .snapshots()
       .map((snap) =>
@@ -134,30 +163,54 @@ final discoverProfilesProvider = StreamProvider<List<AppUser>>((ref) {
       });
 });
 
-/// Combined priority-ordered discover queue, with blocked users filtered out.
-/// Inbound pings first, then radar profiles (deduped).
+/// UIDs the current user has left-swiped (passed) in the current discover
+/// session.  Updated by the screen on every left-swipe; reset to {} when
+/// "Scan Again" is pressed.  Keeps passed profiles out of the queue without
+/// requiring a server round-trip per pass.
+final passedUidsProvider = StateProvider<Set<String>>((_) => {});
+
+/// Combined priority-ordered discover queue, with blocked, already-pinged,
+/// and in-session passed users filtered out.  Inbound pings first, then
+/// radar profiles (deduped).
+///
+/// Filter rules:
+///   - Current user never appears (venueRadarUidsProvider already excludes self).
+///   - Blocked users (either direction) are excluded.
+///   - Users the current user has already right-swiped this venue session are
+///     excluded (outboundPingUidsProvider).
+///   - Users the current user has left-swiped this discover session are
+///     excluded (passedUidsProvider) — prevents reappearance on "Scan Again".
+///   - Inbound pings appear at the FRONT of the queue (priority), even when
+///     the sender is offline / not on the live radar.
 final discoverQueueProvider = Provider<List<DiscoverItem>>((ref) {
-  final inbound  = ref.watch(inboundPingRequestsProvider).value ?? [];
-  final radar    = ref.watch(venueRadarUidsProvider).value ?? [];
-  final blocked  = ref.watch(allBlockedUidsProvider);
+  final inbound       = ref.watch(inboundPingRequestsProvider).value ?? [];
+  final radar         = ref.watch(venueRadarUidsProvider).value ?? [];
+  final blocked       = ref.watch(allBlockedUidsProvider);
+  final alreadyPinged = ref.watch(outboundPingUidsProvider).value ?? {};
+  final passed        = ref.watch(passedUidsProvider);
+
+  // Combined skip set: right-swiped outbound + in-session left-swipes.
+  final skip = alreadyPinged.union(passed);
 
   final inboundUids = inbound
       .map((p) => p.fromUid)
-      .where((uid) => !blocked.contains(uid))
+      .where((uid) => !blocked.contains(uid) && !skip.contains(uid))
       .toSet();
 
   return <DiscoverItem>[
-    // Priority: inbound pings at front (skip blocked)
+    // Priority: inbound pings at front (even if sender is not on live radar)
     for (final ping in inbound)
-      if (!blocked.contains(ping.fromUid))
+      if (!blocked.contains(ping.fromUid) && !skip.contains(ping.fromUid))
         DiscoverItem(
           type: DiscoverItemType.inboundPing,
           targetUid: ping.fromUid,
           pingRequestId: ping.id,
         ),
-    // Radar profiles: skip blocked and already-in-inbound
+    // Radar profiles: skip blocked, already-skipped, and already-in-inbound
     for (final uid in radar)
-      if (!blocked.contains(uid) && !inboundUids.contains(uid))
+      if (!blocked.contains(uid) &&
+          !skip.contains(uid) &&
+          !inboundUids.contains(uid))
         DiscoverItem(
           type: DiscoverItemType.venueProfile,
           targetUid: uid,

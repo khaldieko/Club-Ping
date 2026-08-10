@@ -237,7 +237,7 @@ class GlassCard extends StatelessWidget {
           begin: Alignment.topLeft, end: Alignment.bottomRight),
         borderRadius: BorderRadius.circular(borderRadius),
         border: Border.all(
-          color: borderColor ?? Colors.white.withOpacity(0.14),
+          color: borderColor ?? Colors.white.withValues(alpha: 0.14),
           width: borderWidth)),
       child: child);
     if (!blur) return inner;
@@ -381,11 +381,11 @@ class _BurstPainter extends CustomPainter {
       canvas.rotate(p.rotationSpeed * progress);
       if (progress < 0.45) {
         canvas.drawOval(Rect.fromCenter(center: Offset.zero, width: sz * 0.55, height: sz * 2.3),
-          Paint()..color = p.color.withOpacity(alpha * 0.9)
+          Paint()..color = p.color.withValues(alpha: alpha * 0.9)
                  ..maskFilter = ui.MaskFilter.blur(ui.BlurStyle.normal, sz * 0.5));
       } else {
         canvas.drawCircle(Offset.zero, sz,
-          Paint()..color = p.color.withOpacity(alpha * 0.75)
+          Paint()..color = p.color.withValues(alpha: alpha * 0.75)
                  ..maskFilter = ui.MaskFilter.blur(ui.BlurStyle.normal, sz * 0.8));
       }
       canvas.restore();
@@ -470,12 +470,12 @@ class _PingButtonState extends State<PingButton> with TickerProviderStateMixin {
                     begin: Alignment.centerLeft, end: Alignment.centerRight),
                   borderRadius: BorderRadius.circular(widget.height / 2),
                   boxShadow: [
-                    BoxShadow(color: AppColors.magenta.withOpacity(0.60 * _glow.value),
+                    BoxShadow(color: AppColors.magenta.withValues(alpha: 0.60 * _glow.value),
                         blurRadius: 22 * _glow.value, spreadRadius: 1),
-                    BoxShadow(color: AppColors.violet.withOpacity(0.40 * _glow.value),
+                    BoxShadow(color: AppColors.violet.withValues(alpha: 0.40 * _glow.value),
                         blurRadius: 46 * _glow.value),
                     // Asymmetric third layer — no other button has this
-                    BoxShadow(color: AppColors.cyan.withOpacity(0.07 * _glow.value),
+                    BoxShadow(color: AppColors.cyan.withValues(alpha: 0.07 * _glow.value),
                         blurRadius: 72 * _glow.value, offset: const Offset(-5, 0)),
                   ]),
                 child: Stack(children: [
@@ -551,13 +551,13 @@ class _SkipButtonState extends State<SkipButton> with TickerProviderStateMixin {
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(31),
                   border: Border.all(
-                    color: Color.lerp(AppColors.nope.withOpacity(0.7), Colors.white,
+                    color: Color.lerp(AppColors.nope.withValues(alpha: 0.7), Colors.white,
                         _borderFlash.value * (1 - _zapFade.value))!,
                     width: 1.5 + _borderFlash.value * 1.6),
-                  color: AppColors.nope.withOpacity(0.08 + _borderFlash.value * 0.09),
+                  color: AppColors.nope.withValues(alpha: 0.08 + _borderFlash.value * 0.09),
                   boxShadow: [BoxShadow(
-                    color: AppColors.nope.withOpacity(
-                        0.22 + _borderFlash.value * 0.58 * (1 - _zapFade.value)),
+                    color: AppColors.nope.withValues(
+                        alpha: 0.22 + _borderFlash.value * 0.58 * (1 - _zapFade.value)),
                     blurRadius: 16 + _borderFlash.value * 26)]),
                 child: const Center(child: Icon(Icons.close_rounded, color: AppColors.nope, size: 28))),
             ])))));
@@ -660,13 +660,13 @@ class _PrevButtonState extends State<PrevButton> with TickerProviderStateMixin {
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(31),
                   border: Border.all(
-                    color: Colors.white.withOpacity(
-                        0.12 + _trailAnim.value * (1 - _trailAnim.value) * 0.55),
+                    color: Colors.white.withValues(
+                        alpha: 0.12 + _trailAnim.value * (1 - _trailAnim.value) * 0.55),
                     width: 1.2),
-                  color: Colors.white.withOpacity(0.05),
+                  color: Colors.white.withValues(alpha: 0.05),
                   boxShadow: [BoxShadow(
-                    color: AppColors.gold.withOpacity(
-                        _trailAnim.value * (1 - _trailAnim.value) * 0.65),
+                    color: AppColors.gold.withValues(
+                        alpha: _trailAnim.value * (1 - _trailAnim.value) * 0.65),
                     blurRadius: 22)]),
                 child: Center(child: Icon(Icons.undo_rounded,
                   color: widget.locked ? AppColors.t3 : AppColors.t2, size: 22))),
@@ -777,16 +777,16 @@ class HolographicProfileCard extends StatelessWidget {
           borderRadius: BorderRadius.circular(kProfileCardRadius),
           border: Border.all(
             color: likeA > 0.1
-                ? AppColors.cyan.withOpacity(likeA * 0.85)
+                ? AppColors.cyan.withValues(alpha: likeA * 0.85)
                 : nopeA > 0.1
-                    ? AppColors.nope.withOpacity(nopeA * 0.85)
-                    : Colors.white.withOpacity(0.08),
+                    ? AppColors.nope.withValues(alpha: nopeA * 0.85)
+                    : Colors.white.withValues(alpha: 0.08),
             width: 1.5),
           boxShadow: likeA > 0.1
               ? neonGlow(AppColors.cyan, intensity: likeA * 0.88)
               : nopeA > 0.1
                   ? neonGlow(AppColors.nope, intensity: nopeA * 0.88)
-                  : [BoxShadow(color: Colors.black.withOpacity(0.6), blurRadius: 34)]),
+                  : [BoxShadow(color: Colors.black.withValues(alpha: 0.6), blurRadius: 34)]),
         child: ClipRRect(
           borderRadius: BorderRadius.circular(kProfileCardInnerRadius),
           child: Stack(fit: StackFit.expand, children: [
@@ -832,7 +832,7 @@ class HolographicProfileCard extends StatelessWidget {
                         Container(width: 9, height: 9,
                           decoration: BoxDecoration(
                             color: AppColors.cyan, shape: BoxShape.circle,
-                            boxShadow: [BoxShadow(color: AppColors.cyan.withOpacity(0.7),
+                            boxShadow: [BoxShadow(color: AppColors.cyan.withValues(alpha: 0.7),
                               blurRadius: 6, spreadRadius: 1)])),
                       ]),
                       if (profile.identityLine.isNotEmpty) ...[
@@ -854,7 +854,7 @@ class HolographicProfileCard extends StatelessWidget {
                       ],
                       const SizedBox(height: 10),
                       Wrap(spacing: 6, runSpacing: 6,
-                        children: profile.tags.take(3)
+                        children: profile.tags
                             .map((tag) => TagChip(label: tag, small: true)).toList()),
                     ]))),
                 // Ping button
@@ -883,7 +883,7 @@ class HolographicProfileCard extends StatelessWidget {
                     decoration: BoxDecoration(
                       border: Border.all(color: AppColors.cyan, width: 2.5),
                       borderRadius: BorderRadius.circular(10),
-                      color: AppColors.cyan.withOpacity(0.1),
+                      color: AppColors.cyan.withValues(alpha: 0.1),
                       boxShadow: neonGlow(AppColors.cyan, intensity: likeA)),
                     child: Text('PING', style: GoogleFonts.nunito(
                       fontSize: 28, fontWeight: FontWeight.w900, color: AppColors.cyan,
@@ -898,7 +898,7 @@ class HolographicProfileCard extends StatelessWidget {
                     decoration: BoxDecoration(
                       border: Border.all(color: AppColors.nope, width: 2.5),
                       borderRadius: BorderRadius.circular(10),
-                      color: AppColors.nope.withOpacity(0.1),
+                      color: AppColors.nope.withValues(alpha: 0.1),
                       boxShadow: neonGlow(AppColors.nope, intensity: nopeA)),
                     child: Text('SKIP', style: GoogleFonts.nunito(
                       fontSize: 28, fontWeight: FontWeight.w900, color: AppColors.nope,
@@ -917,7 +917,7 @@ class HolographicProfileCard extends StatelessWidget {
         begin: Alignment.topLeft, end: Alignment.bottomRight)),
     child: Center(child: Text(profile.initial, style: GoogleFonts.nunito(
       fontSize: 110, fontWeight: FontWeight.w800,
-      color: AppColors.cyan.withOpacity(0.22)))));
+      color: AppColors.cyan.withValues(alpha: 0.22)))));
 }
 
 // ── Liquid-metal shimmer painter v6 ──────────────────────
@@ -935,10 +935,10 @@ class _LiquidShimmerPainter extends CustomPainter {
     final iriAlpha = 0.13 + 0.05 * math.sin(phase * math.pi * 2);
     canvas.drawRect(Rect.fromLTWH(0, 0, W, H), Paint()
       ..shader = LinearGradient(colors: [
-        AppColors.cyan.withOpacity(iriAlpha),
-        AppColors.violet.withOpacity(iriAlpha * 0.75),
-        AppColors.magenta.withOpacity(iriAlpha * 0.55),
-        AppColors.cyan.withOpacity(iriAlpha * 0.8),
+        AppColors.cyan.withValues(alpha: iriAlpha),
+        AppColors.violet.withValues(alpha: iriAlpha * 0.75),
+        AppColors.magenta.withValues(alpha: iriAlpha * 0.55),
+        AppColors.cyan.withValues(alpha: iriAlpha * 0.8),
       ], stops: const [0.0, 0.3, 0.65, 1.0],
          begin: Alignment.topLeft, end: Alignment.bottomRight)
         .createShader(Rect.fromLTWH(0, 0, W, H)));
@@ -969,10 +969,10 @@ class _LiquidShimmerPainter extends CustomPainter {
       final ctr = W * (ph * 1.55 % 1.4 - 0.2);
       const a = 0.38;
       final colors = band == 0
-          ? [Colors.transparent, Colors.white.withOpacity(a),
-             AppColors.cyan.withOpacity(a * 0.85), Colors.transparent]
-          : [Colors.transparent, AppColors.magenta.withOpacity(a * 0.7),
-             AppColors.violet.withOpacity(a * 0.65), Colors.transparent];
+          ? [Colors.transparent, Colors.white.withValues(alpha: a),
+             AppColors.cyan.withValues(alpha: a * 0.85), Colors.transparent]
+          : [Colors.transparent, AppColors.magenta.withValues(alpha: a * 0.7),
+             AppColors.violet.withValues(alpha: a * 0.65), Colors.transparent];
 
       canvas.drawPath(path, Paint()
         ..shader = LinearGradient(colors: colors, stops: const [0.0, 0.35, 0.65, 1.0],
@@ -1003,13 +1003,13 @@ class _ChromaticAberrationPainter extends CustomPainter {
     final bShift = -rShift * 0.7;
 
     final rPaint = Paint()
-      ..color = const Color(0xFFFF2244).withOpacity(strength * 0.38)
+      ..color = const Color(0xFFFF2244).withValues(alpha: strength * 0.38)
       ..blendMode = ui.BlendMode.screen;
     final bPaint = Paint()
-      ..color = const Color(0xFF0099FF).withOpacity(strength * 0.28)
+      ..color = const Color(0xFF0099FF).withValues(alpha: strength * 0.28)
       ..blendMode = ui.BlendMode.screen;
     final gPaint = Paint()
-      ..color = const Color(0xFF00FF88).withOpacity(strength * 0.08)
+      ..color = const Color(0xFF00FF88).withValues(alpha: strength * 0.08)
       ..blendMode = ui.BlendMode.screen;
 
     // Shifted edge strips — red
@@ -1057,7 +1057,7 @@ class _CRTEdgePainter extends CustomPainter {
                : band == 1 ? 0.12 * strength
                : 0.03 * strength;
       if (a < 0.01) continue;
-      p.color = color.withOpacity(a);
+      p.color = color.withValues(alpha: a);
       canvas.drawRect(Rect.fromLTWH(edgeX, y, edgeW, 3), p);
     }
 
@@ -1066,7 +1066,7 @@ class _CRTEdgePainter extends CustomPainter {
       Offset(percentX > 0 ? edgeW : W - edgeW, 0),
       Offset(percentX > 0 ? edgeW : W - edgeW, H),
       Paint()
-        ..color = color.withOpacity(0.55 * strength)
+        ..color = color.withValues(alpha: 0.55 * strength)
         ..strokeWidth = 1.2
         ..blendMode = ui.BlendMode.screen
         ..maskFilter = const ui.MaskFilter.blur(ui.BlurStyle.normal, 4));
@@ -1090,21 +1090,21 @@ class _WristbandBadge extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
         decoration: BoxDecoration(
-          color: color.withOpacity(0.18),
+          color: color.withValues(alpha: 0.18),
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: color.withOpacity(0.55), width: 1.2),
-          boxShadow: [BoxShadow(color: color.withOpacity(0.28), blurRadius: 10)]),
+          border: Border.all(color: color.withValues(alpha: 0.55), width: 1.2),
+          boxShadow: [BoxShadow(color: color.withValues(alpha: 0.28), blurRadius: 10)]),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           Container(
             width: 4, height: 4,
             margin: const EdgeInsets.only(right: 5),
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: color.withOpacity(0.9),
-              boxShadow: [BoxShadow(color: color.withOpacity(0.7), blurRadius: 4)])),
+              color: color.withValues(alpha: 0.9),
+              boxShadow: [BoxShadow(color: color.withValues(alpha: 0.7), blurRadius: 4)])),
           Text(label, style: GoogleFonts.nunito(
             fontSize: 11, fontWeight: FontWeight.w800,
-            color: color.withOpacity(0.95),
+            color: color.withValues(alpha: 0.95),
             letterSpacing: 0.8,
             shadows: neonTextGlow(color, intensity: 0.5))),
         ])));
@@ -1158,8 +1158,8 @@ class _VibeWidgetState extends State<VibeWidget> with SingleTickerProviderStateM
               width: 48, height: 48,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: cfg.color.withOpacity(0.15),
-                border: Border.all(color: cfg.color.withOpacity(0.5), width: 1.5),
+                color: cfg.color.withValues(alpha: 0.15),
+                border: Border.all(color: cfg.color.withValues(alpha: 0.5), width: 1.5),
                 boxShadow: neonGlow(cfg.color, intensity: 0.5)),
               child: Icon(Icons.bolt_rounded, color: cfg.color, size: 26)),
             const SizedBox(height: 14),
@@ -1174,7 +1174,7 @@ class _VibeWidgetState extends State<VibeWidget> with SingleTickerProviderStateM
             const SizedBox(height: 6),
             Text('${widget.activeUsers} people here now',
               style: GoogleFonts.nunito(
-                fontSize: 12, color: cfg.color.withOpacity(0.6))),
+                fontSize: 12, color: cfg.color.withValues(alpha: 0.6))),
           ]))));
   }
 
@@ -1188,11 +1188,11 @@ class _VibeWidgetState extends State<VibeWidget> with SingleTickerProviderStateM
         builder: (_, __) => Container(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
           decoration: BoxDecoration(
-            color: cfg.color.withOpacity(0.10 + 0.04 * _glow.value),
-            border: Border.all(color: cfg.color.withOpacity(0.45), width: 1),
+            color: cfg.color.withValues(alpha: 0.10 + 0.04 * _glow.value),
+            border: Border.all(color: cfg.color.withValues(alpha: 0.45), width: 1),
             borderRadius: BorderRadius.circular(14),
             boxShadow: [BoxShadow(
-              color: cfg.color.withOpacity(0.28 * _glow.value),
+              color: cfg.color.withValues(alpha: 0.28 * _glow.value),
               blurRadius: 14)]),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
             Text(cfg.label, style: GoogleFonts.nunito(
@@ -1202,11 +1202,11 @@ class _VibeWidgetState extends State<VibeWidget> with SingleTickerProviderStateM
             const SizedBox(width: 5),
             Container(width: 3, height: 3,
               decoration: BoxDecoration(
-                color: cfg.color.withOpacity(0.65), shape: BoxShape.circle)),
+                color: cfg.color.withValues(alpha: 0.65), shape: BoxShape.circle)),
             const SizedBox(width: 5),
             Text('${widget.activeUsers}', style: GoogleFonts.nunito(
               fontSize: 12, fontWeight: FontWeight.w700,
-              color: cfg.color.withOpacity(0.85))),
+              color: cfg.color.withValues(alpha: 0.85))),
           ]))));
   }
 }
@@ -1237,10 +1237,10 @@ class _HeatBadgeState extends State<HeatBadge> with SingleTickerProviderStateMix
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: BoxDecoration(
         color: const Color(0xFF1A0008),
-        border: Border.all(color: AppColors.nope.withOpacity(0.6 * _pulse.value), width: 1.2),
+        border: Border.all(color: AppColors.nope.withValues(alpha: 0.6 * _pulse.value), width: 1.2),
         borderRadius: BorderRadius.circular(20),
         boxShadow: [BoxShadow(
-          color: AppColors.nope.withOpacity(0.3 * _pulse.value),
+          color: AppColors.nope.withValues(alpha: 0.3 * _pulse.value),
           blurRadius: 12 * _pulse.value)]),
       child: Row(mainAxisSize: MainAxisSize.min, children: [
         const Icon(Icons.local_fire_department_rounded, color: AppColors.nope, size: 15),
@@ -1251,7 +1251,7 @@ class _HeatBadgeState extends State<HeatBadge> with SingleTickerProviderStateMix
         if (widget.value > 0) ...[
           const SizedBox(width: 4),
           Container(width: 5, height: 5, decoration: BoxDecoration(
-            color: AppColors.nope.withOpacity(0.5), shape: BoxShape.circle)),
+            color: AppColors.nope.withValues(alpha: 0.5), shape: BoxShape.circle)),
         ],
       ])));
 }
@@ -1263,8 +1263,8 @@ class PingCountBadge extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
     decoration: BoxDecoration(
-      color: AppColors.violet.withOpacity(0.15),
-      border: Border.all(color: AppColors.violet.withOpacity(0.5), width: 1),
+      color: AppColors.violet.withValues(alpha: 0.15),
+      border: Border.all(color: AppColors.violet.withValues(alpha: 0.5), width: 1),
       borderRadius: BorderRadius.circular(20),
       boxShadow: neonGlow(AppColors.violet, intensity: 0.38)),
     child: Row(mainAxisSize: MainAxisSize.min, children: [
@@ -1299,18 +1299,18 @@ class _VenuePillState extends State<VenuePill> with SingleTickerProviderStateMix
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
           decoration: BoxDecoration(
-            color: Colors.white.withOpacity(0.05), borderRadius: BorderRadius.circular(30),
-            border: Border.all(color: AppColors.green.withOpacity(0.4 * _p.value), width: 1)),
+            color: Colors.white.withValues(alpha: 0.05), borderRadius: BorderRadius.circular(30),
+            border: Border.all(color: AppColors.green.withValues(alpha: 0.4 * _p.value), width: 1)),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
             Container(width: 7, height: 7, decoration: BoxDecoration(
-              color: AppColors.green.withOpacity(_p.value), shape: BoxShape.circle,
+              color: AppColors.green.withValues(alpha: _p.value), shape: BoxShape.circle,
               boxShadow: [BoxShadow(
-                color: AppColors.green.withOpacity(0.8 * _p.value), blurRadius: 8)])),
+                color: AppColors.green.withValues(alpha: 0.8 * _p.value), blurRadius: 8)])),
             const SizedBox(width: 9),
             Text('VOID Nightclub  ·  312 inside',
               style: GoogleFonts.nunito(
                 fontSize: 13, fontWeight: FontWeight.w500,
-                color: Colors.white.withOpacity(0.7), letterSpacing: 0.3)),
+                color: Colors.white.withValues(alpha: 0.7), letterSpacing: 0.3)),
           ])))));
 }
 
@@ -1389,11 +1389,11 @@ class _GhostButtonState extends State<GhostButton> with SingleTickerProviderStat
         height: 52, width: double.infinity,
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(26),
-          border: Border.all(color: Colors.white.withOpacity(0.18), width: 1.2),
-          color: Colors.white.withOpacity(0.06)),
+          border: Border.all(color: Colors.white.withValues(alpha: 0.18), width: 1.2),
+          color: Colors.white.withValues(alpha: 0.06)),
         child: Center(child: Text(widget.label, style: GoogleFonts.nunito(
           fontSize: 14, fontWeight: FontWeight.w600,
-          color: Colors.white.withOpacity(0.65)))))));
+          color: Colors.white.withValues(alpha: 0.65)))))));
 }
 
 class TagChip extends StatelessWidget {
@@ -1411,15 +1411,15 @@ class TagChip extends StatelessWidget {
       child: AnimatedContainer(duration: const Duration(milliseconds: 200),
         padding: EdgeInsets.symmetric(horizontal: small ? 10 : 14, vertical: small ? 5 : 8),
         decoration: BoxDecoration(
-          color: selected ? c.withOpacity(0.18) : Colors.white.withOpacity(0.06),
+          color: selected ? c.withValues(alpha: 0.18) : Colors.white.withValues(alpha: 0.06),
           borderRadius: BorderRadius.circular(24),
           border: Border.all(
-            color: selected ? c.withOpacity(0.7) : Colors.white.withOpacity(0.12),
+            color: selected ? c.withValues(alpha: 0.7) : Colors.white.withValues(alpha: 0.12),
             width: selected ? 1.2 : 1),
           boxShadow: selected ? neonGlow(c, intensity: 0.35) : null),
         child: Text(label, style: GoogleFonts.nunito(
           fontSize: small ? 11 : 13, fontWeight: FontWeight.w600,
-          color: selected ? c : Colors.white.withOpacity(0.7),
+          color: selected ? c : Colors.white.withValues(alpha: 0.7),
           shadows: selected ? neonTextGlow(c, intensity: 0.5) : null))));
   }
 }
@@ -1521,7 +1521,7 @@ class GlassNavBar extends StatelessWidget {
         height: 68,
         decoration: BoxDecoration(
           color: const Color(0xFF130023), borderRadius: BorderRadius.circular(28),
-          border: Border.all(color: Colors.white.withOpacity(0.12), width: 1)),
+          border: Border.all(color: Colors.white.withValues(alpha: 0.12), width: 1)),
         child: Row(
               children: List.generate(_items.length, (i) {
                 final active = currentIndex == i;
@@ -1535,16 +1535,16 @@ class GlassNavBar extends StatelessWidget {
                       // Left-biased padding — asymmetric by design
                       padding: EdgeInsets.fromLTRB(active ? 7 : 8, 8, 8, 8),
                       decoration: BoxDecoration(
-                        color: active ? AppColors.magenta.withOpacity(0.18) : Colors.transparent,
+                        color: active ? AppColors.magenta.withValues(alpha: 0.18) : Colors.transparent,
                         borderRadius: BorderRadius.circular(14),
                         boxShadow: active ? neonGlow(AppColors.magenta, intensity: glowInt) : null),
                       child: Icon(active ? item.$2 : item.$1, size: 22,
-                        color: active ? AppColors.magenta : Colors.white.withOpacity(0.35))),
+                        color: active ? AppColors.magenta : Colors.white.withValues(alpha: 0.35))),
                     const SizedBox(height: 2),
                     Text(item.$3, style: GoogleFonts.nunito(
                       fontSize: 10,
                       fontWeight: active ? FontWeight.w700 : FontWeight.w500,
-                      color: active ? AppColors.magenta : Colors.white.withOpacity(0.35),
+                      color: active ? AppColors.magenta : Colors.white.withValues(alpha: 0.35),
                       letterSpacing: jitteredTracking(i + 20, 0.3),
                       shadows: active ? neonTextGlow(AppColors.magenta, intensity: 0.5) : null)),
                   ])));
@@ -1609,16 +1609,16 @@ class _MatchCelebrationOverlayState extends State<MatchCelebrationOverlay>
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: Colors.black.withOpacity(0.92),
+      color: Colors.black.withValues(alpha: 0.92),
       child: AnimatedBuilder(
         animation: Listenable.merge([_heartCtrl, _bgCtrl, _flashCtrl, _strikeCtrl]),
         builder: (_, __) => Stack(children: [
           // ── Background glow orb ──────────────────────────────
           Positioned.fill(child: Center(child: Container(width: 400, height: 400,
             decoration: BoxDecoration(shape: BoxShape.circle, boxShadow: [
-              BoxShadow(color: AppColors.magenta.withOpacity(0.3 * _bgGlow.value),
+              BoxShadow(color: AppColors.magenta.withValues(alpha: 0.3 * _bgGlow.value),
                   blurRadius: 200, spreadRadius: 20),
-              BoxShadow(color: AppColors.violet.withOpacity(0.2 * _bgGlow.value),
+              BoxShadow(color: AppColors.violet.withValues(alpha: 0.2 * _bgGlow.value),
                   blurRadius: 300, spreadRadius: 40),
             ])))),
           // ── Floating particles ───────────────────────────────
@@ -1646,7 +1646,7 @@ class _MatchCelebrationOverlayState extends State<MatchCelebrationOverlay>
           // ── White screen flash (on top) ──────────────────────
           if (_flashOpacity.value > 0.001)
             Positioned.fill(child: IgnorePointer(
-              child: Container(color: Colors.white.withOpacity(_flashOpacity.value)))),
+              child: Container(color: Colors.white.withValues(alpha: _flashOpacity.value)))),
         ]),
       ),
     );
@@ -1694,8 +1694,8 @@ class _MatchCelebrationOverlayState extends State<MatchCelebrationOverlay>
       Container(width: 100, height: 100,
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          color: Colors.white.withOpacity(0.05),
-          border: Border.all(color: Colors.white.withOpacity(0.12), width: 1.5)),
+          color: Colors.white.withValues(alpha: 0.05),
+          border: Border.all(color: Colors.white.withValues(alpha: 0.12), width: 1.5)),
         child: const Center(child: Text('👻', style: TextStyle(fontSize: 52)))),
       const SizedBox(height: 28),
       Text('Hold on...', style: GoogleFonts.nunito(
@@ -1722,9 +1722,9 @@ class _MatchCelebrationOverlayState extends State<MatchCelebrationOverlay>
         child: Text('Yeah, forfeit this ping',
           style: GoogleFonts.nunito(
             fontSize: 14,
-            color: Colors.white.withOpacity(0.35),
+            color: Colors.white.withValues(alpha: 0.35),
             decoration: TextDecoration.underline,
-            decorationColor: Colors.white.withOpacity(0.2)))),
+            decorationColor: Colors.white.withValues(alpha: 0.2)))),
     ]);
   }
 }
@@ -1832,7 +1832,7 @@ class _LightningStrikePainter extends CustomPainter {
       canvas.drawPath(path, Paint()
         ..style        = PaintingStyle.stroke
         ..strokeWidth  = 12
-        ..color        = baseColor.withOpacity(0.18 * fade)
+        ..color        = baseColor.withValues(alpha: 0.18 * fade)
         ..maskFilter   = const ui.MaskFilter.blur(ui.BlurStyle.normal, 8)
         ..strokeCap    = StrokeCap.round
         ..strokeJoin   = StrokeJoin.round);
@@ -1841,7 +1841,7 @@ class _LightningStrikePainter extends CustomPainter {
       canvas.drawPath(path, Paint()
         ..style       = PaintingStyle.stroke
         ..strokeWidth = 2.5
-        ..color       = Colors.white.withOpacity(0.85 * fade)
+        ..color       = Colors.white.withValues(alpha: 0.85 * fade)
         ..strokeCap   = StrokeCap.round
         ..strokeJoin  = StrokeJoin.round);
 
@@ -1849,7 +1849,7 @@ class _LightningStrikePainter extends CustomPainter {
       canvas.drawPath(path, Paint()
         ..style       = PaintingStyle.stroke
         ..strokeWidth = 5
-        ..color       = baseColor.withOpacity(0.55 * fade)
+        ..color       = baseColor.withValues(alpha: 0.55 * fade)
         ..strokeCap   = StrokeCap.round
         ..strokeJoin  = StrokeJoin.round);
     }
@@ -1859,10 +1859,10 @@ class _LightningStrikePainter extends CustomPainter {
     if (burstFade > 0.001) {
       final burstR = 20.0 + t * 60;
       canvas.drawCircle(center, burstR, Paint()
-        ..color      = Colors.white.withOpacity(0.9 * burstFade)
+        ..color      = Colors.white.withValues(alpha: 0.9 * burstFade)
         ..maskFilter = const ui.MaskFilter.blur(ui.BlurStyle.normal, 24));
       canvas.drawCircle(center, burstR * 0.5, Paint()
-        ..color      = AppColors.cyan.withOpacity(0.7 * burstFade)
+        ..color      = AppColors.cyan.withValues(alpha: 0.7 * burstFade)
         ..maskFilter = const ui.MaskFilter.blur(ui.BlurStyle.normal, 12));
     }
   }
@@ -1877,8 +1877,8 @@ class NeonDivider extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(height: 1,
     decoration: BoxDecoration(gradient: LinearGradient(colors: [
-      Colors.transparent, color.withOpacity(0.5),
-      color.withOpacity(0.5), Colors.transparent])));
+      Colors.transparent, color.withValues(alpha: 0.5),
+      color.withValues(alpha: 0.5), Colors.transparent])));
 }
 
 class StatCard extends StatelessWidget {
@@ -1905,7 +1905,7 @@ class StepProgressBar extends StatelessWidget {
   Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
     Stack(children: [
       Container(height: 2, decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.08), borderRadius: BorderRadius.circular(2))),
+        color: Colors.white.withValues(alpha: 0.08), borderRadius: BorderRadius.circular(2))),
       AnimatedContainer(
         duration: const Duration(milliseconds: 400), curve: Curves.easeOutCubic,
         height: 2,
@@ -1934,10 +1934,10 @@ class GenderPill extends StatelessWidget {
         gradient: selected ? const LinearGradient(
           colors: [AppColors.cyan, AppColors.violet],
           begin: Alignment.topLeft, end: Alignment.bottomRight) : null,
-        color: selected ? null : Colors.white.withOpacity(0.06),
+        color: selected ? null : Colors.white.withValues(alpha: 0.06),
         borderRadius: BorderRadius.circular(22),
         border: Border.all(
-          color: selected ? Colors.transparent : Colors.white.withOpacity(0.12)),
+          color: selected ? Colors.transparent : Colors.white.withValues(alpha: 0.12)),
         boxShadow: selected ? neonGlow(AppColors.cyan, intensity: 0.3) : null),
       child: Text(label, style: GoogleFonts.nunito(
         fontSize: 13, fontWeight: FontWeight.w600,

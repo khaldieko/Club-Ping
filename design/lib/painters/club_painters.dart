@@ -168,12 +168,12 @@ class FullClubScenePainter extends CustomPainter {
       ..color = const Color(0x70643296)..strokeWidth = 1.2..style = PaintingStyle.stroke);
     for (int i = 0; i < 8; i++) {
       c.drawCircle(Offset((i+0.5)/8*W, 14), 3.0,
-          Paint()..color = AppColors.primary.withOpacity(0.38));
+          Paint()..color = AppColors.primary.withValues(alpha: 0.38));
     }
 
     // ── Vignette
     c.drawRect(Rect.fromLTWH(0,0,W,H), Paint()..shader = RadialGradient(
-      colors: [Colors.transparent, Colors.black.withOpacity(0.72)],
+      colors: [Colors.transparent, Colors.black.withValues(alpha: 0.72)],
       stops: const [0.1, 1.0],
     ).createShader(Rect.fromCircle(center: Offset(W/2, H/2), radius: H * 0.88)));
   }
@@ -257,14 +257,14 @@ class FullClubScenePainter extends CustomPainter {
 
     // Hanging wire
     c.drawLine(const Offset(bx, 0), const Offset(bx, by - br), Paint()
-      ..color = Colors.white.withOpacity(0.32)
+      ..color = Colors.white.withValues(alpha: 0.32)
       ..strokeWidth = 1.4
       ..style = PaintingStyle.stroke);
 
     // Ambient glow
     c.drawCircle(const Offset(bx, by), br * 4.2, Paint()
       ..shader = RadialGradient(colors: [
-        Colors.white.withOpacity(0.055),
+        Colors.white.withValues(alpha: 0.055),
         Colors.transparent,
       ]).createShader(Rect.fromCircle(center: const Offset(bx, by), radius: br * 4.2)));
 
@@ -297,7 +297,7 @@ class FullClubScenePainter extends CustomPainter {
     c.drawCircle(const Offset(bx, by), br, Paint()
       ..shader = RadialGradient(
         center: const Alignment(-0.35, -0.35),
-        colors: [Colors.white.withOpacity(0.32), Colors.transparent],
+        colors: [Colors.white.withValues(alpha: 0.32), Colors.transparent],
         stops: const [0.0, 1.0],
       ).createShader(Rect.fromCircle(center: const Offset(bx, by), radius: br)));
   }
@@ -341,7 +341,7 @@ class SubtleBgPainter extends CustomPainter {
       final colors = [AppColors.primary, AppColors.secondary, AppColors.primary];
       c.drawCircle(Offset(blobX, blobY), blobR, Paint()
         ..shader = RadialGradient(colors: [
-          colors[i].withOpacity(pulse),
+          colors[i].withValues(alpha: pulse),
           Colors.transparent,
         ]).createShader(Rect.fromCircle(center: Offset(blobX, blobY), radius: blobR))
         ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 40));

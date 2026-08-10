@@ -93,7 +93,7 @@ class _FlatTabBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final bottomPad = MediaQuery.of(context).padding.bottom;
     return Container(
-      color: AppColors.bg.withOpacity(0.97),
+      color: AppColors.bg.withValues(alpha: 0.97),
       child: Column(mainAxisSize: MainAxisSize.min, children: [
         // Top border line
         Container(height: 1,
@@ -131,7 +131,7 @@ class _FlatTabBar extends StatelessWidget {
                           borderRadius: BorderRadius.circular(2),
                           boxShadow: active
                               ? [BoxShadow(
-                                  color: AppColors.primary.withOpacity(0.7),
+                                  color: AppColors.primary.withValues(alpha: 0.7),
                                   blurRadius: 8, spreadRadius: 1)]
                               : null,
                         ),

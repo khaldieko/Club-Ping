@@ -80,15 +80,15 @@ List<BoxShadow> glowShadow(Color color, {double intensity = 1.0}) =>
     neonGlow(color, intensity: intensity);
 
 List<BoxShadow> asymNeonGlow(Color color, {double intensity = 1.0, Offset bias = Offset.zero}) => [
-  BoxShadow(color: color.withOpacity(0.50 * intensity), blurRadius: 20, spreadRadius: 2, offset: bias),
-  BoxShadow(color: color.withOpacity(0.25 * intensity), blurRadius: 40, spreadRadius: 6),
-  BoxShadow(color: color.withOpacity(0.10 * intensity), blurRadius: 80, spreadRadius: 12),
+  BoxShadow(color: color.withValues(alpha: 0.50 * intensity), blurRadius: 20, spreadRadius: 2, offset: bias),
+  BoxShadow(color: color.withValues(alpha: 0.25 * intensity), blurRadius: 40, spreadRadius: 6),
+  BoxShadow(color: color.withValues(alpha: 0.10 * intensity), blurRadius: 80, spreadRadius: 12),
 ];
 
 List<Shadow> neonTextGlow(Color color, {double intensity = 1.0}) => [
-  Shadow(color: color.withOpacity(0.9 * intensity), blurRadius: 6),
-  Shadow(color: color.withOpacity(0.6 * intensity), blurRadius: 14),
-  Shadow(color: color.withOpacity(0.3 * intensity), blurRadius: 28),
+  Shadow(color: color.withValues(alpha: 0.9 * intensity), blurRadius: 6),
+  Shadow(color: color.withValues(alpha: 0.6 * intensity), blurRadius: 14),
+  Shadow(color: color.withValues(alpha: 0.3 * intensity), blurRadius: 28),
 ];
 
 double jitteredTracking(int seed, double base) {

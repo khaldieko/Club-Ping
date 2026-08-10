@@ -153,9 +153,9 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
           decoration: BoxDecoration(
-            color: AppColors.like.withOpacity(0.10),
+            color: AppColors.like.withValues(alpha: 0.10),
             borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: AppColors.like.withOpacity(0.25)),
+            border: Border.all(color: AppColors.like.withValues(alpha: 0.25)),
           ),
           child: Row(children: [
             Container(
@@ -213,7 +213,7 @@ class _ProfileCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(28),
         boxShadow: [
           ...neonGlow(AppColors.primary, intensity: 0.14),
-          BoxShadow(color: Colors.black.withOpacity(0.65),
+          BoxShadow(color: Colors.black.withValues(alpha: 0.65),
               blurRadius: 40, offset: const Offset(0, 16)),
         ],
       ),
@@ -231,7 +231,7 @@ class _ProfileCard extends StatelessWidget {
             errorBuilder: (_, __, ___) => Center(
               child: Text(profile.initial, style: GoogleFonts.outfit(
                 fontSize: 90, fontWeight: FontWeight.w800,
-                color: Colors.white.withOpacity(0.10))),
+                color: Colors.white.withValues(alpha: 0.10))),
             )),
           // Gradient overlay
           const DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(
@@ -247,9 +247,9 @@ class _ProfileCard extends StatelessWidget {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
               decoration: BoxDecoration(
-                color: Colors.black.withOpacity(0.45),
+                color: Colors.black.withValues(alpha: 0.45),
                 borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: Colors.white.withOpacity(0.2)),
+                border: Border.all(color: Colors.white.withValues(alpha: 0.2)),
               ),
               child: Row(children: [
                 const Icon(Icons.near_me_rounded, size: 11, color: Colors.white70),
@@ -309,16 +309,16 @@ class _ProfileCard extends StatelessWidget {
                 ]),
                 const SizedBox(height: 9),
                 Text(profile.bio, style: GoogleFonts.dmSans(
-                  fontSize: 14, color: Colors.white.withOpacity(0.82), height: 1.42),
+                  fontSize: 14, color: Colors.white.withValues(alpha: 0.82), height: 1.42),
                   maxLines: 2, overflow: TextOverflow.ellipsis),
                 const SizedBox(height: 10),
                 Wrap(spacing: 6, runSpacing: 6,
                   children: profile.tags.map((t) => Container(
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                     decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(0.10),
+                      color: Colors.white.withValues(alpha: 0.10),
                       borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: Colors.white.withOpacity(0.20))),
+                      border: Border.all(color: Colors.white.withValues(alpha: 0.20))),
                     child: Text(t, style: GoogleFonts.outfit(
                       fontSize: 12, fontWeight: FontWeight.w500, color: Colors.white)),
                   )).toList()),
@@ -376,7 +376,7 @@ class _ActionBtnState extends State<_ActionBtn>
           decoration: BoxDecoration(
             shape: BoxShape.circle,
             color: AppColors.card,
-            border: Border.all(color: widget.color.withOpacity(0.40), width: 1.5),
+            border: Border.all(color: widget.color.withValues(alpha: 0.40), width: 1.5),
             boxShadow: neonGlow(widget.color, intensity: 0.30),
           ),
           child: Icon(widget.icon, color: widget.color, size: widget.size * 0.44),
