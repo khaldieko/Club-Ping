@@ -123,6 +123,13 @@ final inboundPingRequestsProvider = StreamProvider<List<PingRequest>>((ref) {
 
 /// Stream of uids currently on the venue radar (showOnRadar=true, same venue),
 /// excluding the current user.
+///
+/// Ordering note: sorted client-side by lastSeenAt ASC (oldest first — people
+/// who've been there longest appear earlier in the swipe stack).  The Firestore
+/// query intentionally avoids an orderBy clause because the required composite
+/// index (showOnRadar + lastSeenAt) on the venue_presence subcollection is not
+/// reliably available in the emulator, which causes the query to fail silently
+/// and return an empty radar.  Single-field equality filters need no index.
 final venueRadarUidsProvider = StreamProvider<List<String>>((ref) {
   final user = ref.watch(currentUserProvider).value;
   if (user == null || user.currentVenueId == null) {
@@ -134,12 +141,20 @@ final venueRadarUidsProvider = StreamProvider<List<String>>((ref) {
       .doc(user.currentVenueId)
       .collection('users')
       .where('showOnRadar', isEqualTo: true)
-      .orderBy('lastSeenAt', descending: false)
       .snapshots()
-      .map((snap) => snap.docs
-          .map((d) => d.id)
-          .where((uid) => uid != user.uid)
-          .toList());
+      .map((snap) {
+        // Sort client-side: oldest lastSeenAt first (matches original Firestore ordering)
+        final docs = snap.docs.toList()
+          ..sort((a, b) {
+            final aMs = (a.data()['lastSeenAt'] as Timestamp?)?.millisecondsSinceEpoch ?? 0;
+            final bMs = (b.data()['lastSeenAt'] as Timestamp?)?.millisecondsSinceEpoch ?? 0;
+            return aMs.compareTo(bMs);
+          });
+        return docs
+            .map((d) => d.id)
+            .where((uid) => uid != user.uid)
+            .toList();
+      });
 });
 
 /// Batch-loads AppUser profiles for the discover queue in priority order.

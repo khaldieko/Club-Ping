@@ -118,6 +118,13 @@
       "collectionGroup": "users",
       "queryScope": "COLLECTION_GROUP",
       "fields": [
+        { "fieldPath": "lastSeenAt", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "users",
+      "queryScope": "COLLECTION_GROUP",
+      "fields": [
         { "fieldPath": "showOnRadar", "order": "ASCENDING" }
       ]
     },

@@ -14,7 +14,6 @@ import '../painters/club_painters.dart';
 import '../services/geofence_service.dart';
 import '../services/swipe_service.dart';
 import '../services/venue_service.dart';
-import '../state/current_user_provider.dart';
 import '../state/discover_provider.dart';
 import '../state/venue_provider.dart';
 import '../theme/app_theme.dart';
@@ -55,17 +54,9 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
   @override
   void initState() {
     super.initState();
-    // Handle the case where currentUserProvider is ALREADY loaded when this
-    // widget is first built (ref.listen only fires on changes, not current state).
-    // The ref.listen in build() covers the "loads later" case.
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      if (ref.read(selectedVenueIdProvider) != null) return;
-      final venueId = ref.read(currentUserProvider).value?.currentVenueId;
-      if (venueId != null) {
-        ref.read(selectedVenueIdProvider.notifier).state = venueId;
-      }
-    });
+    // No auto-restore of venue from currentVenueId.
+    // The user must explicitly choose a venue every session — this triggers
+    // checkInToVenue, which refreshes the presence doc and venueSessionId.
   }
 
   void _showVenuePicker() {
@@ -195,17 +186,10 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
 
   @override
   Widget build(BuildContext context) {
-    // ── Auto-restore venue on login ───────────────────────────────────────
-    // When the user logs in and already has currentVenueId set in Firestore,
-    // skip the venue picker and jump straight to the radar.  We only set
-    // selectedVenueIdProvider — we do NOT re-call checkIn because the user
-    // is already checked in from the previous session.
-    ref.listen<AsyncValue<AppUser?>>(currentUserProvider, (_, next) {
-      final user = next.value;
-      if (user == null || user.currentVenueId == null) return;
-      if (ref.read(selectedVenueIdProvider) != null) return;
-      ref.read(selectedVenueIdProvider.notifier).state = user.currentVenueId;
-    });
+    // No auto-restore of venue — the user must pick a venue every session.
+    // Venue selection calls checkInToVenue, which creates a fresh presence
+    // doc and venueSessionId. Restoring silently would skip that step and
+    // leave stale presence docs active from the previous session.
 
     // Snapshot profiles once when discover queue is ready; re-snapshot on "Scan Again".
     ref.listen<AsyncValue<List<AppUser>>>(discoverProfilesProvider, (_, next) {

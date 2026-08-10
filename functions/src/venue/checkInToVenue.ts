@@ -7,13 +7,68 @@
 //
 //  Server-validates GPS position against venue radius before creating
 //  presence. Client must NOT be trusted to gate this check on its own.
+//
+//  After the presence doc is written, a fire-and-forget sweep removes any
+//  other stale docs at this venue (lastSeenAt > 15 min) so liveCount stays
+//  accurate even in the emulator where the scheduled sweeper doesn't auto-run.
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { onCall, HttpsError } from "firebase-functions/v2/https";
-import { getFirestore } from "firebase-admin/firestore";
+import { getFirestore, Firestore } from "firebase-admin/firestore";
 import { v4 as uuidv4 } from "uuid";
 import { haversineMeters } from "../utils/geo";
 
+// ── Venue-scoped stale-doc sweep ─────────────────────────────────────────────
+// Removes presence docs at `venueId` whose lastSeenAt is older than 15 min,
+// excluding `excludeUid` (the user who just checked in).
+// liveCount is decremented automatically by onPresenceWrite triggers.
+async function sweepStaleAtVenue(
+  db: Firestore,
+  venueId: string,
+  excludeUid: string
+): Promise<void> {
+  const HEARTBEAT_TIMEOUT_MS = 15 * 60 * 1000;
+  const cutoff = new Date(Date.now() - HEARTBEAT_TIMEOUT_MS);
+
+  const staleSnap = await db
+    .collection("venue_presence")
+    .doc(venueId)
+    .collection("users")
+    .where("lastSeenAt", "<=", cutoff)
+    .get();
+
+  const toEvict = staleSnap.docs.filter((d) => d.id !== excludeUid);
+  if (toEvict.length === 0) return;
+
+  // Delete presence docs; onPresenceWrite handles liveCount.
+  const batch = db.batch();
+  toEvict.forEach((doc) => batch.delete(doc.ref));
+  await batch.commit();
+
+  // Clear currentVenueId on evicted users so they don't think they're still in.
+  await Promise.allSettled(
+    toEvict.map(async (doc) => {
+      const evictedUid = doc.data()["uid"] as string;
+      try {
+        const userSnap = await db.collection("users").doc(evictedUid).get();
+        if (userSnap.data()?.["currentVenueId"] === venueId) {
+          await db.collection("users").doc(evictedUid).update({
+            currentVenueId: null,
+            currentVenueSessionId: null,
+          });
+        }
+      } catch {
+        // Best-effort; don't fail the sweep if one user update fails.
+      }
+    })
+  );
+
+  console.log(
+    `checkInToVenue sweep: evicted ${toEvict.length} stale doc(s) at venue=${venueId}`
+  );
+}
+
+// ── Main handler ─────────────────────────────────────────────────────────────
 export const checkInToVenue = onCall(async (request) => {
   const uid = request.auth?.uid;
   if (!uid) throw new HttpsError("unauthenticated", "Sign in required.");
@@ -64,15 +119,13 @@ export const checkInToVenue = onCall(async (request) => {
   // If the user is switching venues, delete old presence doc.
   // (liveCount decrement handled by onPresenceWrite trigger.)
   if (existingVenueId && existingVenueId !== venueId) {
-    const oldPresenceRef = db
-      .collection("venue_presence")
-      .doc(existingVenueId)
-      .collection("users")
-      .doc(uid);
-    batch.delete(oldPresenceRef);
+    batch.delete(
+      db.collection("venue_presence").doc(existingVenueId).collection("users").doc(uid)
+    );
   }
 
-  // Create / overwrite presence doc for new venue
+  // Create / overwrite presence doc for new venue.
+  // Always a full overwrite so every login starts a clean session.
   const presenceRef = db
     .collection("venue_presence")
     .doc(venueId)
@@ -90,13 +143,20 @@ export const checkInToVenue = onCall(async (request) => {
     showOnRadar,
   });
 
-  // Set user's current venue fields
+  // Update user's current venue fields
   batch.update(db.collection("users").doc(uid), {
     currentVenueId: venueId,
     currentVenueSessionId: venueSessionId,
   });
 
   await batch.commit();
+
+  // Fire-and-forget: clean up other stale docs at this venue.
+  // This keeps liveCount accurate in the emulator (no scheduled sweeper)
+  // and on real devices after crashes or force-quits.
+  sweepStaleAtVenue(db, venueId, uid).catch((err) =>
+    console.error("checkInToVenue sweepStaleAtVenue error:", err)
+  );
 
   return { venueSessionId };
 });

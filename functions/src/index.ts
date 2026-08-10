@@ -29,6 +29,7 @@ export { checkInToVenue }       from "./venue/checkInToVenue";
 export { heartbeat }            from "./venue/heartbeat";
 export { leaveVenue }           from "./venue/leaveVenue";
 export { venuePresenceSweeper } from "./venue/venuePresenceSweeper";
+export { sweepPresenceNow }     from "./venue/sweepPresenceNow";
 export { onPresenceWrite }      from "./venue/onPresenceWrite";
 
 // ── Phase 4: Pings ledger + refill + IAP ─────────────────────────────────────

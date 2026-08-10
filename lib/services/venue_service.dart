@@ -46,6 +46,20 @@ class VenueService {
     await _functions.httpsCallable('leaveVenue').call<void>(null);
   }
 
+  /// Evicts all stale presence docs system-wide and recalculates liveCount.
+  ///
+  /// Mirrors the scheduled venuePresenceSweeper but runs on demand.
+  /// Call this in debug mode / emulator to clean up stale docs from
+  /// previous test sessions without waiting for the cron job.
+  ///
+  /// Returns a map with "evicted" and "venuesFixed" counts.
+  static Future<Map<String, dynamic>> sweepPresenceNow() async {
+    final result = await _functions
+        .httpsCallable('sweepPresenceNow')
+        .call<Map<String, dynamic>>(null);
+    return Map<String, dynamic>.from(result.data as Map);
+  }
+
   // ── Firestore reads ──────────────────────────────────────
 
   /// Real-time stream of active venues, ordered by liveCount descending.
