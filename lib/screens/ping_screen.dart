@@ -2,10 +2,12 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:math' as math;
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:video_player/video_player.dart';
 import '../models/app_user.dart';
 import '../models/chat_message.dart';
@@ -177,10 +179,12 @@ class _ActiveSessionView extends ConsumerStatefulWidget {
 }
 
 class _ActiveSessionViewState extends ConsumerState<_ActiveSessionView> {
-  final _msgCtrl   = TextEditingController();
-  final _scroll    = ScrollController();
+  final _msgCtrl    = TextEditingController();
+  final _scroll     = ScrollController();
   Timer? _ticker;
-  bool _isExtending = false;
+  bool _isExtending  = false;
+  bool _autoEndCalled = false; // guard: call endSession once when client timer hits 0
+  double? _uploadProgress; // null = not uploading; 0.0–1.0 = in progress
 
   static const _quickReplies = [
     'Hey! 👋', 'Where are you?', 'Meet at the bar? 🍸',
@@ -190,9 +194,21 @@ class _ActiveSessionViewState extends ConsumerState<_ActiveSessionView> {
   @override
   void initState() {
     super.initState();
-    // Tick every second so the countdown display updates
+    // Tick every second so the countdown display updates.
+    // Also auto-ends the session when the client-side timer hits 0,
+    // acting as a safety net when the scheduled CF expirer is offline.
     _ticker = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (mounted) setState(() {});
+      if (!mounted) return;
+      setState(() {});
+      if (!_autoEndCalled) {
+        final session = ref.read(activeChatSessionProvider).value;
+        if (session != null &&
+            session.state == ChatSessionState.active &&
+            session.remaining == Duration.zero) {
+          _autoEndCalled = true;
+          _end(session.id);
+        }
+      }
     });
   }
 
@@ -213,6 +229,23 @@ class _ActiveSessionViewState extends ConsumerState<_ActiveSessionView> {
   Future<void> _send(String text, String sessionId) async {
     final trimmed = text.trim();
     if (trimmed.isEmpty) return;
+
+    // Guard: don't attempt writes to an ended session.
+    final session = ref.read(activeChatSessionProvider).value;
+    if (session == null || !session.isActive) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text('Session has ended.',
+              style: GoogleFonts.nunito(color: Colors.white)),
+          backgroundColor: AppColors.nope,
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12)),
+        ));
+      }
+      return;
+    }
+
     _msgCtrl.clear();
     HapticFeedback.lightImpact();
     try {
@@ -255,15 +288,73 @@ class _ActiveSessionViewState extends ConsumerState<_ActiveSessionView> {
     try {
       await ChatService.endSession(sessionId);
       // MainShell's ref.listen detects the state change and shows radar prompt
-    } catch (_) {}
+    } on FirebaseFunctionsException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(e.message ?? 'Could not end session (${e.code})',
+            style: GoogleFonts.nunito(color: Colors.white)),
+        backgroundColor: AppColors.nope,
+        behavior: SnackBarBehavior.floating,
+      ));
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text('Could not end session. Try again.',
+            style: GoogleFonts.nunito(color: Colors.white)),
+        backgroundColor: AppColors.nope,
+        behavior: SnackBarBehavior.floating,
+      ));
+    }
+  }
+
+  Future<void> _pickAndSendMedia(
+    String sessionId,
+    ImageSource source,
+    bool isVideo,
+  ) async {
+    final picker = ImagePicker();
+    XFile? file;
+    if (isVideo) {
+      file = await picker.pickVideo(source: source);
+    } else {
+      file = await picker.pickImage(source: source, imageQuality: 80);
+    }
+    if (file == null || !mounted) return;
+
+    final mediaType = isVideo ? MediaType.video : MediaType.image;
+    setState(() => _uploadProgress = 0.0);
+    try {
+      await ChatService.sendMediaMessage(
+        sessionId: sessionId,
+        file: File(file.path),
+        mediaType: mediaType,
+        onProgress: (p) {
+          if (mounted) setState(() => _uploadProgress = p);
+        },
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text('Upload failed. Try again.',
+            style: GoogleFonts.nunito(color: Colors.white)),
+        backgroundColor: AppColors.nope,
+        behavior: SnackBarBehavior.floating,
+      ));
+    } finally {
+      if (mounted) setState(() => _uploadProgress = null);
+    }
   }
 
   void _showMediaPicker(BuildContext context) {
+    final session = ref.read(activeChatSessionProvider).value;
+    if (session == null) return;
+    final sessionId = session.id;
+
     HapticFeedback.lightImpact();
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.transparent,
-      builder: (_) => Container(
+      builder: (sheetCtx) => Container(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
         decoration: const BoxDecoration(
           color: Color(0xFF0D0020),
@@ -278,30 +369,39 @@ class _ActiveSessionViewState extends ConsumerState<_ActiveSessionView> {
               borderRadius: BorderRadius.circular(2))),
           Text('Share Media', style: GoogleFonts.nunito(
             fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.t1)),
-          const SizedBox(height: 8),
-          Text('Media sharing coming soon',
-            style: GoogleFonts.nunito(fontSize: 13, color: AppColors.t3)),
           const SizedBox(height: 16),
           Row(children: [
             _MediaOption(
               icon: Icons.camera_alt_rounded,
               label: 'Camera', color: AppColors.cyan,
-              onTap: () => Navigator.pop(context)),
+              onTap: () {
+                Navigator.pop(sheetCtx);
+                _pickAndSendMedia(sessionId, ImageSource.camera, false);
+              }),
             const SizedBox(width: 10),
             _MediaOption(
               icon: Icons.photo_library_rounded,
               label: 'Photo', color: AppColors.magenta,
-              onTap: () => Navigator.pop(context)),
+              onTap: () {
+                Navigator.pop(sheetCtx);
+                _pickAndSendMedia(sessionId, ImageSource.gallery, false);
+              }),
             const SizedBox(width: 10),
             _MediaOption(
               icon: Icons.videocam_rounded,
               label: 'Video', color: AppColors.violet,
-              onTap: () => Navigator.pop(context)),
+              onTap: () {
+                Navigator.pop(sheetCtx);
+                _pickAndSendMedia(sessionId, ImageSource.gallery, true);
+              }),
             const SizedBox(width: 10),
             _MediaOption(
               icon: Icons.video_camera_back_rounded,
               label: 'Record', color: AppColors.amberGlow,
-              onTap: () => Navigator.pop(context)),
+              onTap: () {
+                Navigator.pop(sheetCtx);
+                _pickAndSendMedia(sessionId, ImageSource.camera, true);
+              }),
           ]),
         ]),
       ),
@@ -499,6 +599,15 @@ class _ActiveSessionViewState extends ConsumerState<_ActiveSessionView> {
                 color: AppColors.cyan))))))),
 
       const SizedBox(height: 8),
+
+      // ── Upload progress bar (shown while media is uploading) ────
+      if (_uploadProgress != null)
+        LinearProgressIndicator(
+          value: _uploadProgress,
+          backgroundColor: Colors.white.withValues(alpha: 0.08),
+          color: AppColors.cyan,
+          minHeight: 2,
+        ),
 
       // ── Message input ────────────────────────────────────
       Container(

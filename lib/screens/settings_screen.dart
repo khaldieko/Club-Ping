@@ -1,3 +1,4 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../painters/club_painters.dart';
@@ -55,6 +56,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   static const _heatBorder  = Color(0xFFCC0044);
 
   void _logout() {
+    FirebaseAuth.instance.signOut(); // best-effort; don't await to keep UI responsive
     Navigator.pushAndRemoveUntil(
       context,
       PageRouteBuilder(

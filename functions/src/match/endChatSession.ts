@@ -50,10 +50,23 @@ export const endChatSession = onCall(async (request) => {
     return { ok: true };
   }
 
-  await sessionRef.update({
+  // Use a batch so session state + activeChatSessionId cleanup on both users
+  // are written atomically. Do NOT rely solely on onChatSessionEnd trigger —
+  // Firestore triggers are unreliable in the local emulator and fire with delay.
+  const batch = db.batch();
+
+  batch.update(sessionRef, {
     state: endState,
     endedAt: FieldValue.serverTimestamp(),
   });
+
+  for (const participantUid of userIds) {
+    batch.update(db.collection("users").doc(participantUid), {
+      activeChatSessionId: FieldValue.delete(),
+    });
+  }
+
+  await batch.commit();
 
   return { ok: true };
 });

@@ -13,6 +13,8 @@
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { getFirestore, FieldValue } from "firebase-admin/firestore";
 
+const SKIP_COOLDOWN_MS = 12 * 60 * 60 * 1000; // 12 hours
+
 export const swipeLeft = onCall(async (request) => {
   const uid = request.auth?.uid;
   if (!uid) throw new HttpsError("unauthenticated", "Sign in required.");
@@ -60,6 +62,17 @@ export const swipeLeft = onCall(async (request) => {
       toUid: targetUid,
       venueSessionId: callerVenueSessionId,
       direction: "left",
+      createdAt: FieldValue.serverTimestamp(),
+    }
+  );
+
+  // 12-hour cooldown: hide the skipper (uid) from the skipped person's (targetUid) Discover
+  batch.set(
+    db.collection("swipe_cooldowns").doc(`${targetUid}_hidden_${uid}`),
+    {
+      hiddenFromUid: targetUid,  // the skipped person who cannot see the skipper
+      hiddenUid: uid,             // the skipper who is hidden from targetUid's Discover
+      expiresAt: new Date(Date.now() + SKIP_COOLDOWN_MS),
       createdAt: FieldValue.serverTimestamp(),
     }
   );

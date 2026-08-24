@@ -55,3 +55,6 @@ export { onChatMessage }    from "./push/onChatMessage";
 export { blockUser }   from "./moderation/blockUser";
 export { unblockUser } from "./moderation/unblockUser";
 export { reportUser }  from "./moderation/reportUser";
+
+// ── Debug helpers (emulator-only) ─────────────────────────────────────────────
+export { forceClearMySession } from "./match/forceClearMySession";

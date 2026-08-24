@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -112,6 +113,31 @@ class _PingStoreScreenState extends ConsumerState<PingStoreScreen> {
     );
     if (confirmed != true || !mounted) return;
 
+    // ── Debug bypass (emulator / simulator) ──────────────────────────────────
+    // StoreKit returns no products in the emulator. Skip it entirely and call
+    // the CF directly with a stub receipt so the balance updates in real time.
+    if (kDebugMode) {
+      final stubReceipt =
+          'debug_${productId}_${DateTime.now().millisecondsSinceEpoch}';
+      HapticFeedback.heavyImpact();
+      setState(() { _purchasing = true; _activePurchaseId = productId; });
+      try {
+        await PingService.validatePurchase(
+          productId: productId,
+          receipt:   stubReceipt,
+        );
+        if (!mounted) return;
+        setState(() { _purchasing = false; _activePurchaseId = null; });
+        _showSuccessSnack(label, isUnlimited);
+      } catch (e) {
+        if (!mounted) return;
+        setState(() { _purchasing = false; _activePurchaseId = null; });
+        _showErrorSnack('Debug purchase failed: $e');
+      }
+      return;
+    }
+
+    // ── Production path (real StoreKit / Play Billing) ────────────────────────
     final product = _products[productId];
     if (product == null) {
       _showErrorSnack('This product is not available right now.');
@@ -369,8 +395,10 @@ class _PingStoreScreenState extends ConsumerState<PingStoreScreen> {
                 price:       _price('com.clubping.pings.10', '\$2'),
                 accentColor: AppColors.cyan,
                 loading:     _activePurchaseId == 'com.clubping.pings.10',
-                disabled:    _purchasing || _loadingProducts || !_iapAvailable,
-                onTap:       (_purchasing || _loadingProducts || !_iapAvailable)
+                disabled:    _purchasing ||
+                             (!kDebugMode && (_loadingProducts || !_iapAvailable)),
+                onTap:       (_purchasing ||
+                             (!kDebugMode && (_loadingProducts || !_iapAvailable)))
                     ? null
                     : () => _purchase('com.clubping.pings.10', '10 pings', false),
               ),
@@ -385,8 +413,10 @@ class _PingStoreScreenState extends ConsumerState<PingStoreScreen> {
                 accentColor: AppColors.magenta,
                 badge:       'BEST VALUE',
                 loading:     _activePurchaseId == 'com.clubping.pings.60',
-                disabled:    _purchasing || _loadingProducts || !_iapAvailable,
-                onTap:       (_purchasing || _loadingProducts || !_iapAvailable)
+                disabled:    _purchasing ||
+                             (!kDebugMode && (_loadingProducts || !_iapAvailable)),
+                onTap:       (_purchasing ||
+                             (!kDebugMode && (_loadingProducts || !_iapAvailable)))
                     ? null
                     : () => _purchase('com.clubping.pings.60', '60 pings', false),
               ),
@@ -403,9 +433,9 @@ class _PingStoreScreenState extends ConsumerState<PingStoreScreen> {
                 isUnlimited: true,
                 loading:     _activePurchaseId == 'com.clubping.unlimited.24h',
                 disabled:    unlimitedActive || _purchasing ||
-                             _loadingProducts || !_iapAvailable,
+                             (!kDebugMode && (_loadingProducts || !_iapAvailable)),
                 onTap:       (unlimitedActive || _purchasing ||
-                             _loadingProducts || !_iapAvailable)
+                             (!kDebugMode && (_loadingProducts || !_iapAvailable)))
                     ? null
                     : () => _purchase(
                           'com.clubping.unlimited.24h', 'Unlimited 24h', true),

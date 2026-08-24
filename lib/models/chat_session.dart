@@ -39,7 +39,10 @@ class ChatSession {
     this.warningSentAt,
   });
 
-  bool get isActive => state == ChatSessionState.active;
+  /// True only when the session state is active AND endsAt is still in the future.
+  /// This prevents a timed-out session (state still "active" because the scheduled
+  /// expirer didn't run) from blocking Discover or keeping the Ping tab open.
+  bool get isActive => state == ChatSessionState.active && endsAt.isAfter(DateTime.now());
 
   bool get isEnded => state != ChatSessionState.active;
 

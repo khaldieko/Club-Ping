@@ -27,7 +27,12 @@ import { debitPing } from "../pings/debitPing";
 import { sendPushToUsers } from "../utils/sendPush";
 
 const SESSION_DURATION_MS = 20 * 60 * 1000; // 20 minutes
-const PING_REQUEST_TTL_MS = 6 * 60 * 60 * 1000; // 6 hours
+const PING_REQUEST_TTL_MS = 1 * 60 * 60 * 1000; // 1 hour
+
+// True when running inside the Firebase Functions emulator.
+// In the emulator test accounts have verificationSubmitted=false, so we skip
+// the verification gate entirely and always create the full chat session.
+const IS_EMULATOR = process.env.FUNCTIONS_EMULATOR === "true";
 
 function canChat(userData: FirebaseFirestore.DocumentData): boolean {
   return (
@@ -125,13 +130,21 @@ export const swipeRight = onCall(async (request) => {
   let requiresVerification = false;
 
   await db.runTransaction(async (tx) => {
-    // Re-read inbound ping_request inside tx for strong consistency
+    // Re-read inbound ping_request inside tx for strong consistency.
+    // Also validate it belongs to the CURRENT venue session so stale pings
+    // from a previous visit don't trigger a false mutual match.
     let inboundStillPending = false;
     if (inboundDoc) {
       const inboundRefresh = await tx.get(inboundDoc.ref);
+      const inboundData = inboundRefresh.data();
       inboundStillPending =
         inboundRefresh.exists &&
-        inboundRefresh.data()?.["status"] === "pending";
+        inboundData?.["status"] === "pending" &&
+        inboundData?.["venueId"] === venueId &&
+        // venueSessionId on the inbound doc is the CALLER's (uid's) session id —
+        // the ping targeted the caller, so the session stored is the caller's.
+        // Verify it matches the caller's CURRENT session to reject stale pings.
+        inboundData?.["venueSessionId"] === callerVenueSessionId;
     }
 
     // Debit 1 ping (throws if insufficient balance)
@@ -146,8 +159,10 @@ export const swipeRight = onCall(async (request) => {
     if (inboundStillPending) {
       isMutual = true;
 
-      // Verification gate: both must be canChat to start a session
-      if (!canChat(caller) || !canChat(target)) {
+      // Verification gate: both must be canChat to start a session.
+      // In the emulator, test accounts have verificationSubmitted=false, so we
+      // skip the gate entirely and always create the full chat session.
+      if (!IS_EMULATOR && (!canChat(caller) || !canChat(target))) {
         requiresVerification = true;
 
         // Mark inbound ping_request as matched (even without session)
@@ -162,6 +177,7 @@ export const swipeRight = onCall(async (request) => {
           toUid: targetUid,
           venueId,
           venueSessionId: targetVenueSessionId,
+          fromVenueSessionId: callerVenueSessionId, // caller's session for outbound scoping
           status: "matched",
           createdAt: FieldValue.serverTimestamp(),
           expiresAt: new Date(now.getTime() + PING_REQUEST_TTL_MS),
@@ -229,6 +245,7 @@ export const swipeRight = onCall(async (request) => {
         toUid: targetUid,
         venueId,
         venueSessionId: targetVenueSessionId,
+        fromVenueSessionId: callerVenueSessionId, // caller's session for outbound scoping
         status: "matched",
         createdAt: FieldValue.serverTimestamp(),
         expiresAt: new Date(now.getTime() + PING_REQUEST_TTL_MS),
@@ -241,6 +258,7 @@ export const swipeRight = onCall(async (request) => {
         toUid: targetUid,
         venueId,
         venueSessionId: targetVenueSessionId, // TARGET's session id for priority queue scoping
+        fromVenueSessionId: callerVenueSessionId, // caller's session for outbound scoping
         status: "pending",
         createdAt: FieldValue.serverTimestamp(),
         expiresAt: new Date(now.getTime() + PING_REQUEST_TTL_MS),

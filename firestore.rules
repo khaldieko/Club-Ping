@@ -99,12 +99,13 @@ service cloud.firestore {
     }
 
     // ── chat_sessions/{sessionId} ───────────────────────────────────────────
-    // Only participants may read an ACTIVE session. Once ended the client loses
-    // read access (enforcing the "history disappears" product rule).
+    // Participants may read their session regardless of state so the client
+    // can observe the transition to ended_manual/ended_block and navigate away.
+    // The "history disappears" product rule is enforced by the messages
+    // subcollection rule (sessionIsActive guard below).
     match /chat_sessions/{sessionId} {
       allow read: if isSignedIn()
-                  && inUserIds(resource.data.userIds)
-                  && resource.data.state == 'active';
+                  && inUserIds(resource.data.userIds);
       allow write: if false;
 
       // messages subcollection
@@ -172,6 +173,16 @@ service cloud.firestore {
     // CF only; client reads only own swipes (to know what to skip locally).
     match /swipes/{swipeId} {
       allow read: if isSignedIn() && resource.data.fromUid == request.auth.uid;
+      allow write: if false;
+    }
+
+    // ── swipe_cooldowns/{cooldownId} ────────────────────────────────────────
+    // Written by swipeLeft CF when a user left-swipes. The affected user reads
+    // this collection to know which profiles are hidden from their Discover.
+    // Doc structure: { hiddenFromUid, hiddenUid, expiresAt }
+    match /swipe_cooldowns/{cooldownId} {
+      allow read: if isSignedIn()
+                  && resource.data.hiddenFromUid == request.auth.uid;
       allow write: if false;
     }
   }

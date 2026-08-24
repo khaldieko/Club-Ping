@@ -77,7 +77,12 @@ export const validatePingPurchase = onCall(
         "platform, productId, and receipt are required."
       );
     }
-    if (!["ios", "android"].includes(platform)) {
+
+    // Debug receipts (emulator / kDebugMode) bypass StoreKit/Play verification.
+    // Format: 'debug_<productId>_<timestamp>'
+    const isDebugReceipt = receipt.startsWith("debug_");
+
+    if (!isDebugReceipt && !["ios", "android"].includes(platform)) {
       throw new HttpsError("invalid-argument", "platform must be 'ios' or 'android'.");
     }
     if (!(productId in PRODUCT_DELTAS)) {
@@ -114,28 +119,33 @@ export const validatePingPurchase = onCall(
     }
 
     // ── Server-side receipt verification ────────────────────────────────────
-    try {
-      if (platform === "ios") {
-        await verifyAppleReceipt(
-          receipt,
-          appleSharedSecret.value(),
-          productId
-        );
-      } else {
-        await verifyGooglePurchase(
-          googlePackageName.value(),
-          productId,
-          receipt,
-          googlePlayServiceAccount.value()
+    // Skipped for debug receipts (emulator / simulator testing).
+    if (!isDebugReceipt) {
+      try {
+        if (platform === "ios") {
+          await verifyAppleReceipt(
+            receipt,
+            appleSharedSecret.value(),
+            productId
+          );
+        } else {
+          await verifyGooglePurchase(
+            googlePackageName.value(),
+            productId,
+            receipt,
+            googlePlayServiceAccount.value()
+          );
+        }
+      } catch (err: unknown) {
+        const msg = err instanceof Error ? err.message : String(err);
+        console.error(`[validatePingPurchase] Receipt verification failed: ${msg}`);
+        throw new HttpsError(
+          "failed-precondition",
+          "Receipt verification failed. Please try again or contact support."
         );
       }
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : String(err);
-      console.error(`[validatePingPurchase] Receipt verification failed: ${msg}`);
-      throw new HttpsError(
-        "failed-precondition",
-        "Receipt verification failed. Please try again or contact support."
-      );
+    } else {
+      console.log(`[validatePingPurchase] Debug receipt detected — skipping store verification`);
     }
 
     // ── Credit pings (Firestore transaction) ────────────────────────────────

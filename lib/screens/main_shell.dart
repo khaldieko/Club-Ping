@@ -8,6 +8,8 @@ import 'package:google_fonts/google_fonts.dart';
 import '../services/notification_service.dart';
 import '../state/chat_provider.dart';
 import '../state/current_user_provider.dart';
+import '../state/discover_provider.dart';
+import '../state/venue_provider.dart';
 import '../theme/app_theme.dart';
 import '../widgets/widgets.dart';
 import 'discover_screen.dart';
@@ -33,6 +35,10 @@ class _MainShellState extends ConsumerState<MainShell> {
   @override
   void initState() {
     super.initState();
+    // Clear session UI state on every login so a new user always sees the
+    // venue picker and a clean discover queue, not the previous user's state.
+    ref.read(selectedVenueIdProvider.notifier).state = null;
+    ref.read(passedUidsProvider.notifier).state = {};
     // Register push-driven deep-link handler (Phase 7)
     NotificationService.instance.setDeepLinkHandler(_handleDeepLink);
   }

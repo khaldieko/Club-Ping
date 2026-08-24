@@ -14,6 +14,7 @@ import '../painters/club_painters.dart';
 import '../services/geofence_service.dart';
 import '../services/swipe_service.dart';
 import '../services/venue_service.dart';
+import '../state/current_user_provider.dart';
 import '../state/discover_provider.dart';
 import '../state/venue_provider.dart';
 import '../theme/app_theme.dart';
@@ -114,6 +115,39 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
   void dispose() { _ctrl.dispose(); super.dispose(); }
 
   bool _onSwipe(int prev, int? next, CardSwiperDirection dir) {
+    // Guard: 0 pings and no unlimited pass → cancel the right-swipe entirely.
+    // The card stays on screen and a prompt is shown to buy more pings.
+    if (dir == CardSwiperDirection.right) {
+      final hasUnlimited = ref.read(hasUnlimitedProvider);
+      final balance      = ref.read(pingBalanceProvider);
+      if (!hasUnlimited && balance <= 0) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted) return;
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+            content: Row(children: [
+              const Icon(Icons.bolt_rounded, color: AppColors.cyan, size: 16),
+              const SizedBox(width: 8),
+              Expanded(child: Text(
+                'You\'re out of pings! Get more to keep going.',
+                style: GoogleFonts.nunito(color: Colors.white),
+              )),
+            ]),
+            action: SnackBarAction(
+              label: 'Buy',
+              textColor: AppColors.cyan,
+              onPressed: () => widget.onOpenStore?.call(),
+            ),
+            backgroundColor: const Color(0xFF1A0035),
+            behavior: SnackBarBehavior.floating,
+            duration: const Duration(seconds: 4),
+            shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12)),
+          ));
+        });
+        return false; // cancel swipe — card stays in place
+      }
+    }
+
     if (prev < _profiles.length) {
       final profile  = _profiles[prev];
       final item     = prev < _queueItems.length ? _queueItems[prev] : null;
@@ -134,6 +168,9 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
 
   Future<void> _doSwipeRight(Profile profile, String venueId, {DiscoverItem? item}) async {
     if (venueId.isEmpty) return;
+    // Optimistically exclude from the queue so the card never reappears,
+    // matching the same pattern as _doSwipeLeft.
+    ref.read(passedUidsProvider.notifier).update((s) => {...s, profile.id});
     try {
       // For both inbound pings and regular radar profiles, call swipeRight.
       // The CF detects any pending ping_request from targetUid → currentUser
@@ -148,6 +185,21 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
           _matchName    = profile.name;
           _matchInitial = profile.initial;
         });
+      } else if (result.requiresVerification == true && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Row(children: [
+            const Icon(Icons.verified_user_rounded, color: AppColors.cyan, size: 16),
+            const SizedBox(width: 8),
+            Expanded(child: Text(
+              "It's a match! Complete identity verification to start chatting.",
+              style: GoogleFonts.nunito(color: Colors.white),
+            )),
+          ]),
+          backgroundColor: const Color(0xFF1A0035),
+          behavior: SnackBarBehavior.floating,
+          duration: const Duration(seconds: 5),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        ));
       }
     } on FirebaseFunctionsException catch (e) {
       debugPrint('[swipeRight] FirebaseFunctionsException: code=${e.code} msg=${e.message} details=${e.details}');
@@ -325,6 +377,7 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
                 controller: _ctrl,
                 cardsCount: _profiles.length,
                 numberOfCardsDisplayed: 1,
+                isLoop: false,
                 backCardOffset: const Offset(0, 24),
                 scale: 0.95,
                 padding: EdgeInsets.zero,
@@ -517,6 +570,23 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
             _profilesLoaded = false;
             _profiles   = [];
             _queueItems = [];
+          });
+          // Snapshot the current provider values immediately after the setState
+          // so newly arrived users (already in the radar stream but blocked by
+          // _profilesLoaded=true) are picked up without waiting for a new
+          // stream emission. If the stream is still loading we fall through and
+          // let ref.listen / the build-time guard handle the transition.
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (!mounted || _profilesLoaded) return;
+            final queue        = ref.read(discoverQueueProvider);
+            final profilesNow  = ref.read(discoverProfilesProvider);
+            if (profilesNow.hasValue && profilesNow.value!.isNotEmpty) {
+              setState(() {
+                _profiles       = profilesNow.value!.map(Profile.fromAppUser).toList();
+                _queueItems     = queue.take(30).toList();
+                _profilesLoaded = true;
+              });
+            }
           });
         }),
     ]));
