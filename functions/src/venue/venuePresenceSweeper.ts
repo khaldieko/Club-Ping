@@ -14,6 +14,7 @@
 import { onSchedule } from "firebase-functions/v2/scheduler";
 import { getFirestore } from "firebase-admin/firestore";
 import { sendPushToUser } from "../utils/sendPush";
+import { cancelPendingPingsForSession } from "../utils/cancelPendingPings";
 
 const OUTSIDE_GRACE_MS    = 10 * 60 * 1000; // 10 minutes outside radius
 const HEARTBEAT_TIMEOUT_MS = 15 * 60 * 1000; // 15 minutes with no heartbeat
@@ -76,21 +77,10 @@ export const venuePresenceSweeper = onSchedule("every 1 minutes", async () => {
       await batch.commit();
       affectedVenueIds.add(venueId);
 
-      // Cancel outgoing pending ping_requests for this venue session
-      const pendingPings = await db
-        .collection("ping_requests")
-        .where("fromUid", "==", uid)
-        .where("venueSessionId", "==", venueSessionId)
-        .where("status", "==", "pending")
-        .get();
-
-      if (!pendingPings.empty) {
-        const cancelBatch = db.batch();
-        pendingPings.docs.forEach((doc) => {
-          cancelBatch.update(doc.ref, { status: "cancelled" });
-        });
-        await cancelBatch.commit();
-      }
+      // Cancel outgoing pending pings for this session.
+      // Query on fromVenueSessionId (the SENDER's session), not venueSessionId
+      // (which is the TARGET's session and is the wrong field for this lookup).
+      await cancelPendingPingsForSession(uid, venueSessionId);
 
       // Push notification (fire-and-forget; don't let push failures abort eviction)
       sendPushToUser(

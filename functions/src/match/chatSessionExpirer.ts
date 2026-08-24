@@ -8,7 +8,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { onSchedule } from "firebase-functions/v2/scheduler";
-import { getFirestore, FieldValue } from "firebase-admin/firestore";
+import { getFirestore, FieldValue, WriteBatch } from "firebase-admin/firestore";
 
 export const chatSessionExpirer = onSchedule("every 1 minutes", async () => {
   const db = getFirestore();
@@ -23,13 +23,24 @@ export const chatSessionExpirer = onSchedule("every 1 minutes", async () => {
 
   if (expiredSnap.empty) return;
 
-  const batch = db.batch();
+  const batch: WriteBatch = db.batch();
 
   for (const doc of expiredSnap.docs) {
+    const userIds = (doc.data()["userIds"] as string[]) ?? [];
+
+    // Mark session ended
     batch.update(doc.ref, {
       state: "ended_timeout",
       endedAt: FieldValue.serverTimestamp(),
     });
+
+    // Clear activeChatSessionId on both participants in the same batch
+    // so cleanup is atomic and doesn't rely solely on the onChatSessionEnd trigger.
+    for (const uid of userIds) {
+      batch.update(db.collection("users").doc(uid), {
+        activeChatSessionId: FieldValue.delete(),
+      });
+    }
   }
 
   await batch.commit();

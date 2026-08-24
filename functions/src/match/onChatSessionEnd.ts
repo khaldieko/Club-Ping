@@ -31,14 +31,17 @@ export const onChatSessionEnd = onDocumentUpdated(
     const userIds = after["userIds"] as string[];
     const matchId = after["matchId"] as string | undefined;
 
-    const batch = db.batch();
+    // 1. Clear activeChatSessionId on both participants via Promise.allSettled
+    //    so a failure on one user doc can't block the rest of the cleanup.
+    await Promise.allSettled(
+      userIds.map((uid) =>
+        db.collection("users").doc(uid).update({
+          activeChatSessionId: FieldValue.delete(),
+        })
+      )
+    );
 
-    // 1. Clear activeChatSessionId on both participants
-    for (const uid of userIds) {
-      batch.update(db.collection("users").doc(uid), {
-        activeChatSessionId: FieldValue.delete(),
-      });
-    }
+    const batch = db.batch();
 
     // 2. Mark the associated ping_requests as resolved (scoped to this match)
     if (matchId) {

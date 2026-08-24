@@ -141,10 +141,13 @@ export const swipeRight = onCall(async (request) => {
         inboundRefresh.exists &&
         inboundData?.["status"] === "pending" &&
         inboundData?.["venueId"] === venueId &&
-        // venueSessionId on the inbound doc is the CALLER's (uid's) session id —
-        // the ping targeted the caller, so the session stored is the caller's.
+        // venueSessionId on the inbound doc is the CALLER's (uid's) session id.
         // Verify it matches the caller's CURRENT session to reject stale pings.
-        inboundData?.["venueSessionId"] === callerVenueSessionId;
+        inboundData?.["venueSessionId"] === callerVenueSessionId &&
+        // fromVenueSessionId on the inbound doc is the TARGET's session when
+        // they sent the ping. Verify it matches the target's CURRENT session so
+        // a ping from a previous visit by the target can't trigger a match.
+        inboundData?.["fromVenueSessionId"] === targetVenueSessionId;
     }
 
     // Debit 1 ping (throws if insufficient balance)

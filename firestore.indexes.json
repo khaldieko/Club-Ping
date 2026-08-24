@@ -37,11 +37,28 @@
       ]
     },
     {
+      "collectionGroup": "ping_requests",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "status",    "order": "ASCENDING" },
+        { "fieldPath": "expiresAt", "order": "ASCENDING" }
+      ]
+    },
+    {
       "collectionGroup": "chat_sessions",
       "queryScope": "COLLECTION",
       "fields": [
         { "fieldPath": "state",  "order": "ASCENDING" },
         { "fieldPath": "endsAt", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "chat_sessions",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "state",           "order": "ASCENDING" },
+        { "fieldPath": "warningSentAt",   "order": "ASCENDING" },
+        { "fieldPath": "endsAt",          "order": "ASCENDING" }
       ]
     },
     {

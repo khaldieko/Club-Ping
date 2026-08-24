@@ -12,6 +12,7 @@
 
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { getFirestore } from "firebase-admin/firestore";
+import { cancelPendingPingsForSession } from "../utils/cancelPendingPings";
 
 export const leaveVenue = onCall(async (request) => {
   const uid = request.auth?.uid;
@@ -41,22 +42,11 @@ export const leaveVenue = onCall(async (request) => {
 
   await batch.commit();
 
-  // Cancel outgoing pending ping_requests for this venue session
+  // Cancel outgoing pending pings for this session.
+  // Query on fromVenueSessionId (the SENDER's session), not venueSessionId
+  // (which is the TARGET's session and is the wrong field for this lookup).
   if (venueSessionId) {
-    const pendingPings = await db
-      .collection("ping_requests")
-      .where("fromUid", "==", uid)
-      .where("venueSessionId", "==", venueSessionId)
-      .where("status", "==", "pending")
-      .get();
-
-    if (!pendingPings.empty) {
-      const cancelBatch = db.batch();
-      pendingPings.docs.forEach((doc) => {
-        cancelBatch.update(doc.ref, { status: "cancelled" });
-      });
-      await cancelBatch.commit();
-    }
+    await cancelPendingPingsForSession(uid, venueSessionId);
   }
 
   return { status: "ok" };

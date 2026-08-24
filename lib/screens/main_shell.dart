@@ -35,10 +35,15 @@ class _MainShellState extends ConsumerState<MainShell> {
   @override
   void initState() {
     super.initState();
-    // Clear session UI state on every login so a new user always sees the
-    // venue picker and a clean discover queue, not the previous user's state.
-    ref.read(selectedVenueIdProvider.notifier).state = null;
-    ref.read(passedUidsProvider.notifier).state = {};
+    // Defer provider writes until after the first frame — writing to a
+    // StateProvider synchronously in initState throws during widget build.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      // Clear session UI state on every login so a new user always sees the
+      // venue picker and a clean discover queue, not the previous user's state.
+      ref.read(selectedVenueIdProvider.notifier).state = null;
+      ref.read(passedUidsProvider.notifier).state = {};
+    });
     // Register push-driven deep-link handler (Phase 7)
     NotificationService.instance.setDeepLinkHandler(_handleDeepLink);
   }
@@ -127,6 +132,9 @@ class _MainShellState extends ConsumerState<MainShell> {
       statusBarIconBrightness: Brightness.light,
       statusBarBrightness: Brightness.dark,
     ));
+
+    // Activate the 30-second GPS heartbeat while the user is checked in.
+    ref.watch(heartbeatProvider);
 
     final pingCount   = ref.watch(pingBalanceProvider);
     final showOnRadar = ref.watch(currentUserProvider).value?.showOnRadar ?? true;

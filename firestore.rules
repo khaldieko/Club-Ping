@@ -60,7 +60,9 @@ service cloud.firestore {
       // the onUserCreate CF is not running, e.g. during local dev).
       // In production the CF creates the doc first, but this guard
       // lets the app work end-to-end in the emulator without functions.
-      allow create: if isSignedIn() && isOwner(uid);
+      // Apply the same field allowlist as update so clients can't set
+      // pings, verified, currentVenueId, activeChatSessionId, etc. on create.
+      allow create: if isSignedIn() && isOwner(uid) && onlyProfileEditable();
       allow update: if isSignedIn() && isOwner(uid) && onlyProfileEditable();
       allow delete: if false;
     }
